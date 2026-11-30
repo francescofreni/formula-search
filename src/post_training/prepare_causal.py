@@ -11,6 +11,8 @@ from formula_search.baselines.id import identify
 from formula_search.evaluator import Task
 from formula_search.suite import CURATED
 
+from .branch import branch_prompt
+
 TRAIN = [
     Task("A -> B; B -> X; A -> Y; X -> Y", "X", "Y"),
     Task("T -> M; M -> Y", "T", "Y"),
@@ -30,15 +32,15 @@ def row(
     baseline = identify(*task)
     if baseline is None:
         raise ValueError(f"Unidentifiable target: {task}")
-    instruction = (
-        "Return one observational formula inside <answer>...</answer>. "
-        "Use HiProF syntax, for example sum_{Z} { p(Z) p(Y | X, Z) }. "
-        "Prefer a valid formula that behaves differently from the baseline under added edges."
-        if mode == "formula"
-        else "Use the choose tool to construct an alternative proof. Choose an offered index, "
-        "read the next list, then choose again until Finished or Dead end."
-    )
-    prompt = f"{instruction}\nGraph: {task.graph}\nTarget: {task.target}\nBaseline: {baseline}"
+    if mode == "formula":
+        instruction = (
+            "Return one observational formula inside <answer>...</answer>. "
+            "Use HiProF syntax, for example sum_{Z} { p(Z) p(Y | X, Z) }. "
+            "Prefer a valid formula that behaves differently from the baseline under added edges."
+        )
+        prompt = f"{instruction}\nGraph: {task.graph}\nTarget: {task.target}\nBaseline: {baseline}"
+    else:
+        prompt = branch_prompt(task, tool=True)
     return {
         **task._asdict(),
         "baselines": [baseline],

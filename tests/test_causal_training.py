@@ -40,9 +40,13 @@ def test_minimum_distance_and_invalid_baseline(tmp_path):
 
 
 def test_branch_actions_lead_to_certified_terminal_reward(tmp_path):
-    env = BranchEnvironment()
+    reward = CausalReward(tmp_path)
+    env = BranchEnvironment(reward)
     r = row(TRAIN[0], "branch", max_cost=2)
     observation = env.reset(**r)
+    assert "Completed attempts on this task: 0" in observation
+    assert r["baselines"][0] in observation
+    assert "Formulas discovered beyond the baselines:\nNone" in observation
     assert "p(B, Y | do(X)) cost 1" in observation
     index = next(
         int(line.split(":")[0])
@@ -50,12 +54,25 @@ def test_branch_actions_lead_to_certified_terminal_reward(tmp_path):
         if "marginalization at p(Y | do(X)); p(B, Y | do(X)) cost 1" in line
     )
     assert "Invalid" in env.choose(-1)
-    assert "sum_{B}" in env.choose(index) or env.phase == "premise"
-    env.choose(0)
+    premise = env.choose(index)
+    assert "Selected rule: marginalization at p(Y | do(X))" in premise
+    assert "Choose a formula for premise 1 of 1: p(B, Y | do(X))" in premise
+    final = env.choose(0)
+    assert "p(B, Y | do(X)) = " in final
+    assert "Choose a final formula for p(Y | do(X))" in final
     assert "Finished" in env.choose(0)
     assert env.formula == "sum_{B} { p(B) p(Y | B, X) }"
-    score = CausalReward(tmp_path).score
+    score = reward.score
     assert score([""], environments=[env], **inputs(r, 1))[0] > 0
+    next_attempt = env.reset(**r)
+    assert "Completed attempts on this task: 1" in next_attempt
+    assert (
+        "Formulas discovered beyond the baselines:\nsum_{B} { p(B) p(Y | B, X) }"
+        in next_attempt
+    )
+    other_task = env.reset(**row(TRAIN[1], "branch"))
+    assert "Completed attempts on this task: 0" in other_task
+    assert "Formulas discovered beyond the baselines:\nNone" in other_task
     env.reset(**r)
     assert env.formula is None
     assert score([""], environments=[env], **inputs(r, 1)) == [-1]

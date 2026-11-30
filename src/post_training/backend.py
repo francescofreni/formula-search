@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
+from functools import partial
 from typing import Any
 
 from .config import TrainingConfig
@@ -102,12 +103,15 @@ def build_trainer(
             raise ValueError("Causal modes supply their own novelty reward")
         from .causal import CausalReward
 
-        rewards = [CausalReward(config.output_dir).score]
-    if config.mode == "branch":
-        from .branch import BranchEnvironment
+        archive = CausalReward(config.output_dir)
+        rewards = [archive.score]
+        if config.mode == "branch":
+            from .branch import BranchEnvironment
 
-        environment_options["environment_factory"] = BranchEnvironment
-        branch_args["max_tool_calling_iterations"] = 6
+            environment_options["environment_factory"] = partial(
+                BranchEnvironment, archive
+            )
+            branch_args["max_tool_calling_iterations"] = 6
     if not rewards or not all(callable(f) for f in rewards):
         raise ValueError("Supply at least one callable reward function")
     set_seed(config.seed)

@@ -70,6 +70,12 @@ orchestration and persistence, baseline archives, bottom-up enumeration,
 search diagnostics/frontiers, and managing formula-class growth. Consult
 the code and `PROGRESS.md` before treating a planned feature as implemented.
 
+## RunPod workflow
+
+Edit and test code in the local checkout, commit and push to GitHub, then
+pull the commit on the pod before running it. Make fixes locally and repeat
+that workflow.
+
 ## Experiment placement
 
 Always place Slurm scripts under `experiments/`, never under `src/`.

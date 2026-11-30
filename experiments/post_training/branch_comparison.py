@@ -9,8 +9,8 @@ from statistics import fmean
 
 from distance_metric import DistanceConfig, estimate_distance
 from post_training.backend import build_trainer
-from post_training.branch import BranchEnvironment
-from post_training.causal import CausalReward, canonical_task, validate_rows
+from post_training.branch import BRANCH_GOAL, BranchEnvironment, branch_prompt
+from post_training.causal import CausalReward, validate_rows
 from post_training.config import TrainingConfig
 from post_training.data import load_data
 from post_training.demonstrations import _cost
@@ -87,18 +87,10 @@ def select(model, tok, messages, count, rng, temperature):
 def rollout(model, tok, row, seed, temperature, reward):
     import torch
 
-    env = BranchEnvironment()
+    env = BranchEnvironment(reward)
     menu = env.reset(**row)
-    task = canonical_task(row["graph"], row["treatment"], row["outcome"])
-    known = sorted(set(row["baselines"]) | reward.known.get(task, set()))
     messages = [
-        {
-            "role": "user",
-            "content": f'Graph: {row["graph"]}\nTarget: p({row["outcome"]} | do({row["treatment"]}))\n'
-            "Known formulas: " + " / ".join(known) + "\n"
-            "Build a valid alternative with different graph assumptions. "
-            "Respond with one offered index per turn.\n" + menu,
-        }
+        {"role": "user", "content": branch_prompt(env.task, tool=False) + menu}
     ]
     rng = torch.Generator().manual_seed(seed)
     log_probs, moves, menu_sizes = [], [], []
@@ -189,6 +181,7 @@ def main():
         dict(
             config=cfg.to_dict(),
             attempts=args.attempts,
+            branch_goal=BRANCH_GOAL,
             train_sha256=train.sha256,
             test_sha256=test.sha256,
         ),
