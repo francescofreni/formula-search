@@ -1,0 +1,1 @@
+{"graph": "M -> Y; T -> C; T -> M; Y -> C", "treatment": "T", "outcome": "Y", "formula": "sum_{M} { p(M | T) p(Y | M) }"}

@@ -1,0 +1,12 @@
+{
+  "frozen": {
+    "total_novelty": 0.5443612421383651,
+    "best_distance": 0.3628426362683441,
+    "valid": 15.75
+  },
+  "trained": {
+    "total_novelty": 0.4468364405510632,
+    "best_distance": 0.3136162274133974,
+    "valid": 15.916666666666666
+  }
+}

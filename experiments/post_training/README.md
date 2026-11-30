@@ -58,3 +58,108 @@ only update a zero learning rate. Its artifacts are retained in
 `results/20261121T182658Z_smoke/`. The framework now explicitly exposes
 `warmup_steps`, defaulting to zero, rather than inheriting that behavior.
 The isolated `.venv-smoke` environment leaves the search `.venv` unchanged.
+
+## Causal pilot on a single RunPod GPU
+
+Use the checkout's own `.venv`. The pilot configs pin the public
+Qwen2.5-0.5B-Instruct revision and use ordinary generation and LoRA.
+For the A100 configuration use Python 3.12, CUDA 13.0-compatible drivers,
+and these package versions (install PyTorch first):
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu130
+.venv/bin/python -m pip install unsloth==2026.11.9 trl==1.15.0 transformers==5.17.0
+# With access to the research verifier fork (or install its wheel):
+.venv/bin/python -m pip install 'hiprof @ git+https://github.com/francescofreni/hiprof-eq.git@0fbc068273e5a8c973ee7584eb4d3bf1da7b7a02'
+.venv/bin/python -m pip install -e .
+.venv/bin/python -m pip check
+export HF_HOME=/workspace/hf-cache
+.venv/bin/python -m post_training.prepare_causal experiments/post_training/data
+.venv/bin/python -m post_training experiments/post_training/formula.example.json
+.venv/bin/python -m post_training experiments/post_training/branch.example.json
+```
+
+Each command trains a separate policy. The output directory must be fresh.
+Formula mode reads a single tagged observational expression. Branch mode
+uses TRL tool rollouts: an action selects a DP rule and subquery cost split,
+then chooses among the actual memoized subproofs for each premise and
+selects a final transport. A terminal proof must replay on the target graph.
+Each rollout starts from the same task with isolated search state. Increase
+the small training cost bound only after checking the number of offered moves.
+The two modes can share the same graph tasks and metric.
+
+The reward is -1 for invalid or unfinished answers, 0 for an archived
+duplicate, and otherwise the minimum estimated chain distance to an
+archived formula. Each task starts with its ID formula. Siblings are scored
+against the archive at the start of their reward batch; discoveries enter
+the archive afterwards. A syntactically different valid candidate can earn
+zero distance. Discoveries are written under the run directory.
+The training pilot uses a cheaper sampling budget. Generated held-out rows
+use separate graphs, a fresh seed and the tighter 0.05/0.01 budget. Use a
+fresh archive when evaluating a trained policy. A single control with a
+tiny vocabulary can exercise the real reward and verify a nonzero update:
+
+```bash
+.venv/bin/python experiments/post_training/causal_smoke.py /workspace/formula-runs/causal-control
+```
+
+The formula config takes 32 supervised updates on successful bounded-DP
+demonstrations from the training graphs. The branch config starts with zero. In branch mode the demonstrated
+actions replay a proof in the same tool environment used by GRPO; tool
+responses and user tokens are masked in the supervised loss. In formula
+mode the labels are the verified derivation expressions. Set
+`dp_warmup_steps` to zero for the cold-start ablation. The small default
+model, three training graphs and two held-out tasks are integration pilots.
+After training, evaluate the saved adapter on a fresh archive:
+
+```bash
+.venv/bin/python -m post_training.evaluate_causal experiments/post_training/results/branch-pilot experiments/post_training/data/branch.heldout.jsonl experiments/post_training/results/branch-eval
+```
+
+### Frozen vs distance-trained branch policy
+
+Run both arms from the same checkpoint on the same held-out tasks:
+
+```bash
+HF_HOME=/workspace/hf-cache UNSLOTH_RETURN_LOGITS=1 .venv/bin/python experiments/post_training/branch_comparison.py \
+  experiments/post_training/branch.example.json experiments/post_training/data/branch.heldout.jsonl \
+  experiments/post_training/results/branch-cold-comparison
+```
+
+The runner masks each decision to the legal menu indices in both arms.
+The frozen base model gets no updates. The other arm updates LoRA with
+on-policy REINFORCE, using the distance to the nearest formula in its graph's
+archive as the terminal reward. Each archive starts with the ID formula.
+The agent sees earlier discoveries. Repeats and dead ends earn zero.
+Each test arm starts with fresh archives, matched action-sampling seeds and
+10 attempts per graph. The runner records every move, formula and reward,
+the total discovery reward, and the best distance to ID on each graph.
+
+### Larger branch comparison and proof-length audit
+
+The scale experiment generates 40 training and 12 held-out four-variable
+graphs, all different under renaming of the covariates. Each graph admits
+a bounded proof with a single-edge validity disagreement with ID. These
+selected tasks measure discovery where novelty is possible. The largest
+proof uses three probability rules. DP subproofs can compress several rules
+into one menu selection.
+
+From the repository root, set `out` to a fresh output directory and run:
+
+```bash
+out=experiments/post_training/results/branch-scale
+.venv/bin/python experiments/post_training/branch_graphs.py experiments/post_training/branch.example.json "$out/ds"
+for seed in 11 29; do
+  PYTHONHASHSEED=0 UNSLOTH_RETURN_LOGITS=1 .venv/bin/python experiments/post_training/branch_comparison.py "$out/ds/config-$seed.json" "$out/ds/test.jsonl" "$out/run-$seed" --attempts 20
+done
+.venv/bin/python experiments/post_training/branch_lengths.py "$out/ds/test.jsonl" "$out/lengths.jsonl"
+.venv/bin/python experiments/post_training/branch_summary.py "$out"
+```
+
+The audit enumerates terminal paths, verifies and groups formulas, and
+records their shortest proof cost and fewest non-forced choices. It also
+computes discovery probabilities under uniform legal moves. For comparing
+formula quality across lengths, it estimates distance from ID on the same
+1,060 sampled chains per graph. The training reward still uses the nearest
+formula in the expanding archive.

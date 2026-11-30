@@ -1,0 +1,21 @@
+{
+  "created_utc": "2026-11-30T13:17:47.227974+00:00",
+  "python": "3.12.3",
+  "packages": {
+    "unsloth": "2026.11.9",
+    "unsloth_zoo": "2026.11.12",
+    "torch": "2.14.1+cu130",
+    "trl": "1.15.0",
+    "transformers": "5.17.0",
+    "datasets": "4.8.5",
+    "peft": "0.22.0",
+    "vllm": "not installed"
+  },
+  "training_examples": 1,
+  "data_sha256": "e30798aae61d6b47767387c7bda478711f5c304783d0d4cec10d63a66eceb00d",
+  "method": "grpo",
+  "reward_functions": [
+    "post_training.causal:CausalReward.score"
+  ],
+  "resolved_model_revision": null
+}

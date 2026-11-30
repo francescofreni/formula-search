@@ -1,0 +1,32 @@
+{
+  "heldout_data_sha256": "cf587d83064f46182fa8756a5cbc9a18e4288b4c33e6d7b07672d0f2a1181e10",
+  "training_run": "/workspace/formula-runs/formula-warm-1",
+  "metrics": {
+    "eval_loss": 0.019376307725906372,
+    "eval_model_preparation_time": 0.0137,
+    "eval_runtime": 34.8554,
+    "eval_samples_per_second": 0.057,
+    "eval_steps_per_second": 0.029,
+    "eval_num_tokens": 0.0,
+    "eval_completions/mean_length": 26.25,
+    "eval_completions/min_length": 17.0,
+    "eval_completions/max_length": 33.0,
+    "eval_completions/clipped_ratio": 0.0,
+    "eval_completions/mean_terminated_length": 26.25,
+    "eval_completions/min_terminated_length": 17.0,
+    "eval_completions/max_terminated_length": 33.0,
+    "eval_rewards/score/mean": -0.5570052862167358,
+    "eval_rewards/score/std": 0.6171886622905731,
+    "eval_reward": -0.5570052862167358,
+    "eval_reward_std": 0.6171886622905731,
+    "eval_frac_reward_zero_std": 0.0,
+    "eval_completion_length": 26.25,
+    "eval_kl": 0.48109787702560425,
+    "eval_clip_ratio/low_mean": 0.0,
+    "eval_clip_ratio/low_min": 0.0,
+    "eval_clip_ratio/high_mean": 0.0,
+    "eval_clip_ratio/high_max": 0.0,
+    "eval_clip_ratio/region_mean": 0.0,
+    "epoch": 0
+  }
+}

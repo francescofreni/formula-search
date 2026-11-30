@@ -11,6 +11,62 @@ from .data import TrainingData, check_prompt_lengths
 from .rewards import RewardFunction, checked_reward, load_rewards
 
 
+def _model_path(config: TrainingConfig) -> str:
+    model_path = config.model.name_or_path
+    if (
+        config.mode != "custom"
+        and config.model.revision
+        and not os.path.isdir(model_path)
+    ):
+        # Pin the actual source snapshot before Unsloth can redirect a Hub identifier.
+        from huggingface_hub import snapshot_download
+
+        model_path = snapshot_download(
+            repo_id=model_path,
+            revision=config.model.revision,
+            local_files_only=config.model.local_files_only,
+            allow_patterns=[
+                "*.json",
+                "*.safetensors",
+                "*.txt",
+                "*.jinja",
+                "*.model",
+                "*.tiktoken",
+                "*.py",
+            ],
+        )
+    return str(model_path)
+
+
+def _check_lengths(
+    config: TrainingConfig, data: TrainingData, tokenizer: Any
+) -> None:
+    check_prompt_lengths(data.rows, tokenizer, config.max_prompt_length)
+    if config.mode != "branch":
+        return
+    from .branch import BranchEnvironment
+
+    for row in data.rows:
+        env = BranchEnvironment()
+        observation = env.reset(**row)
+        messages = list(row["prompt"])
+        messages[-1] = {
+            **messages[-1],
+            "content": messages[-1]["content"] + observation,
+        }
+        ids = tokenizer.apply_chat_template(
+            messages,
+            tools=[env.choose],
+            tokenize=True,
+            add_generation_prompt=True,
+            return_dict=False,
+        )
+        if len(ids) > config.max_prompt_length:
+            raise ValueError(
+                "Branch options and tool schema exceed max_prompt_length"
+            )
+
+
 def build_trainer(
     config: TrainingConfig,
     data: TrainingData,
@@ -18,14 +74,14 @@ def build_trainer(
 ) -> Any:
     """Import Unsloth first; keep GPU dependencies out of offline validation."""
     if int(os.environ.get("WORLD_SIZE", "1")) != 1:
-        raise ValueError("This skeleton supports one training process/GPU")
+        raise ValueError("Training supports one process/GPU")
     try:
         # Unsloth must patch transformers/TRL before their first import.
         from unsloth import FastLanguageModel, is_bfloat16_supported
     except ImportError as exc:
         raise RuntimeError(
-            "Install Unsloth and its compatible training dependencies in a "
-            "separate environment; see post_training/README.md"
+            "Install Unsloth and its training dependencies in the GPU checkout's "
+            ".venv (see experiments/post_training/README.md)"
         ) from exc
     import torch
     from datasets import Dataset
@@ -39,11 +95,24 @@ def build_trainer(
         if reward_funcs is not None
         else load_rewards(config.reward_functions)
     )
+    environment_options = {}
+    branch_args = {}
+    if config.mode in {"formula", "branch"}:
+        if reward_funcs is not None:
+            raise ValueError("Causal modes supply their own novelty reward")
+        from .causal import CausalReward
+
+        rewards = [CausalReward(config.output_dir).score]
+    if config.mode == "branch":
+        from .branch import BranchEnvironment
+
+        environment_options["environment_factory"] = BranchEnvironment
+        branch_args["max_tool_calling_iterations"] = 6
     if not rewards or not all(callable(f) for f in rewards):
         raise ValueError("Supply at least one callable reward function")
     set_seed(config.seed)
     model, tokenizer = FastLanguageModel.from_pretrained(
-        model_name=config.model.name_or_path,
+        model_name=_model_path(config),
         revision=config.model.revision,
         max_seq_length=config.model.max_seq_length,
         load_in_4bit=config.model.load_in_4bit,
@@ -60,7 +129,7 @@ def build_trainer(
         if tokenizer.eos_token is None:
             raise ValueError("Tokenizer needs a pad or EOS token")
         tokenizer.pad_token = tokenizer.eos_token
-    check_prompt_lengths(data.rows, tokenizer, config.max_prompt_length)
+    _check_lengths(config, data, tokenizer)
     model = FastLanguageModel.get_peft_model(
         model,
         r=config.model.lora_rank,
@@ -109,6 +178,7 @@ def build_trainer(
         report_to="none",
         push_to_hub=False,
         remove_unused_columns=False,
+        **branch_args,
         **lengths,
     )
     return GRPOTrainer(
@@ -117,4 +187,5 @@ def build_trainer(
         train_dataset=Dataset.from_list(data.rows),
         reward_funcs=[checked_reward(reward) for reward in rewards],
         args=args,
+        **environment_options,
     )

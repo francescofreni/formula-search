@@ -4,8 +4,7 @@ This is a small, single-GPU implementation of the machinery in the
 [Hugging Face GRPO tutorial](https://huggingface.co/learn/llm-course/en/chapter12/6):
 Unsloth loads a causal language model, attaches LoRA adapters, and TRL's
 `GRPOTrainer` generates several responses to each prompt and trains from
-custom reward functions. It is reward-based post-training, not supervised
-fine-tuning on reference responses.
+custom reward functions. The causal configs can warm-start the policy on DP proofs before GRPO.
 
 ## Layout
 
@@ -21,22 +20,10 @@ Experiment configs, datasets, and any future Slurm scripts belong in
 
 ## Environment and running
 
-Use a separate training environment with CUDA PyTorch, Unsloth, TRL,
-Transformers, Datasets, PEFT, and vLLM. Follow the current
-[Unsloth installation instructions](https://unsloth.ai/docs/get-started/install)
-for the allocated GPU/CUDA environment. Install this repository into that
-environment with `pip install -e . --no-deps`; training does not import
-HiProF. This avoids changing the search environment. Run `pip check` after
-installation and save `pip freeze` with your experiment.
-
-The training stack is optional: importing this package and validating JSON
-requires only Python. A real one-update GPU smoke test passed on an L40S
-with a tiny random Llama model, Unsloth 2026.11.9, TRL 1.15.0, Transformers
-5.17.0, and PyTorch 2.14.1+cu130. It verified finite, changed adapter weights
-and saved artifacts. This used unquantized loading, standard generation,
-and PyTorch attention (xformers could not load in that environment).
-vLLM, 4-bit loading, and a full-size pretrained model still need their own
-smoke tests. See the experiment folder for the runner and results summary.
+Use the GPU checkout's `.venv`. The [causal pilot instructions](../../experiments/post_training/README.md#causal-pilot-on-a-single-runpod-gpu)
+give the tested A100 stack, verifier dependency, and runnable examples.
+Custom reward configs can be validated with Python alone. Causal preflight also
+uses the project's verifier to validate the graph, target, and reference formulas.
 
 Copy and edit `experiments/post_training/grpo.example.json`. Set the model
 to a downloaded Hugging Face directory, or set a Hub model ID and
@@ -76,18 +63,8 @@ List importable functions in the config's `reward_functions`:
 ```
 
 These example functions reward a matching reference answer and answer tags.
-They are toy arithmetic rewards, not formula validity or novelty checks.
-Replace them with your own importable callbacks:
-
-```python
-from typing import Any
-
-
-def formula_reward(completions: list[Any], graph: list[str], **kwargs: Any) -> list[float]:
-    # Parse and score each completion against its corresponding graph.
-    # Implement this using your validity/novelty criterion.
-    raise NotImplementedError
-```
+For formula discovery, set `mode` to `formula` or `branch`. Both use the
+built-in verifier and distance reward in `causal.py`.
 
 TRL passes completions and matching dataset columns as keyword arguments.
 A chat completion is a list of assistant messages; a text completion is a
@@ -152,7 +129,6 @@ Each run requires a new output directory. It contains:
 - `status.json`: running, complete, or failed.
 
 The manifest is written after successful trainer construction. Failed runs
-retain their status and resolved config. No Hub upload is performed. There
-is no evaluation suite, checkpoint-resume CLI, formula reward implementation,
-or search-to-training data conversion yet. Seeded training is not a promise
-of bit-for-bit GPU reproducibility.
+retain their status and resolved config. No Hub upload is performed. For graph-specific rewards, real DP tool rollouts and the small causal datasets,
+see the [causal pilot](../../experiments/post_training/README.md#causal-pilot-on-a-single-runpod-gpu).
+Seeded training is not a promise of bit-for-bit GPU reproducibility.

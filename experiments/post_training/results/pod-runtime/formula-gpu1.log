@@ -1,0 +1,107 @@
+🦥 Unsloth: Will patch your computer to enable 2x faster free finetuning.
+W1130 13:16:25.752000 1395 torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1130 13:16:27.178000 1395 torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Unsloth: xformers is installed but cannot load with torch 2.14.1+cu130, so PyTorch attention is used instead.
+To install a matching xformers, run `unsloth install-kernels xformers`, or `pip uninstall xformers` to hide this. UNSLOTH_ENABLE_LOGGING=1 shows the full error.
+🦥 Unsloth Zoo will now patch everything to make training faster!
+[unsloth_zoo.log|WARNING]Unsloth: Ignoring revision = `7ae557604adf67be50417f59c2c2f167def9a775` since `Qwen/Qwen2.5-0.5B-Instruct` resolved to `unsloth/Qwen2.5-0.5B-Instruct`, which does not have that revision. Pass `use_exact_model_name = True` to load your repo as-is.
+Traceback (most recent call last):
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 438, in cached_files
+    hf_hub_download(
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/huggingface_hub/utils/_validators.py", line 89, in _inner_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/huggingface_hub/utils/_http.py", line 266, in _inner
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/huggingface_hub/file_download.py", line 1047, in hf_hub_download
+    return _hf_hub_download_to_cache_dir(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/huggingface_hub/file_download.py", line 1194, in _hf_hub_download_to_cache_dir
+    _raise_on_head_call_error(head_call_error, force_download, local_files_only)
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/huggingface_hub/file_download.py", line 1944, in _raise_on_head_call_error
+    raise LocalEntryNotFoundError(
+huggingface_hub.errors.LocalEntryNotFoundError: Cannot find the requested files in the disk cache and outgoing traffic has been disabled. To enable hf.co look-ups and downloads online, set 'local_files_only' to False.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/loader.py", line 1654, in from_pretrained
+    model_config = _memo_config_probe(
+                   ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/loader_utils.py", line 1908, in _memo_config_probe
+    result = loader(model_name, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/import_fixes.py", line 13957, in from_pretrained
+    return original(cls, pretrained_model_name_or_path, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/import_fixes.py", line 13897, in from_pretrained
+    return original(cls, pretrained_model_name_or_path, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/import_fixes.py", line 4645, in from_pretrained
+    result = original_func(cls, pretrained_model_name_or_path, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/transformers/models/auto/configuration_auto.py", line 388, in from_pretrained
+    config_dict, unused_kwargs = PreTrainedConfig.get_config_dict(pretrained_model_name_or_path, **kwargs)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth_zoo/temporary_patches/t5.py", line 163, in get_config_dict
+    config_dict, unused_kwargs = original(cls, *args, **kwargs)
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/transformers/configuration_utils.py", line 747, in get_config_dict
+    config_dict, kwargs = cls._get_config_dict(pretrained_model_name_or_path, **kwargs)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/transformers/configuration_utils.py", line 802, in _get_config_dict
+    resolved_config_file = cached_file(
+                           ^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 294, in cached_file
+    file = cached_files(path_or_repo_id=path_or_repo_id, filenames=[filename], **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/transformers/utils/hub.py", line 521, in cached_files
+    raise OSError(
+OSError: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
+Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/workspace/formula-search/src/post_training/run.py", line 64, in train
+    trainer = build_trainer(config, data, reward_funcs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/src/post_training/backend.py", line 58, in build_trainer
+    model, tokenizer = FastLanguageModel.from_pretrained(
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/tp_env.py", line 281, in wrapper
+    out = from_pretrained(*args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/tp_env.py", line 163, in from_pretrained
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/fsdp2_load.py", line 300, in wrapper
+    return loader(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/tokenizers_v1.py", line 654, in _wrapper
+    result = fn(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/loader_utils.py", line 5353, in _wrapper
+    _mark_loaded_local_files_only(fn(*args, **kwargs), kwargs.get("cache_dir"))
+                                  ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/mistral_format.py", line 692, in _wrapper
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/fp8_to_nf4.py", line 100, in _wrapper
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/loader_utils.py", line 1839, in _wrapper
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/formula-search/.venv/lib/python3.12/site-packages/unsloth/models/loader.py", line 1749, in from_pretrained
+    raise RuntimeError(combined_error) from _cause
+RuntimeError: Unsloth: Failed to load model. Both AutoConfig and PeftConfig loading failed.
+
+AutoConfig error: We couldn't connect to 'https://huggingface.co' to load the files, and couldn't find them in the cached files.
+Check your internet connection or see how to run the library in offline mode at 'https://huggingface.co/docs/transformers/installation#offline-mode'.
+
+PeftConfig error: Can't find 'adapter_config.json' at 'unsloth/Qwen2.5-0.5B-Instruct'
+
+

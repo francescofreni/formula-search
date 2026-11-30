@@ -1,0 +1,45 @@
+{
+  "config": {
+    "model": {
+      "name_or_path": "Qwen/Qwen2.5-0.5B-Instruct",
+      "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+      "max_seq_length": 32768,
+      "load_in_4bit": false,
+      "local_files_only": false,
+      "fast_inference": false,
+      "gpu_memory_utilization": 0.6,
+      "lora_rank": 16,
+      "lora_alpha": 16,
+      "target_modules": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ]
+    },
+    "train_file": "/workspace/formula-runs/branch-scale-v2/ds/train.jsonl",
+    "output_dir": "/workspace/formula-runs/branch-scale-v2/run-11",
+    "max_steps": 240,
+    "batch_size": 1,
+    "gradient_accumulation_steps": 4,
+    "learning_rate": 5e-06,
+    "warmup_steps": 0,
+    "num_generations": 4,
+    "max_prompt_length": 3072,
+    "max_completion_length": 1024,
+    "beta": 0.04,
+    "temperature": 0.8,
+    "reward_functions": [],
+    "save_steps": 25,
+    "logging_steps": 1,
+    "seed": 11,
+    "mode": "branch",
+    "dp_warmup_steps": 0
+  },
+  "attempts": 20,
+  "train_sha256": "98d80670335af1f534ecf9381d444d20b3b5e633c370045f09685c47696508e5",
+  "test_sha256": "0f59a5696731e4d09409106015d75609f7aadf65fa63749bfaa8227c8a7a7dd1"
+}

@@ -86,7 +86,18 @@ class TrainingConfig:
     logging_steps: int = 1
     seed: int = 0
 
+    mode: str = "custom"
+    dp_warmup_steps: int = 0
+
     def __post_init__(self) -> None:
+        if type(self.dp_warmup_steps) is not int or self.dp_warmup_steps < 0:
+            raise ValueError("dp_warmup_steps must be a nonnegative integer")
+        if self.dp_warmup_steps and self.mode == "custom":
+            raise ValueError("DP warmup requires a causal mode")
+        if self.mode not in {"custom", "formula", "branch"}:
+            raise ValueError("mode must be custom, formula, or branch")
+        if self.mode != "custom" and self.reward_functions:
+            raise ValueError("Causal modes supply their own novelty reward")
         if not isinstance(self.model, ModelConfig):
             raise ValueError("model must be a ModelConfig")
         object.__setattr__(

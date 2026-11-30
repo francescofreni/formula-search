@@ -1,0 +1,12 @@
+{
+  "frozen": {
+    "total_novelty": 0.0,
+    "best_distance": 0.0,
+    "valid": 3.5
+  },
+  "trained": {
+    "total_novelty": 0.0,
+    "best_distance": 0.0,
+    "valid": 3.5
+  }
+}

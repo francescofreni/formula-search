@@ -1,0 +1,5 @@
+{"graph": "A -> B; A -> Y; B -> X; X -> Y", "treatment": "X", "outcome": "Y", "formula": "sum_{A} { p(A) sum_{B} { p(B) p(Y | A, B, X) } }"}
+{"graph": "M -> Y; T -> M", "treatment": "T", "outcome": "Y", "formula": "sum_{M} { p(M | T) p(Y | M) }"}
+{"graph": "A -> B; A -> Y; B -> X; X -> Y", "treatment": "X", "outcome": "Y", "formula": "sum_{A} { p(A) sum_{B} { p(B | X) p(Y | A, B, X) } }"}
+{"graph": "T -> Y; Z1 -> T; Z1 -> Y; Z2 -> Y", "treatment": "T", "outcome": "Y", "formula": "sum_{Z1} { p(Z1) p(Y | T, Z1) }"}
+{"graph": "T -> Y; Z1 -> T; Z1 -> Y; Z2 -> Y", "treatment": "T", "outcome": "Y", "formula": "sum_{Z1} { sum_{Z2} { p(Z2 | T) p(Z1 | Z2) } p(Y | T, Z1) }"}

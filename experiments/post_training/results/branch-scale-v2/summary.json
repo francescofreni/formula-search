@@ -1,0 +1,395 @@
+{
+  "training": {
+    "11": {
+      "attempts": 960,
+      "discoveries_rewarded": 55,
+      "updates": 46,
+      "graphs_rewarded": 28,
+      "passes": [
+        {
+          "valid": 108,
+          "rewarded": 26,
+          "three_rule_proofs": 14,
+          "three_choice_completions": 1
+        },
+        {
+          "valid": 117,
+          "rewarded": 9,
+          "three_rule_proofs": 17,
+          "three_choice_completions": 1
+        },
+        {
+          "valid": 113,
+          "rewarded": 7,
+          "three_rule_proofs": 21,
+          "three_choice_completions": 1
+        },
+        {
+          "valid": 115,
+          "rewarded": 5,
+          "three_rule_proofs": 22,
+          "three_choice_completions": 4
+        },
+        {
+          "valid": 116,
+          "rewarded": 2,
+          "three_rule_proofs": 21,
+          "three_choice_completions": 4
+        },
+        {
+          "valid": 113,
+          "rewarded": 6,
+          "three_rule_proofs": 23,
+          "three_choice_completions": 3
+        }
+      ]
+    },
+    "29": {
+      "attempts": 960,
+      "discoveries_rewarded": 57,
+      "updates": 47,
+      "graphs_rewarded": 31,
+      "passes": [
+        {
+          "valid": 101,
+          "rewarded": 26,
+          "three_rule_proofs": 14,
+          "three_choice_completions": 2
+        },
+        {
+          "valid": 97,
+          "rewarded": 6,
+          "three_rule_proofs": 15,
+          "three_choice_completions": 1
+        },
+        {
+          "valid": 105,
+          "rewarded": 8,
+          "three_rule_proofs": 12,
+          "three_choice_completions": 4
+        },
+        {
+          "valid": 113,
+          "rewarded": 5,
+          "three_rule_proofs": 20,
+          "three_choice_completions": 3
+        },
+        {
+          "valid": 109,
+          "rewarded": 6,
+          "three_rule_proofs": 26,
+          "three_choice_completions": 3
+        },
+        {
+          "valid": 109,
+          "rewarded": 6,
+          "three_rule_proofs": 30,
+          "three_choice_completions": 7
+        }
+      ]
+    }
+  },
+  "performance": {
+    "frozen": {
+      "mean_total_novelty": 0.5443612421383651,
+      "mean_best_distance": 0.3628426362683441,
+      "graphs_positive": 11,
+      "valid": 189,
+      "attempts": 240,
+      "positive": 26
+    },
+    "11": {
+      "mean_total_novelty": 0.4468364405510632,
+      "mean_best_distance": 0.3136162274133974,
+      "graphs_positive": 10,
+      "valid": 191,
+      "attempts": 240,
+      "positive": 26
+    },
+    "29": {
+      "mean_total_novelty": 0.507332846660677,
+      "mean_best_distance": 0.34796146550863555,
+      "graphs_positive": 11,
+      "valid": 186,
+      "attempts": 240,
+      "positive": 27
+    }
+  },
+  "paired_mean_delta_bootstrap": [
+    -0.06727659853249508,
+    -0.18980607966457078,
+    0.036872005091344244
+  ],
+  "per_graph": [
+    {
+      "graph": "A -> B; T -> Y; Y -> B; B <-> T",
+      "frozen": 0.7094508086253373,
+      "11": 0.3615464959568734,
+      "29": 0.3615464959568734
+    },
+    {
+      "graph": "T -> A; T -> Y; A <-> B; B <-> Y",
+      "frozen": 0.9902942497753824,
+      "11": 0.9642160826594794,
+      "29": 0.9642160826594794
+    },
+    {
+      "graph": "B -> A; B -> Y; T -> A; T -> Y; A <-> Y",
+      "frozen": 0.3034748427672955,
+      "11": 0.3034748427672955,
+      "29": 0.3034748427672955
+    },
+    {
+      "graph": "B -> A; B -> T; B -> Y; T -> Y",
+      "frozen": 0.0,
+      "11": 0.0,
+      "29": 0.0
+    },
+    {
+      "graph": "B -> A; T -> Y; Y -> A",
+      "frozen": 0.5393340071877806,
+      "11": 0.6246720575022464,
+      "29": 0.8001841868823001
+    },
+    {
+      "graph": "A -> Y; B -> Y; T -> B; A <-> T",
+      "frozen": 0.059905660377358484,
+      "11": 0.059905660377358484,
+      "29": 0.059905660377358484
+    },
+    {
+      "graph": "A -> T; B -> Y; T -> B; B <-> Y",
+      "frozen": 0.5476572327044035,
+      "11": 0.40935534591194955,
+      "29": 0.5476572327044035
+    },
+    {
+      "graph": "A -> B; T -> A; T -> Y; Y -> B; A <-> B",
+      "frozen": 0.3531334231805925,
+      "11": 0.3531334231805925,
+      "29": 0.3531334231805925
+    },
+    {
+      "graph": "B -> Y; T -> Y; A <-> B",
+      "frozen": 0.9098247978436671,
+      "11": 1.0281379155435761,
+      "29": 1.0281379155435761
+    },
+    {
+      "graph": "A -> Y; T -> Y; Y -> B",
+      "frozen": 0.7470676100628939,
+      "11": 0.9016767744833781,
+      "29": 0.9016767744833781
+    },
+    {
+      "graph": "A -> Y; T -> A; T -> Y; Y -> B",
+      "frozen": 0.5359928122192283,
+      "11": 0.0,
+      "29": 0.41214285714285775
+    },
+    {
+      "graph": "B -> A; T -> Y; Y -> A; B <-> Y",
+      "frozen": 0.8361994609164426,
+      "11": 0.3559186882300089,
+      "29": 0.3559186882300089
+    }
+  ],
+  "depth": {
+    "min_cost": {
+      "0": {
+        "classes": 8,
+        "far": 8,
+        "mean_distance": 0.3121136567834681,
+        "expected_uniform_far": 7.873441740106687,
+        "found_far": {
+          "frozen": 7,
+          "11": 7,
+          "29": 7
+        }
+      },
+      "1": {
+        "classes": 4,
+        "far": 4,
+        "mean_distance": 0.24076454402515723,
+        "expected_uniform_far": 2.7217243650729386,
+        "found_far": {
+          "frozen": 2,
+          "11": 4,
+          "29": 4
+        }
+      },
+      "2": {
+        "classes": 315,
+        "far": 290,
+        "mean_distance": 0.4198401835926544,
+        "expected_uniform_far": 21.937512258859353,
+        "found_far": {
+          "frozen": 9,
+          "11": 11,
+          "29": 11
+        }
+      },
+      "3": {
+        "classes": 396,
+        "far": 393,
+        "mean_distance": 0.3989647636896064,
+        "expected_uniform_far": 22.44199065596102,
+        "found_far": {
+          "frozen": 12,
+          "11": 13,
+          "29": 12
+        }
+      }
+    },
+    "min_decisions": {
+      "1": {
+        "classes": 14,
+        "far": 13,
+        "mean_distance": 0.3407847997689642,
+        "expected_uniform_far": 11.676190803954725,
+        "found_far": {
+          "frozen": 9,
+          "11": 9,
+          "29": 9
+        }
+      },
+      "2": {
+        "classes": 199,
+        "far": 186,
+        "mean_distance": 0.35364994333753225,
+        "expected_uniform_far": 36.77002226537483,
+        "found_far": {
+          "frozen": 20,
+          "11": 24,
+          "29": 23
+        }
+      },
+      "3": {
+        "classes": 510,
+        "far": 496,
+        "mean_distance": 0.4285340112984397,
+        "expected_uniform_far": 6.528455950670449,
+        "found_far": {
+          "frozen": 1,
+          "11": 2,
+          "29": 2
+        }
+      }
+    },
+    "min_turns": {
+      "2": {
+        "classes": 8,
+        "far": 8,
+        "mean_distance": 0.3121136567834681,
+        "expected_uniform_far": 7.873441740106687,
+        "found_far": {
+          "frozen": 7,
+          "11": 7,
+          "29": 7
+        }
+      },
+      "3": {
+        "classes": 715,
+        "far": 687,
+        "mean_distance": 0.4072765908096097,
+        "expected_uniform_far": 47.10122727989331,
+        "found_far": {
+          "frozen": 23,
+          "11": 28,
+          "29": 27
+        }
+      }
+    }
+  },
+  "graphwise_far_minus_near": {
+    "min_cost": {
+      "graphs": 1,
+      "mean": 0.0707070707070705
+    },
+    "min_decisions": {
+      "graphs": 1,
+      "mean": -0.24579124579124567
+    },
+    "min_turns": {
+      "graphs": 1,
+      "mean": -0.09090909090909083
+    }
+  },
+  "graphwise_distance_three_minus_two": {
+    "min_cost": {
+      "graphs": 9,
+      "mean": -0.012964884473197772
+    },
+    "min_decisions": {
+      "graphs": 6,
+      "mean": 0.016969004280059687
+    },
+    "min_turns": {
+      "graphs": 8,
+      "mean": 0.026324538325289706
+    }
+  },
+  "envelope": {
+    "min_cost": {
+      "mean_best_by_budget": [
+        0.20807577118897871,
+        0.2235890236597784,
+        0.40121708720175703,
+        0.4269182701906758
+      ],
+      "first_best": {
+        "2": 6,
+        "3": 3,
+        "0": 3
+      },
+      "gains_over_point05": 2
+    },
+    "min_decisions": {
+      "mean_best_by_budget": [
+        0.0,
+        0.31702118897873616,
+        0.4259656708595388,
+        0.4269182701906758
+      ],
+      "first_best": {
+        "2": 4,
+        "1": 7,
+        "3": 1
+      },
+      "gains_over_point05": 0
+    }
+  },
+  "uniform_expected_mean_best": 0.4145997733177387,
+  "deeper_probe": [
+    {
+      "graph": "A -> Y; B -> Y; T -> B; A <-> T",
+      "classes": 36,
+      "best": [
+        0.05990566037735849,
+        0.05990566037735849,
+        0.2919811320754717,
+        0.2919811320754717
+      ]
+    },
+    {
+      "graph": "B -> A; B -> T; B -> Y; T -> Y",
+      "classes": 103,
+      "best": [
+        0.2998854447439353,
+        0.2998854447439353,
+        0.4759164420485175,
+        0.4759164420485175
+      ]
+    },
+    {
+      "graph": "B -> A; B -> Y; T -> A; T -> Y; A <-> Y",
+      "classes": 133,
+      "best": [
+        0.3034748427672956,
+        0.3034748427672956,
+        0.3034748427672956,
+        0.3034748427672956
+      ]
+    }
+  ]
+}

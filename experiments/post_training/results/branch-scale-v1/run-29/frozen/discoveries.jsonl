@@ -1,0 +1,13 @@
+{"graph": "A -> B; T -> Y; Y -> B; B <-> T", "treatment": "T", "outcome": "Y", "formula": "sum_{B} { p(B) icd_{T | B} { sum_{A} { p(A | B) p(Y | A) } sum_{A} { p(A | B, Y) p(T | A, Y) } } }"}
+{"graph": "A -> B; T -> Y; Y -> B; B <-> T", "treatment": "T", "outcome": "Y", "formula": "sum_{B} { p(B | T) icd_{T | B} { sum_{A} { p(A | B) p(T, Y | A) } } }"}
+{"graph": "T -> A; T -> Y; A <-> B; B <-> Y", "treatment": "T", "outcome": "Y", "formula": "sum_{A} { p(A) p(Y | A, T) }"}
+{"graph": "T -> A; T -> Y; A <-> B; B <-> Y", "treatment": "T", "outcome": "Y", "formula": "sum_{B} { p(B) p(Y | B, T) }"}
+{"graph": "T -> A; T -> Y; A <-> B; B <-> Y", "treatment": "T", "outcome": "Y", "formula": "sum_{A} { p(A | T) icd_{A | T} { sum_{B} { p(B) p(A, Y | B, T) } } }"}
+{"graph": "T -> A; T -> Y; A <-> B; B <-> Y", "treatment": "T", "outcome": "Y", "formula": "sum_{B} { p(B) sum_{A} { p(A | B, T) p(Y | A, T) } }"}
+{"graph": "B -> A; B -> Y; T -> A; T -> Y; A <-> Y", "treatment": "T", "outcome": "Y", "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }"}
+{"graph": "B -> A; B -> Y; T -> A; T -> Y; A <-> Y", "treatment": "T", "outcome": "Y", "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }"}
+{"graph": "B -> A; B -> Y; T -> A; T -> Y; A <-> Y", "treatment": "T", "outcome": "Y", "formula": "p(Y | T)"}
+{"graph": "B -> A; T -> Y; Y -> A", "treatment": "T", "outcome": "Y", "formula": "sum_{A} { p(A) sum_{B} { p(B | A, T) p(Y | B, T) } }"}
+{"graph": "B -> A; T -> Y; Y -> A", "treatment": "T", "outcome": "Y", "formula": "sum_{B} { sum_{Y'} { p(Y') p(B | T, Y') } p(Y | B, T) }"}
+{"graph": "B -> A; T -> Y; Y -> A", "treatment": "T", "outcome": "Y", "formula": "sum_{B} { p(B) sum_{A} { p(A | B) icd_{T | A} { sum_{B'} { p(B' | A) p(T, Y | B') } } } }"}
+{"graph": "B -> A; T -> Y; Y -> A", "treatment": "T", "outcome": "Y", "formula": "sum_{B} { p(B) p(Y | B, T) }"}

@@ -1,0 +1,270 @@
+🦥 Unsloth: Will patch your computer to enable 2x faster free finetuning.
+W1130 14:28:20.679000 6443 torch/utils/_pytree.py:630] <enum 'KernelPreference'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+W1130 14:28:21.174000 6443 torch/utils/_pytree.py:630] <enum 'ScaleCalculationMode'> is an Enum subclass and is now natively supported by torch.compile as an opaque value type. Calling register_constant() on Enum subclasses is deprecated and will be an error in a future release.
+Unsloth: xformers is installed but cannot load with torch 2.14.1+cu130, so PyTorch attention is used instead.
+To install a matching xformers, run `unsloth install-kernels xformers`, or `pip uninstall xformers` to hide this. UNSLOTH_ENABLE_LOGGING=1 shows the full error.
+🦥 Unsloth Zoo will now patch everything to make training faster!
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 327.69it/s]
+==((====))==  Unsloth 2026.11.9: Fast Qwen2 patching. Transformers: 5.17.0.
+   \\   /|    NVIDIA A100-SXM4-80GB. Num GPUs = 1. Max memory: 79.251 GB. Platform: Linux.
+O^O/ \_/ \    Torch: 2.14.1+cu130. CUDA: 8.0. CUDA Toolkit: 13.0. Triton: 3.8.0
+\        /    Bfloat16 = TRUE. FA [Xformers = None. FA2 = False]
+ "-____-"     Free license: http://github.com/unslothai/unsloth
+Unsloth: Fast downloading is enabled - ignore downloading bars which are red colored!
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:02<09:58,  2.07s/it]Loading weights:   5%|▌         | 15/290 [00:02<00:30,  9.16it/s]Loading weights:   7%|▋         | 21/290 [00:02<00:20, 12.91it/s]Loading weights:  10%|▉         | 28/290 [00:02<00:14, 18.40it/s]Loading weights:  14%|█▍        | 41/290 [00:02<00:07, 31.22it/s]Loading weights:  18%|█▊        | 52/290 [00:02<00:05, 41.02it/s]Loading weights:  22%|██▏       | 64/290 [00:02<00:04, 47.50it/s]Loading weights:  26%|██▌       | 75/290 [00:03<00:03, 55.78it/s]Loading weights:  30%|███       | 87/290 [00:03<00:04, 50.49it/s]Loading weights:  34%|███▍      | 99/290 [00:03<00:03, 57.89it/s]Loading weights:  37%|███▋      | 107/290 [00:03<00:03, 56.88it/s]Loading weights:  39%|███▉      | 114/290 [00:03<00:03, 51.58it/s]Loading weights:  43%|████▎     | 125/290 [00:03<00:02, 60.58it/s]Loading weights:  47%|████▋     | 136/290 [00:04<00:02, 69.88it/s]Loading weights:  51%|█████     | 148/290 [00:04<00:01, 77.45it/s]Loading weights:  55%|█████▌    | 160/290 [00:04<00:01, 68.61it/s]Loading weights:  59%|█████▉    | 171/290 [00:04<00:01, 70.47it/s]Loading weights:  63%|██████▎   | 183/290 [00:04<00:01, 75.19it/s]Loading weights:  66%|██████▌   | 191/290 [00:04<00:01, 66.38it/s]Loading weights:  68%|██████▊   | 198/290 [00:04<00:01, 57.90it/s]Loading weights:  72%|███████▏  | 209/290 [00:05<00:01, 66.38it/s]Loading weights:  76%|███████▌  | 220/290 [00:05<00:01, 69.17it/s]Loading weights:  80%|███████▉  | 231/290 [00:05<00:00, 71.30it/s]Loading weights:  82%|████████▏ | 239/290 [00:05<00:00, 55.48it/s]Loading weights:  85%|████████▍ | 246/290 [00:05<00:00, 57.45it/s]Loading weights:  88%|████████▊ | 256/290 [00:05<00:00, 64.31it/s]Loading weights:  91%|█████████▏| 265/290 [00:06<00:00, 53.26it/s]Loading weights:  93%|█████████▎| 271/290 [00:06<00:00, 50.84it/s]Loading weights:  97%|█████████▋| 281/290 [00:06<00:00, 60.25it/s]Loading weights: 100%|██████████| 290/290 [00:06<00:00, 45.58it/s]
+Unsloth 2026.11.9 patched 24 layers with 24 QKV layers, 24 O layers and 24 MLP layers.
+Unsloth: compiling each transformer block as one region (Qwen2DecoderLayer).
+/workspace/formula-runs/branch-scale-v2/unsloth_compiled_cache/UnslothGRPOTrainer.py:10107: UserWarning: You are using 'environment_factory', which is an experimental feature. This API may change or be removed at any time without prior notice. Silence this warning by setting environment variable TRL_EXPERIMENTAL_SILENCE=1.
+  super().__init__(
+Step 1: grad_norm=0.0000
+Step 2: grad_norm=0.0000
+Step 3: grad_norm=2.9619
+Step 4: grad_norm=5.0544
+Step 5: grad_norm=4.7458
+Step 6: grad_norm=0.0000
+Step 7: grad_norm=0.0000
+Step 8: grad_norm=0.0000
+Step 9: grad_norm=15.5740
+Step 10: grad_norm=5.2155
+Step 11: grad_norm=0.0000
+Step 12: grad_norm=4.1815
+Step 13: grad_norm=0.0000
+Step 14: grad_norm=0.0000
+Step 15: grad_norm=2.7033
+Step 16: grad_norm=0.0000
+Step 17: grad_norm=0.0000
+Step 18: grad_norm=5.2674
+Step 19: grad_norm=0.0000
+Step 20: grad_norm=5.0367
+Step 21: grad_norm=3.4167
+Step 22: grad_norm=0.0000
+Step 23: grad_norm=0.0000
+Step 24: grad_norm=0.0000
+Step 25: grad_norm=2.1798
+Step 26: grad_norm=0.0000
+Step 27: grad_norm=0.0000
+Step 28: grad_norm=4.4037
+Step 29: grad_norm=0.0000
+Step 30: grad_norm=0.0000
+Step 31: grad_norm=7.0261
+Step 32: grad_norm=4.3577
+Step 33: grad_norm=5.0366
+Step 34: grad_norm=1.2845
+Step 35: grad_norm=7.2765
+Step 36: grad_norm=3.9215
+Step 37: grad_norm=0.0000
+Step 38: grad_norm=6.8243
+Step 39: grad_norm=13.8844
+Step 40: grad_norm=0.0000
+Step 41: grad_norm=2.4417
+Step 42: grad_norm=2.6126
+Step 43: grad_norm=0.0000
+Step 44: grad_norm=0.0000
+Step 45: grad_norm=0.0000
+Step 46: grad_norm=0.0000
+Step 47: grad_norm=0.0000
+Step 48: grad_norm=0.0000
+Step 49: grad_norm=0.0000
+Step 50: grad_norm=0.0000
+Step 51: grad_norm=0.0000
+Step 52: grad_norm=0.0000
+Step 53: grad_norm=0.0000
+Step 54: grad_norm=0.0000
+Step 55: grad_norm=0.0000
+Step 56: grad_norm=0.0000
+Step 57: grad_norm=0.0000
+Step 58: grad_norm=0.0000
+Step 59: grad_norm=0.0000
+Step 60: grad_norm=0.0000
+Step 61: grad_norm=0.0000
+Step 62: grad_norm=0.0000
+Step 63: grad_norm=7.1028
+Step 64: grad_norm=0.0000
+Step 65: grad_norm=0.0000
+Step 66: grad_norm=2.3413
+Step 67: grad_norm=6.5991
+Step 68: grad_norm=0.0000
+Step 69: grad_norm=0.0000
+Step 70: grad_norm=0.0000
+Step 71: grad_norm=0.0000
+Step 72: grad_norm=0.0000
+Step 73: grad_norm=0.0000
+Step 74: grad_norm=0.0000
+Step 75: grad_norm=0.0000
+Step 76: grad_norm=0.0000
+Step 77: grad_norm=0.0000
+Step 78: grad_norm=0.0000
+Step 79: grad_norm=3.3081
+Step 80: grad_norm=0.0000
+Step 81: grad_norm=0.0000
+Step 82: grad_norm=1.4845
+Step 83: grad_norm=0.0000
+Step 84: grad_norm=0.0000
+Step 85: grad_norm=0.0000
+Step 86: grad_norm=0.0000
+Step 87: grad_norm=0.0000
+Step 88: grad_norm=0.0000
+Step 89: grad_norm=0.0000
+Step 90: grad_norm=0.0000
+Step 91: grad_norm=0.0000
+Step 92: grad_norm=0.0000
+Step 93: grad_norm=0.0000
+Step 94: grad_norm=0.0000
+Step 95: grad_norm=0.0000
+Step 96: grad_norm=0.0000
+Step 97: grad_norm=3.9518
+Step 98: grad_norm=0.0000
+Step 99: grad_norm=0.0000
+Step 100: grad_norm=8.0199
+Step 101: grad_norm=0.0000
+Step 102: grad_norm=0.0000
+Step 103: grad_norm=0.0000
+Step 104: grad_norm=0.0000
+Step 105: grad_norm=0.0000
+Step 106: grad_norm=0.0000
+Step 107: grad_norm=1.6364
+Step 108: grad_norm=0.0000
+Step 109: grad_norm=0.0000
+Step 110: grad_norm=0.0000
+Step 111: grad_norm=0.0000
+Step 112: grad_norm=2.9115
+Step 113: grad_norm=0.0000
+Step 114: grad_norm=0.0000
+Step 115: grad_norm=3.3294
+Step 116: grad_norm=0.0000
+Step 117: grad_norm=0.0000
+Step 118: grad_norm=0.0000
+Step 119: grad_norm=0.0000
+Step 120: grad_norm=0.0000
+Step 121: grad_norm=0.0000
+Step 122: grad_norm=0.0000
+Step 123: grad_norm=0.0000
+Step 124: grad_norm=0.7623
+Step 125: grad_norm=0.0000
+Step 126: grad_norm=3.1420
+Step 127: grad_norm=5.3979
+Step 128: grad_norm=0.0000
+Step 129: grad_norm=0.0000
+Step 130: grad_norm=0.0000
+Step 131: grad_norm=0.0000
+Step 132: grad_norm=0.0000
+Step 133: grad_norm=0.0000
+Step 134: grad_norm=0.0000
+Step 135: grad_norm=0.0000
+Step 136: grad_norm=0.0000
+Step 137: grad_norm=0.0000
+Step 138: grad_norm=0.0000
+Step 139: grad_norm=0.0000
+Step 140: grad_norm=0.0000
+Step 141: grad_norm=0.0000
+Step 142: grad_norm=0.0000
+Step 143: grad_norm=0.0000
+Step 144: grad_norm=0.0000
+Step 145: grad_norm=0.0000
+Step 146: grad_norm=0.0000
+Step 147: grad_norm=0.0000
+Step 148: grad_norm=0.0000
+Step 149: grad_norm=0.0000
+Step 150: grad_norm=16.7268
+Step 151: grad_norm=0.0000
+Step 152: grad_norm=1.0944
+Step 153: grad_norm=0.0000
+Step 154: grad_norm=0.0000
+Step 155: grad_norm=0.0000
+Step 156: grad_norm=0.0000
+Step 157: grad_norm=0.0000
+Step 158: grad_norm=0.0000
+Step 159: grad_norm=0.0000
+Step 160: grad_norm=0.0000
+Step 161: grad_norm=0.0000
+Step 162: grad_norm=0.0000
+Step 163: grad_norm=0.0000
+Step 164: grad_norm=0.0000
+Step 165: grad_norm=0.0000
+Step 166: grad_norm=0.0000
+Step 167: grad_norm=0.0000
+Step 168: grad_norm=0.0000
+Step 169: grad_norm=0.0000
+Step 170: grad_norm=0.0000
+Step 171: grad_norm=0.0000
+Step 172: grad_norm=0.0000
+Step 173: grad_norm=7.1571
+Step 174: grad_norm=0.0000
+Step 175: grad_norm=0.0000
+Step 176: grad_norm=10.2510
+Step 177: grad_norm=0.0000
+Step 178: grad_norm=0.0000
+Step 179: grad_norm=0.0000
+Step 180: grad_norm=1.8818
+Step 181: grad_norm=0.0000
+Step 182: grad_norm=0.0000
+Step 183: grad_norm=0.0000
+Step 184: grad_norm=0.0000
+Step 185: grad_norm=0.0000
+Step 186: grad_norm=0.0000
+Step 187: grad_norm=0.0000
+Step 188: grad_norm=0.0000
+Step 189: grad_norm=0.0000
+Step 190: grad_norm=0.0000
+Step 191: grad_norm=0.3875
+Step 192: grad_norm=0.6877
+Step 193: grad_norm=0.0000
+Step 194: grad_norm=0.0000
+Step 195: grad_norm=0.0000
+Step 196: grad_norm=0.0000
+Step 197: grad_norm=0.0000
+Step 198: grad_norm=0.0000
+Step 199: grad_norm=0.0000
+Step 200: grad_norm=0.0000
+Step 201: grad_norm=0.0000
+Step 202: grad_norm=1.9302
+Step 203: grad_norm=0.0000
+Step 204: grad_norm=0.0000
+Step 205: grad_norm=1.4440
+Step 206: grad_norm=0.0000
+Step 207: grad_norm=0.0000
+Step 208: grad_norm=0.0000
+Step 209: grad_norm=0.0000
+Step 210: grad_norm=0.0000
+Step 211: grad_norm=0.0000
+Step 212: grad_norm=0.0000
+Step 213: grad_norm=0.0000
+Step 214: grad_norm=0.0000
+Step 215: grad_norm=0.0000
+Step 216: grad_norm=0.0000
+Step 217: grad_norm=0.0000
+Step 218: grad_norm=0.0000
+Step 219: grad_norm=0.0000
+Step 220: grad_norm=0.0000
+Step 221: grad_norm=0.0000
+Step 222: grad_norm=0.0000
+Step 223: grad_norm=0.0000
+Step 224: grad_norm=0.0000
+Step 225: grad_norm=0.0000
+Step 226: grad_norm=0.0000
+Step 227: grad_norm=0.0000
+Step 228: grad_norm=0.0000
+Step 229: grad_norm=0.0000
+Step 230: grad_norm=0.0000
+Step 231: grad_norm=0.6148
+Step 232: grad_norm=0.3099
+Step 233: grad_norm=0.0000
+Step 234: grad_norm=0.0000
+Step 235: grad_norm=0.0000
+Step 236: grad_norm=0.0000
+Step 237: grad_norm=0.0000
+Step 238: grad_norm=0.0000
+Step 239: grad_norm=2.1442
+Step 240: grad_norm=0.0000
+{
+  "frozen": {
+    "total_novelty": 0.5443612421383651,
+    "best_distance": 0.3628426362683441,
+    "valid": 15.75
+  },
+  "trained": {
+    "total_novelty": 0.507332846660677,
+    "best_distance": 0.34796146550863555,
+    "valid": 15.5
+  }
+}

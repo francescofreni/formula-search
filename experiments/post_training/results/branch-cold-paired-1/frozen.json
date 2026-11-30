@@ -1,0 +1,212 @@
+[
+  {
+    "graph": "W -> Z; Z -> X; X -> Y; W <-> X; W <-> Y",
+    "trials": [
+      {
+        "seed": 1000000,
+        "moves": [
+          0
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000001,
+        "moves": [
+          0
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000002,
+        "moves": [
+          0
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000003,
+        "moves": [
+          0
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000004,
+        "moves": [
+          16
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000005,
+        "moves": [
+          16
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000006,
+        "moves": [
+          0
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000007,
+        "moves": [
+          0
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000008,
+        "moves": [
+          0
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000009,
+        "moves": [
+          16
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 0,
+    "total_novelty": 0.0,
+    "best_distance": 0.0
+  },
+  {
+    "graph": "T -> M; M -> Y; T -> C; Y -> C",
+    "trials": [
+      {
+        "seed": 1000010,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000011,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000012,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000013,
+        "moves": [
+          10,
+          1,
+          0
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000014,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000015,
+        "moves": [
+          12
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000016,
+        "moves": [
+          10,
+          1,
+          0
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000017,
+        "moves": [
+          12
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000018,
+        "moves": [
+          12
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000019,
+        "moves": [
+          10,
+          1,
+          0
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 7,
+    "total_novelty": 0.0,
+    "best_distance": 0.0
+  }
+]

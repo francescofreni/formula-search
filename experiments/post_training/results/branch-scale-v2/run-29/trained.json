@@ -1,0 +1,3940 @@
+[
+  {
+    "graph": "A -> B; T -> Y; Y -> B; B <-> T",
+    "trials": [
+      {
+        "seed": 1000000,
+        "moves": [
+          15,
+          20,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          38,
+          1
+        ],
+        "formula": "sum_{B} { p(B) icd_{T | B} { sum_{A} { sum_{T'} { p(T' | B) p(A | T') } p(T, Y | A) } } }",
+        "reward": 0.15657794249775386,
+        "proof_cost": 3,
+        "distance_to_id": 0.15657794249775386
+      },
+      {
+        "seed": 1000001,
+        "moves": [
+          13,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000002,
+        "moves": [
+          15,
+          15,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          38,
+          1
+        ],
+        "formula": "sum_{A} { sum_{Y'} { p(Y' | T) p(A | Y') } sum_{B} { p(B | A, T) icd_{T | B} { sum_{A'} { p(A' | B) p(T, Y | A') } } } }",
+        "reward": 0.17927672955974844,
+        "proof_cost": 3,
+        "distance_to_id": 0.3076819407008086
+      },
+      {
+        "seed": 1000003,
+        "moves": [
+          11,
+          26,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          36,
+          1
+        ],
+        "formula": "sum_{B} { p(B) icd_{T | B} { sum_{A} { p(A | B) p(T, Y | A) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.15657794249775386
+      },
+      {
+        "seed": 1000004,
+        "moves": [
+          10,
+          10,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          28,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000005,
+        "moves": [
+          10,
+          10,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          28,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000006,
+        "moves": [
+          11,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          36,
+          2
+        ],
+        "formula": "sum_{B} { p(B) icd_{T | B} { sum_{A} { p(A | B) p(T, Y | A) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.15657794249775386
+      },
+      {
+        "seed": 1000007,
+        "moves": [
+          13,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000008,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000009,
+        "moves": [
+          10,
+          10,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          28,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000010,
+        "moves": [
+          15,
+          14,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          38,
+          1
+        ],
+        "formula": "sum_{B} { p(B | T) icd_{T | B} { sum_{A} { p(A | B) p(T, Y | A) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.3076819407008086
+      },
+      {
+        "seed": 1000011,
+        "moves": [
+          15,
+          17,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          38,
+          1
+        ],
+        "formula": "sum_{B} { p(B) icd_{T | B} { sum_{A} { p(A | B) p(T, Y | A) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.15657794249775386
+      },
+      {
+        "seed": 1000012,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000013,
+        "moves": [
+          11,
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          36,
+          1
+        ],
+        "formula": "sum_{B} { p(B | T) icd_{T | B} { sum_{A} { p(A | B) p(T, Y | A) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.3076819407008086
+      },
+      {
+        "seed": 1000014,
+        "moves": [
+          11,
+          5,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          36,
+          2
+        ],
+        "formula": "sum_{B} { p(B) icd_{T | B} { sum_{A} { p(A | B) p(T, Y | A) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.15657794249775386
+      },
+      {
+        "seed": 1000015,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000016,
+        "moves": [
+          10,
+          11,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          28,
+          1
+        ],
+        "formula": "sum_{A} { sum_{Y'} { p(Y' | T) p(A | Y') } p(Y | A, T) }",
+        "reward": 0.02569182389937107,
+        "proof_cost": 2,
+        "distance_to_id": 0.2911354447439351
+      },
+      {
+        "seed": 1000017,
+        "moves": [
+          11,
+          10,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          36,
+          1
+        ],
+        "formula": "sum_{B} { p(B) icd_{T | B} { sum_{A} { p(A | B) p(T, Y | A) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.15657794249775386
+      },
+      {
+        "seed": 1000018,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000019,
+        "moves": [
+          11,
+          34,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          36,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 20,
+    "total_novelty": 0.3615464959568734,
+    "best_distance": 0.3076819407008086
+  },
+  {
+    "graph": "T -> A; T -> Y; A <-> B; B <-> Y",
+    "trials": [
+      {
+        "seed": 1000020,
+        "moves": [
+          11,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.37520664869721465,
+        "proof_cost": 3,
+        "distance_to_id": 0.37520664869721465
+      },
+      {
+        "seed": 1000021,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000022,
+        "moves": [
+          10,
+          6,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          13,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000023,
+        "moves": [
+          13,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000024,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.37520664869721465
+      },
+      {
+        "seed": 1000025,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000026,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000027,
+        "moves": [
+          13,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000028,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.37520664869721465
+      },
+      {
+        "seed": 1000029,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000030,
+        "moves": [
+          11,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.37520664869721465
+      },
+      {
+        "seed": 1000031,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000032,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.37520664869721465
+      },
+      {
+        "seed": 1000033,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000034,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000035,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000036,
+        "moves": [
+          38,
+          1,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          10,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.40028077268643364,
+        "proof_cost": 2,
+        "distance_to_id": 0.40028077268643364
+      },
+      {
+        "seed": 1000037,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.37520664869721465
+      },
+      {
+        "seed": 1000038,
+        "moves": [
+          14,
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          13,
+          1
+        ],
+        "formula": "sum_{B} { p(B) sum_{A} { p(A | B, T) p(Y | A, T) } }",
+        "reward": 0.1887286612758311,
+        "proof_cost": 2,
+        "distance_to_id": 0.1887286612758311
+      },
+      {
+        "seed": 1000039,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 20,
+    "total_novelty": 0.9642160826594794,
+    "best_distance": 0.40028077268643364
+  },
+  {
+    "graph": "B -> A; B -> Y; T -> A; T -> Y; A <-> Y",
+    "trials": [
+      {
+        "seed": 1000040,
+        "moves": [
+          15,
+          1,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.2193081761006289,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000041,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000042,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000043,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.08416666666666665,
+        "proof_cost": 1,
+        "distance_to_id": 0.3034748427672956
+      },
+      {
+        "seed": 1000044,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000045,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000046,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000047,
+        "moves": [
+          15,
+          1,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000048,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.3034748427672956
+      },
+      {
+        "seed": 1000049,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.3034748427672956
+      },
+      {
+        "seed": 1000050,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000051,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.3034748427672956
+      },
+      {
+        "seed": 1000052,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000053,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000054,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000055,
+        "moves": [
+          10,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.3034748427672956
+      },
+      {
+        "seed": 1000056,
+        "moves": [
+          15,
+          1,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000057,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.3034748427672956
+      },
+      {
+        "seed": 1000058,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      },
+      {
+        "seed": 1000059,
+        "moves": [
+          15,
+          1,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2193081761006289
+      }
+    ],
+    "valid": 20,
+    "total_novelty": 0.3034748427672955,
+    "best_distance": 0.3034748427672956
+  },
+  {
+    "graph": "B -> A; B -> T; B -> Y; T -> Y",
+    "trials": [
+      {
+        "seed": 1000060,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000061,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000062,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000063,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000064,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000065,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000066,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000067,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000068,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000069,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000070,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000071,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000072,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000073,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000074,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000075,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000076,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000077,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000078,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000079,
+        "moves": [
+          1
+        ],
+        "menu_sizes": [
+          9
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 0,
+    "total_novelty": 0.0,
+    "best_distance": 0.0
+  },
+  {
+    "graph": "B -> A; T -> Y; Y -> A",
+    "trials": [
+      {
+        "seed": 1000080,
+        "moves": [
+          17,
+          15,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          28,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000081,
+        "moves": [
+          15,
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          15,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { p(B | A) p(T, Y | B) } } }",
+        "reward": 0.17536275831087156,
+        "proof_cost": 3,
+        "distance_to_id": 0.17536275831087156
+      },
+      {
+        "seed": 1000082,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000083,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          28,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000084,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000085,
+        "moves": [
+          11,
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          15,
+          2
+        ],
+        "formula": "sum_{B} { p(B) icd_{B | T} { sum_{B'} { p(B') p(Y | B', T) } p(B | Y) } }",
+        "reward": 0.39488319856244364,
+        "proof_cost": 3,
+        "distance_to_id": 0.5030184935609465
+      },
+      {
+        "seed": 1000086,
+        "moves": [
+          13,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000087,
+        "moves": [
+          17,
+          3,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          28,
+          1
+        ],
+        "formula": "sum_{B} { sum_{Y'} { p(Y') p(B | T, Y') } p(Y | B, T) }",
+        "reward": 0.17551212938005398,
+        "proof_cost": 2,
+        "distance_to_id": 0.32343553459119473
+      },
+      {
+        "seed": 1000088,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000089,
+        "moves": [
+          15,
+          13,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          15,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { p(B | A) p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.32343553459119473
+      },
+      {
+        "seed": 1000090,
+        "moves": [
+          18,
+          51,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          60,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { p(B | A) p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.32343553459119473
+      },
+      {
+        "seed": 1000091,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000092,
+        "moves": [
+          15,
+          10,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          15,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.05442610062893087,
+        "proof_cost": 3,
+        "distance_to_id": 0.2297888589398023
+      },
+      {
+        "seed": 1000093,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000094,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000095,
+        "moves": [
+          13,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000096,
+        "moves": [
+          10,
+          1,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          3,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000097,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000098,
+        "moves": [
+          11,
+          11,
+          1
+        ],
+        "menu_sizes": [
+          62,
+          15,
+          2
+        ],
+        "formula": "sum_{B} { p(B | T) icd_{B | T} { sum_{B'} { p(B') p(Y | B', T) } p(B | T, Y) } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.17536275831087156
+      },
+      {
+        "seed": 1000099,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 20,
+    "total_novelty": 0.8001841868823001,
+    "best_distance": 0.5030184935609465
+  },
+  {
+    "graph": "A -> Y; B -> Y; T -> B; A <-> T",
+    "trials": [
+      {
+        "seed": 1000100,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.059905660377358484,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000101,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          6
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000102,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000103,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000104,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000105,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          6
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000106,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          6
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000107,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000108,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000109,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000110,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000111,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000112,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000113,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000114,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000115,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000116,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000117,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000118,
+        "moves": [
+          1,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          6,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.059905660377358484
+      },
+      {
+        "seed": 1000119,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          6
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 16,
+    "total_novelty": 0.059905660377358484,
+    "best_distance": 0.059905660377358484
+  },
+  {
+    "graph": "A -> T; B -> Y; T -> B; B <-> Y",
+    "trials": [
+      {
+        "seed": 1000120,
+        "moves": [
+          13,
+          1,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.38146226415094436,
+        "proof_cost": 1,
+        "distance_to_id": 0.38146226415094436
+      },
+      {
+        "seed": 1000121,
+        "moves": [
+          15,
+          3,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          15,
+          1
+        ],
+        "formula": "sum_{B} { p(B | T) icd_{B | T} { sum_{A} { p(A) p(B, Y | A, T) } } }",
+        "reward": 0.16619496855345908,
+        "proof_cost": 3,
+        "distance_to_id": 0.16619496855345908
+      },
+      {
+        "seed": 1000122,
+        "moves": [
+          10,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000123,
+        "moves": [
+          13,
+          1,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.38146226415094436
+      },
+      {
+        "seed": 1000124,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000125,
+        "moves": [
+          10,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000126,
+        "moves": [
+          12,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          5,
+          1
+        ],
+        "formula": "sum_{B} { sum_{A} { p(A) p(B | A, T) } p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000127,
+        "moves": [
+          14,
+          10,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          14,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.38146226415094436
+      },
+      {
+        "seed": 1000128,
+        "moves": [
+          15,
+          9,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          15,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{A | T} { sum_{B} { sum_{A'} { p(A') p(B, Y | A', T) } p(A | B, T, Y) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000129,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          41
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000130,
+        "moves": [
+          40,
+          6,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          7,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.38146226415094436
+      },
+      {
+        "seed": 1000131,
+        "moves": [
+          13,
+          1,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          2,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.38146226415094436
+      },
+      {
+        "seed": 1000132,
+        "moves": [
+          15,
+          3,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          15,
+          1
+        ],
+        "formula": "sum_{B} { p(B | T) icd_{B | T} { sum_{A} { p(A) p(B, Y | A, T) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.16619496855345908
+      },
+      {
+        "seed": 1000133,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          41
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000134,
+        "moves": [
+          15,
+          2,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          15,
+          1
+        ],
+        "formula": "sum_{A} { sum_{B, Y'} { p(B, Y') p(A | B, T, Y') } p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000135,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          41
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000136,
+        "moves": [
+          11,
+          13,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          20,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.38146226415094436
+      },
+      {
+        "seed": 1000137,
+        "moves": [
+          0
+        ],
+        "menu_sizes": [
+          41
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000138,
+        "moves": [
+          14,
+          3,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          14,
+          1
+        ],
+        "formula": "sum_{B} { sum_{A} { p(A) p(B | A, T) } p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000139,
+        "moves": [
+          10,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          41,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 16,
+    "total_novelty": 0.5476572327044035,
+    "best_distance": 0.38146226415094436
+  },
+  {
+    "graph": "A -> B; T -> A; T -> Y; Y -> B; A <-> B",
+    "trials": [
+      {
+        "seed": 1000140,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.3531334231805925,
+        "proof_cost": 2,
+        "distance_to_id": 0.3531334231805925
+      },
+      {
+        "seed": 1000141,
+        "moves": [
+          13,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000142,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000143,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000144,
+        "moves": [
+          11
+        ],
+        "menu_sizes": [
+          62
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000145,
+        "moves": [
+          12,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 0,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000146,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000147,
+        "moves": [
+          11
+        ],
+        "menu_sizes": [
+          62
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000148,
+        "moves": [
+          10,
+          2,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          13,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000149,
+        "moves": [
+          10,
+          5,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          13,
+          2
+        ],
+        "formula": "sum_{B} { p(B) sum_{A} { sum_{Y'} { p(Y' | B, T) p(A | T, Y') } p(Y | A, T) } }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3531334231805925
+      },
+      {
+        "seed": 1000150,
+        "moves": [
+          11
+        ],
+        "menu_sizes": [
+          62
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000151,
+        "moves": [
+          11
+        ],
+        "menu_sizes": [
+          62
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000152,
+        "moves": [
+          11
+        ],
+        "menu_sizes": [
+          62
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000153,
+        "moves": [
+          14,
+          8,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          13,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000154,
+        "moves": [
+          13,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000155,
+        "moves": [
+          11
+        ],
+        "menu_sizes": [
+          62
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000156,
+        "moves": [
+          14,
+          9,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          13,
+          1
+        ],
+        "formula": "sum_{B} { p(B | T) sum_{A} { p(A | B) p(Y | A, T) } }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3531334231805925
+      },
+      {
+        "seed": 1000157,
+        "moves": [
+          60,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000158,
+        "moves": [
+          10,
+          12,
+          1
+        ],
+        "menu_sizes": [
+          62,
+          13,
+          2
+        ],
+        "formula": "sum_{B} { p(B | T) sum_{A} { p(A | B, T) p(Y | A, T) } }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000159,
+        "moves": [
+          13,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          62,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 14,
+    "total_novelty": 0.3531334231805925,
+    "best_distance": 0.3531334231805925
+  },
+  {
+    "graph": "B -> Y; T -> Y; A <-> B",
+    "trials": [
+      {
+        "seed": 1000160,
+        "moves": [
+          15,
+          10,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{B} { sum_{Y'} { p(Y' | T) sum_{T'} { p(T' | Y') p(B | T') } } sum_{A} { p(A | B) p(Y | A, B, T) } }",
+        "reward": 0.29352425876010807,
+        "proof_cost": 3,
+        "distance_to_id": 0.29352425876010807
+      },
+      {
+        "seed": 1000161,
+        "moves": [
+          15,
+          17,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.1379919137466307,
+        "proof_cost": 3,
+        "distance_to_id": 0.2678717430368375
+      },
+      {
+        "seed": 1000162,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.04446765498652293,
+        "proof_cost": 1,
+        "distance_to_id": 0.30049303683737666
+      },
+      {
+        "seed": 1000163,
+        "moves": [
+          15,
+          15,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | A, B) } } }",
+        "reward": 0.28402515723270433,
+        "proof_cost": 3,
+        "distance_to_id": 0.5099483378256975
+      },
+      {
+        "seed": 1000164,
+        "moves": [
+          15,
+          15,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | A, B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.5099483378256975
+      },
+      {
+        "seed": 1000165,
+        "moves": [
+          15,
+          16,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2678717430368375
+      },
+      {
+        "seed": 1000166,
+        "moves": [
+          15,
+          25,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A, B} { p(A) sum_{Y'} { p(Y' | A, T) sum_{T'} { p(T' | Y') p(B | T') } } p(Y | B, T) }",
+        "reward": 0.052798742138364795,
+        "proof_cost": 3,
+        "distance_to_id": 0.21507300089847262
+      },
+      {
+        "seed": 1000167,
+        "moves": [
+          15,
+          17,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2678717430368375
+      },
+      {
+        "seed": 1000168,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.19284591194968562,
+        "proof_cost": 3,
+        "distance_to_id": 0.40896226415094383
+      },
+      {
+        "seed": 1000169,
+        "moves": [
+          15,
+          16,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.2678717430368375
+      },
+      {
+        "seed": 1000170,
+        "moves": [
+          15,
+          15,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | A, B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.5099483378256975
+      },
+      {
+        "seed": 1000171,
+        "moves": [
+          15,
+          14,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | A, B) } } }",
+        "reward": 0.022484276729559743,
+        "proof_cost": 3,
+        "distance_to_id": 0.49064016172506847
+      },
+      {
+        "seed": 1000172,
+        "moves": [
+          15,
+          15,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A | T) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | A, B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.5099483378256975
+      },
+      {
+        "seed": 1000173,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.30049303683737666
+      },
+      {
+        "seed": 1000174,
+        "moves": [
+          15,
+          25,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A, B} { p(A) sum_{Y'} { p(Y' | A, T) sum_{T'} { p(T' | Y') p(B | T') } } p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.21507300089847262
+      },
+      {
+        "seed": 1000175,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.30049303683737666
+      },
+      {
+        "seed": 1000176,
+        "moves": [
+          15,
+          14,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A} { p(A) icd_{T | A} { sum_{B} { sum_{T'} { p(T' | A) p(B | T') } p(T, Y | A, B) } } }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.49064016172506847
+      },
+      {
+        "seed": 1000177,
+        "moves": [
+          15,
+          25,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A, B} { p(A) sum_{Y'} { p(Y' | A, T) sum_{T'} { p(T' | Y') p(B | T') } } p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.21507300089847262
+      },
+      {
+        "seed": 1000178,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.30049303683737666
+      },
+      {
+        "seed": 1000179,
+        "moves": [
+          15,
+          25,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          26,
+          1
+        ],
+        "formula": "sum_{A, B} { p(A) sum_{Y'} { p(Y' | A, T) sum_{T'} { p(T' | Y') p(B | T') } } p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.21507300089847262
+      }
+    ],
+    "valid": 20,
+    "total_novelty": 1.0281379155435761,
+    "best_distance": 0.5099483378256975
+  },
+  {
+    "graph": "A -> Y; T -> Y; Y -> B",
+    "trials": [
+      {
+        "seed": 1000180,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000181,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "icd_{T |} { p(Y) sum_{B} { p(B) p(T | B, Y) } }",
+        "reward": 0.5885703054806828,
+        "proof_cost": 2,
+        "distance_to_id": 0.5885703054806828
+      },
+      {
+        "seed": 1000182,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000183,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000184,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000185,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000186,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.31310646900269534,
+        "proof_cost": 1,
+        "distance_to_id": 0.31310646900269534
+      },
+      {
+        "seed": 1000187,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000188,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.31310646900269534
+      },
+      {
+        "seed": 1000189,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000190,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.31310646900269534
+      },
+      {
+        "seed": 1000191,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.31310646900269534
+      },
+      {
+        "seed": 1000192,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000193,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000194,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000195,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.31310646900269534
+      },
+      {
+        "seed": 1000196,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000197,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000198,
+        "moves": [
+          15,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "sum_{A} { p(A) p(Y | A, T) }",
+        "reward": 0.0,
+        "proof_cost": 3,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000199,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.31310646900269534
+      }
+    ],
+    "valid": 20,
+    "total_novelty": 0.9016767744833781,
+    "best_distance": 0.5885703054806828
+  },
+  {
+    "graph": "A -> Y; T -> A; T -> Y; Y -> B",
+    "trials": [
+      {
+        "seed": 1000200,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000201,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000202,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000203,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000204,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000205,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000206,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000207,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000208,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000209,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000210,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000211,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000212,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000213,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000214,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000215,
+        "moves": [
+          0,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000216,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000217,
+        "moves": [
+          15
+        ],
+        "menu_sizes": [
+          25
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000218,
+        "moves": [
+          24,
+          2,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          4,
+          1
+        ],
+        "formula": "icd_{T |} { sum_{A} { p(A, Y) sum_{B} { p(B | A) p(T | A, B, Y) } } }",
+        "reward": 0.41214285714285775,
+        "proof_cost": 3,
+        "distance_to_id": 0.41214285714285775
+      },
+      {
+        "seed": 1000219,
+        "moves": [
+          10,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          25,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 3,
+    "total_novelty": 0.41214285714285775,
+    "best_distance": 0.41214285714285775
+  },
+  {
+    "graph": "B -> A; T -> Y; Y -> A; B <-> Y",
+    "trials": [
+      {
+        "seed": 1000220,
+        "moves": [
+          14
+        ],
+        "menu_sizes": [
+          37
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000221,
+        "moves": [
+          16,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000222,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.3559186882300089,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000223,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000224,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000225,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000226,
+        "moves": [
+          19,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 1,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000227,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000228,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000229,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000230,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000231,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000232,
+        "moves": [
+          35,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          2,
+          1
+        ],
+        "formula": "p(Y | T)",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000233,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000234,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000235,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000236,
+        "moves": [
+          11
+        ],
+        "menu_sizes": [
+          37
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      },
+      {
+        "seed": 1000237,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000238,
+        "moves": [
+          17,
+          0,
+          0
+        ],
+        "menu_sizes": [
+          37,
+          1,
+          1
+        ],
+        "formula": "sum_{B} { p(B) p(Y | B, T) }",
+        "reward": 0.0,
+        "proof_cost": 2,
+        "distance_to_id": 0.3559186882300089
+      },
+      {
+        "seed": 1000239,
+        "moves": [
+          14
+        ],
+        "menu_sizes": [
+          37
+        ],
+        "formula": null,
+        "reward": 0.0,
+        "proof_cost": null,
+        "distance_to_id": 0.0
+      }
+    ],
+    "valid": 17,
+    "total_novelty": 0.3559186882300089,
+    "best_distance": 0.3559186882300089
+  }
+]

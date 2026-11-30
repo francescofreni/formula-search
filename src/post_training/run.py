@@ -13,7 +13,7 @@ from typing import Any
 
 from .backend import build_trainer
 from .config import TrainingConfig
-from .data import load_data
+from .data import TrainingData, load_data
 from .rewards import RewardFunction
 
 
@@ -30,9 +30,20 @@ def write_json(path: Path, data: Any) -> None:
     temporary.replace(path)
 
 
+def _validated_data(config: TrainingConfig) -> TrainingData:
+    data = load_data(config.train_file)
+    if config.mode != "custom":
+        from .causal import validate_rows
+
+        validate_rows(
+            data.rows, config.mode, warmup=bool(config.dp_warmup_steps)
+        )
+    return data
+
+
 def validate(config: TrainingConfig) -> dict[str, Any]:
     """Offline preflight: no model downloads, GPU allocation, or file writes."""
-    data = load_data(config.train_file)
+    data = _validated_data(config)
     return {
         "config": config.to_dict(),
         "training_examples": len(data.rows),
@@ -52,11 +63,15 @@ def train(
     reward_funcs: Sequence[RewardFunction] | None = None,
 ) -> TrainingResult:
     """Create a fresh run; never overwrite an earlier run or upload weights."""
-    if not config.reward_functions and not reward_funcs:
+    if (
+        config.mode == "custom"
+        and not config.reward_functions
+        and not reward_funcs
+    ):
         raise ValueError(
             "Supply reward_functions in config or reward_funcs in Python"
         )
-    data = load_data(config.train_file)
+    data = _validated_data(config)
     config.output_dir.mkdir(parents=True, exist_ok=False)
     write_json(config.output_dir / "config.json", config.to_dict())
     write_json(config.output_dir / "status.json", {"status": "running"})
@@ -95,6 +110,13 @@ def train(
                 ),
             },
         )
+        if config.dp_warmup_steps:
+            from .demonstrations import warm_start
+
+            write_json(
+                config.output_dir / "dp-warmup.json",
+                warm_start(trainer, config, data.rows),
+            )
         result = trainer.train()
         adapter_dir = config.output_dir / "adapter"
         trainer.save_model(str(adapter_dir))

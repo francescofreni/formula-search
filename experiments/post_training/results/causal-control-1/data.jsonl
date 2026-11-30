@@ -1,0 +1,1 @@
+{"graph": "A -> B; B -> X; A -> Y; X -> Y", "treatment": "X", "outcome": "Y", "baselines": ["sum_{A} { p(A) p(Y | A, X) }"], "distance_seed": 0, "epsilon": 0.15, "delta": 0.1, "max_cost": 2, "prompt": "formula"}

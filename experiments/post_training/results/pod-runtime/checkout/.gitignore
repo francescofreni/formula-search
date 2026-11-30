@@ -1,0 +1,70 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Packaging/build artifacts
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+.env
+
+# Tool caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Slides: everything latexmk builds from the source
+progress-slides.*
+!progress-slides.tex
+
+# Local/editor files
+AGENTS.md
+.idea/
+.vscode/
+.DS_Store
+
+# Experiment infrastructure is tracked; generated and legacy files stay local.
+/experiments/*
+!/experiments/README.md
+!/experiments/__init__.py
+!/experiments/run.py
+!/experiments/worker.slurm
+!/experiments/_runner/
+!/experiments/configs/
+!/experiments/tests/
+
+# Job output logs
+*.err
+*.out
+
+# Distance runtime experiment code; keep all generated runs ignored.
+!/experiments/distance_metric_profiling/
+/experiments/distance_metric_profiling/*
+!/experiments/distance_metric_profiling/*.py
+!/experiments/distance_metric_profiling/*.slurm
+!/experiments/distance_metric_profiling/*.md
+
+# HiProF profiling harness; generated outputs remain local.
+!/experiments/hiprof_profiling/
+/experiments/hiprof_profiling/*
+!/experiments/hiprof_profiling/*.py
+!/experiments/hiprof_profiling/*.slurm
+!/experiments/hiprof_profiling/*.md
+
+# Post-training examples are tracked; checkpoints and generated data are not.
+!/experiments/post_training/
+/experiments/post_training/*
+!/experiments/post_training/*.md
+!/experiments/post_training/*.example.json
+!/experiments/post_training/*.example.jsonl
+!/experiments/post_training/*.slurm
+!/experiments/post_training/smoke.py
+!/experiments/post_training/causal_smoke.py

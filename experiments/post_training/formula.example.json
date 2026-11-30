@@ -1,0 +1,31 @@
+{
+  "model": {
+    "name_or_path": "Qwen/Qwen2.5-0.5B-Instruct",
+    "local_files_only": false,
+    "max_seq_length": 4096,
+    "load_in_4bit": false,
+    "fast_inference": false,
+    "gpu_memory_utilization": 0.6,
+    "lora_rank": 16,
+    "lora_alpha": 16,
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775"
+  },
+  "train_file": "data/formula.train.jsonl",
+  "output_dir": "results/formula-pilot",
+  "max_steps": 10,
+  "batch_size": 1,
+  "gradient_accumulation_steps": 4,
+  "learning_rate": 5e-06,
+  "warmup_steps": 0,
+  "num_generations": 4,
+  "max_prompt_length": 3072,
+  "max_completion_length": 1024,
+  "beta": 0.04,
+  "temperature": 0.8,
+  "reward_functions": [],
+  "save_steps": 25,
+  "seed": 0,
+  "mode": "formula",
+  "logging_steps": 1,
+  "dp_warmup_steps": 32
+}

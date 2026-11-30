@@ -1,0 +1,39 @@
+{
+  "model": {
+    "name_or_path": "/workspace/hf-cache/hub/models--Qwen--Qwen2.5-0.5B-Instruct/snapshots/7ae557604adf67be50417f59c2c2f167def9a775",
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "max_seq_length": 4096,
+    "load_in_4bit": false,
+    "local_files_only": true,
+    "fast_inference": false,
+    "gpu_memory_utilization": 0.6,
+    "lora_rank": 16,
+    "lora_alpha": 16,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ]
+  },
+  "train_file": "/workspace/formula-search/experiments/post_training/data/formula.train.jsonl",
+  "output_dir": "/workspace/formula-runs/formula-smoke-2",
+  "max_steps": 1,
+  "batch_size": 4,
+  "gradient_accumulation_steps": 1,
+  "learning_rate": 5e-06,
+  "warmup_steps": 0,
+  "num_generations": 4,
+  "max_prompt_length": 3072,
+  "max_completion_length": 128,
+  "beta": 0.04,
+  "temperature": 0.8,
+  "reward_functions": [],
+  "save_steps": 1,
+  "logging_steps": 1,
+  "seed": 0,
+  "mode": "formula"
+}
