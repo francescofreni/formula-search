@@ -257,6 +257,22 @@ follow. Custom priorities refresh before each pop and **do not promise minimum
 proof cost**. Leaving `priority=None` retains ordinary A* behavior. The CPU-only
 fleet in `experiments/tree_search/astar/FLEET.md` compares these alternatives.
 
+## Post-training
+
+The optional [`post_training` package](src/post_training/README.md) provides
+a single-GPU Unsloth/LoRA + TRL GRPO scaffold with replaceable reward
+functions. Settings and example data live in
+[`experiments/post_training`](experiments/post_training). Config validation
+works without the GPU training libraries:
+
+```bash
+python -m post_training experiments/post_training/grpo.example.json --validate-only
+```
+
+The included rewards are toy examples; formula-specific training rewards
+are still needed. A one-update GPU smoke test passed with a tiny random
+model, standard generation, and unquantized loading.
+
 ## 🗂️ Layout
 
 ```

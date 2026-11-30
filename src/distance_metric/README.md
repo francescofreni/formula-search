@@ -195,3 +195,14 @@ Topological-order, edge-order, and verifier draws use separate reproducible
 seeded streams. The
 call restores Python's global RNG state afterward. Use sequential execution:
 HiProF draws from the global RNG, so concurrent threads could interfere.
+
+
+### Reusing optional-edge families
+
+Within one estimate, optional-edge lists are generated and validated once
+per distinct accepted topological order. Every chain still draws a fresh
+full-variable permutation through rejection sampling and independently
+shuffles the resulting edges. The cache preserves edge ordering and uses
+no random draws, so it does not change sampled chains or verifier calls.
+It is discarded between estimates; repeated profiling trials start cold.
+HiProF verdicts are not cached, and HiProF itself is unchanged.

@@ -21,7 +21,7 @@ from hiprof import HPFalsifier
 from formula_search.graph import ADMG
 
 from .config import DistanceConfig
-from .edges import resolve_edges, sample_topological_order
+from .edges import EdgeFamily, resolve_edges, sample_topological_order
 
 
 @dataclass(frozen=True)
@@ -114,6 +114,7 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
     topo_rng = random.Random(f"{config.seed}:topological_orders")
     attempts = 0
     order_counts: dict[tuple[str, ...], int] = {}
+    families: dict[tuple[str, ...], EdgeFamily] = {}
     calls = 0
 
     def valid(graph: str, formula: str) -> bool:
@@ -136,9 +137,13 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
         if fixed_family is None:
             topo_order, draws = sample_topological_order(base, topo_rng)
             attempts += draws
-            family = resolve_edges(
-                replace(config, topological_order=topo_order)
-            )
+            # Edge generation is deterministic for this config and order.
+            # Still draw a fresh order and edge permutation for every chain.
+            if topo_order not in families:
+                families[topo_order] = resolve_edges(
+                    replace(config, topological_order=topo_order)
+                )
+            family = families[topo_order]
             order_counts[topo_order] = order_counts.get(topo_order, 0) + 1
         else:
             family = fixed_family

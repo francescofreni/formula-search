@@ -58,3 +58,12 @@ AGENTS.md
 !/experiments/hiprof_profiling/*.py
 !/experiments/hiprof_profiling/*.slurm
 !/experiments/hiprof_profiling/*.md
+
+# Post-training examples are tracked; checkpoints and generated data are not.
+!/experiments/post_training/
+/experiments/post_training/*
+!/experiments/post_training/*.md
+!/experiments/post_training/*.example.json
+!/experiments/post_training/*.example.jsonl
+!/experiments/post_training/*.slurm
+!/experiments/post_training/smoke.py

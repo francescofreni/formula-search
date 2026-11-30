@@ -160,3 +160,68 @@ def test_real_verifier_automatic_orders_and_no_global_rng_changes():
     }
     assert result.verifier_calls <= result.verifier_call_budget
     assert 0 <= result.distance <= 1
+
+
+@pytest.mark.parametrize("include_bidirected", [False, True])
+def test_edge_cache_preserves_every_sampled_chain_and_is_per_estimate(
+    monkeypatch, include_bidirected
+):
+    config = replace(
+        EXAMPLE,
+        graph="A -> B; X -> Y",
+        optional_edges=None,
+        include_bidirected=include_bidirected,
+        epsilon=0.2,
+    )
+    base = ADMG.parse(config.graph)
+    topo_rng = random.Random(f"{config.seed}:topological_orders")
+    edge_rng = random.Random(f"{config.seed}:chains")
+    expected_chains, expected_orders = [], []
+    expected_attempts = 0
+    # Reference the original procedure: regenerate edges on every chain.
+    for _ in range(config.n_chains):
+        topo, draws = sample_topological_order(base, topo_rng)
+        expected_orders.append(topo)
+        expected_attempts += draws
+        edges = resolve_edges(
+            replace(config, topological_order=topo)
+        ).optional_edges
+        expected_chains.append(edge_rng.sample(edges, len(edges)))
+
+    generated, observed_chains, verifier_draws = [], [], []
+    chain_distance = module._chain_distance
+
+    def resolve(cfg):
+        generated.append(cfg.topological_order)
+        return resolve_edges(cfg)
+
+    def observe(cfg, order, valid):
+        observed_chains.append(order.copy())
+        return chain_distance(cfg, order, valid)
+
+    def factory(graph):
+        def check(target, formula, target_bound):
+            verifier_draws.append((graph, formula, random.getrandbits(32)))
+            return True
+
+        return SimpleNamespace(check=check)
+
+    monkeypatch.setattr(module, "resolve_edges", resolve)
+    monkeypatch.setattr(module, "_chain_distance", observe)
+    monkeypatch.setattr(module, "HPFalsifier", factory)
+    result = estimate_distance(config)
+    unique_orders = list(dict.fromkeys(expected_orders))
+    assert len(unique_orders) > 1
+    assert len(unique_orders) < config.n_chains
+    assert generated == unique_orders
+    assert observed_chains == expected_chains
+    assert result.topological_permutation_attempts == expected_attempts
+    assert result.verifier_calls == len(verifier_draws)
+    first_draws = verifier_draws.copy()
+    observed_chains.clear()
+    verifier_draws.clear()
+    repeated = estimate_distance(config)
+    assert generated == unique_orders * 2  # No warm cache between trials.
+    assert observed_chains == expected_chains
+    assert verifier_draws == first_draws
+    assert repeated.distance == result.distance
