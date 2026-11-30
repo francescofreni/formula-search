@@ -134,7 +134,8 @@ archive as the terminal reward. Each archive starts with the ID formula.
 The agent sees earlier discoveries. Repeats and dead ends earn zero.
 Each test arm starts with fresh archives, matched action-sampling seeds and
 10 attempts per graph. The runner records every move, formula and reward,
-the total discovery reward, and the best distance to ID on each graph.
+the cumulative discovery reward, and the best distance to ID on each graph.
+Its primary held-out score is the final collection's mean pairwise distance.
 
 ### Larger branch comparison and proof-length audit
 
@@ -176,7 +177,14 @@ graphs. Each condition starts with a fresh archive and uses matched action
 and distance-sampling seeds. The archive and legal moves then reflect the
 choices that policy makes.
 
-The primary outcome is total novelty reward per graph. The runner records
+For each graph, the primary outcome is the mean distance over all unordered
+pairs of distinct valid formula classes returned by the agent. A supplied
+baseline counts only if the agent returns it (or an equivalent formula).
+Repeats and algebraic rewrites count once. With fewer than two classes the
+score is zero. All graphs have equal weight in the overall average. The
+runner also records the distinct class count and cumulative discovery
+reward. The latter is the sum of per-attempt rewards during search.
+The runner records
 paired changes against the plain prompt on the same graphs, graph win/tie/loss
 counts, valid completion rates, and individual trials. These graphs have
 already been used to report results, so prompt selection on them is exploratory.

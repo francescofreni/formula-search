@@ -8,7 +8,7 @@ from pathlib import Path
 from statistics import fmean
 
 from post_training.backend import build_trainer
-from post_training.branch import BRANCH_GOAL
+from post_training.branch import BRANCH_EVAL_GOAL
 from post_training.causal import validate_rows
 from post_training.config import TrainingConfig
 from post_training.data import load_data
@@ -18,27 +18,28 @@ from post_training.run import write_json
 from .branch_comparison import evaluate
 
 PROMPTS = {
-    "plain": BRANCH_GOAL,
+    "plain": BRANCH_EVAL_GOAL,
     "rubric": (
         "Goal: find a diverse set of useful observational formulas for the target.\n"
         "Validity: each formula must identify the target on the starting graph.\n"
-        "Comparison: the evaluator adds edges in random order, one at a time. "
-        "It compares your formula with one known formula on that sequence. Divide "
+        "Comparison: take each pair of distinct valid formulas you return. "
+        "The evaluator adds edges in random order, one at a time. Divide "
         "the number where exactly one works by the number where at least "
         "one works. Average over sequences.\n"
-        "Reward: the lowest such average over all known formulas for this "
-        "task. A duplicate earns zero."
+        "Final score: average over all pairs in your collection. With fewer "
+        "than two distinct valid formulas the score is zero."
     ),
     "worked_example": (
         "Find diverse, useful observational formulas that identify the target "
-        "on the given graph. We score each new formula against the ones "
-        "already known for this task. The evaluator starts with the given graph "
+        "on the given graph. Take two distinct valid formulas you returned. "
+        "The evaluator starts with the given graph "
         "and adds edges in random order. Suppose that along one sequence "
         "both formulas work on two graphs, exactly one works on three, "
         "and neither works on the rest. The score is 3/5: three graphs "
         "where they differ out of five where at least one works. Average "
-        "over many sequences for each known formula. Your reward is the "
-        "smallest of those averages. A duplicate earns zero."
+        "over many sequences for that pair. Your final score is the mean "
+        "of these averages over all pairs of distinct valid formulas you "
+        "return. With fewer than two, the score is zero."
     ),
     "diversity_only": (
         "Find diverse, useful formulas that identify the target effect on this "
@@ -88,6 +89,7 @@ def main():
             test_sha256=test.sha256,
             attempts=args.attempts,
             prompts=PROMPTS,
+            primary_metric="mean_pairwise_distance",
             adapter_seeds=[11, 29],
         ),
     )
@@ -112,14 +114,20 @@ def main():
                     goal=goal,
                 )
                 write_json(directory / name / "trials.json", results)
-                totals = [row["total_novelty"] for row in results]
+                scores = [row["mean_pairwise_distance"] for row in results]
                 if name == "plain":
-                    reference = totals
+                    reference = scores
                 changes = [
-                    v - b for v, b in zip(totals, reference, strict=True)
+                    v - b for v, b in zip(scores, reference, strict=True)
                 ]
                 summary[name] = dict(
-                    mean_total_novelty=fmean(totals),
+                    mean_pairwise_distance=fmean(scores),
+                    mean_distinct_formulas=fmean(
+                        r["distinct_formulas"] for r in results
+                    ),
+                    mean_total_novelty=fmean(
+                        r["total_novelty"] for r in results
+                    ),
                     paired_change_from_plain=fmean(changes),
                     graphs_higher=sum(x > 0 for x in changes),
                     graphs_tied=sum(x == 0 for x in changes),

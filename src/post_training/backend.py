@@ -5,11 +5,14 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .config import TrainingConfig
 from .data import TrainingData, check_prompt_lengths
 from .rewards import RewardFunction, checked_reward, load_rewards
+
+if TYPE_CHECKING:
+    from .causal import CausalReward
 
 
 def _model_path(config: TrainingConfig) -> str:
@@ -72,6 +75,8 @@ def build_trainer(
     config: TrainingConfig,
     data: TrainingData,
     reward_funcs: Sequence[RewardFunction] | None = None,
+    *,
+    causal_reward: CausalReward | None = None,
 ) -> Any:
     """Import Unsloth first; keep GPU dependencies out of offline validation."""
     if int(os.environ.get("WORLD_SIZE", "1")) != 1:
@@ -103,7 +108,7 @@ def build_trainer(
             raise ValueError("Causal modes supply their own novelty reward")
         from .causal import CausalReward
 
-        archive = CausalReward(config.output_dir)
+        archive = causal_reward or CausalReward(config.output_dir)
         rewards = [archive.score]
         if config.mode == "branch":
             from .branch import BranchEnvironment

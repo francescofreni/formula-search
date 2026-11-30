@@ -9,8 +9,13 @@ from statistics import fmean
 
 from distance_metric import DistanceConfig, estimate_distance
 from post_training.backend import build_trainer
-from post_training.branch import BRANCH_GOAL, BranchEnvironment, branch_prompt
-from post_training.causal import CausalReward, validate_rows
+from post_training.branch import (
+    BRANCH_EVAL_GOAL,
+    BRANCH_GOAL,
+    BranchEnvironment,
+    branch_prompt,
+)
+from post_training.causal import CausalReward, score_collection, validate_rows
 from post_training.config import TrainingConfig
 from post_training.data import load_data
 from post_training.demonstrations import _cost
@@ -131,7 +136,7 @@ def rollout(model, tok, row, seed, temperature, reward, *, goal=BRANCH_GOAL):
 
 
 def evaluate(
-    model, tok, rows, attempts, temperature, output, *, goal=BRANCH_GOAL
+    model, tok, rows, attempts, temperature, output, *, goal=BRANCH_EVAL_GOAL
 ):
     import torch
 
@@ -155,6 +160,7 @@ def evaluate(
                 dict(
                     graph=row["graph"],
                     trials=trials,
+                    **score_collection(row, (t["formula"] for t in trials)),
                     valid=sum(t["formula"] is not None for t in trials),
                     total_novelty=sum(t["reward"] for t in trials),
                     best_distance=max(t["distance_to_id"] for t in trials),
@@ -189,6 +195,7 @@ def main():
             config=cfg.to_dict(),
             attempts=args.attempts,
             branch_goal=BRANCH_GOAL,
+            evaluation_goal=BRANCH_EVAL_GOAL,
             train_sha256=train.sha256,
             test_sha256=test.sha256,
         ),
@@ -267,7 +274,13 @@ def main():
     summary = {
         arm: {
             key: fmean(r[key] for r in rows)
-            for key in ("total_novelty", "best_distance", "valid")
+            for key in (
+                "mean_pairwise_distance",
+                "distinct_formulas",
+                "total_novelty",
+                "best_distance",
+                "valid",
+            )
         }
         for arm, rows in [("frozen", frozen), ("trained", trained)]
     }

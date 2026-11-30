@@ -152,3 +152,51 @@ def test_supervised_formula_preflight_requires_chat_and_budget():
     with pytest.raises(ValueError, match="chat"):
         validate_rows([data], "formula", warmup=True)
     validate_rows([data], "formula")
+
+
+def test_final_collection_is_order_independent_and_weights_each_pair_once():
+    from itertools import combinations
+    from statistics import fmean
+
+    from distance_metric import DistanceConfig, estimate_distance
+    from formula_search.evaluator import Task
+    from post_training.causal import score_collection
+
+    task = Task("A -> Y; T -> Y; Y -> B", "T", "Y")
+    r = row(task, "branch", seed=101, epsilon=0.25, delta=0.1)
+    formulas = [
+        "p(Y | T)",
+        "sum_{A} { p(A) p(Y | A, T) }",
+        "icd_{T |} { p(Y) sum_{B} { p(B) p(T | B, Y) } }",
+    ]
+    with_repeats = [
+        None,
+        *formulas,
+        formulas[0],
+        "sum_{B} { p(B, Y | T) }",
+        "bad syntax",
+    ]
+    score = score_collection(r, with_repeats)
+    assert score == score_collection(r, reversed(with_repeats))
+    assert score == score_collection(r, formulas)
+    assert score["distinct_formulas"] == 3
+    pair_distances = [
+        estimate_distance(
+            DistanceConfig(
+                graph=task.graph,
+                target=task.target,
+                formulas=pair,
+                seed=r["distance_seed"],
+                epsilon=r["epsilon"],
+                delta=r["delta"],
+            )
+        ).distance
+        for pair in combinations(formulas, 2)
+    ]
+    assert score["mean_pairwise_distance"] == pytest.approx(
+        fmean(pair_distances)
+    )
+    assert score_collection(r, [None, "bad syntax"])["distinct_formulas"] == 0
+    singleton = score_collection(r, [formulas[0], formulas[0]])
+    assert singleton["scored_formulas"] == [formulas[0]]
+    assert singleton["mean_pairwise_distance"] == 0.0

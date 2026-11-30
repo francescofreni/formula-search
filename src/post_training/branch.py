@@ -32,6 +32,17 @@ BRANCH_GOAL = (
 )
 
 
+BRANCH_EVAL_GOAL = (
+    "Find diverse, useful formulas that identify the target effect on this "
+    "graph using only observational probabilities. We score the collection "
+    "of distinct valid formulas you return. For each pair, start with this "
+    "graph and add edges one at a time in random order. Among the graphs "
+    "where at least one formula still identifies the effect, take the "
+    "fraction where exactly one does. Average over many sequences, then "
+    "average across all pairs. Fewer than two distinct formulas score zero."
+)
+
+
 def branch_prompt(task: Task, *, tool: bool, goal: str = BRANCH_GOAL) -> str:
     action = (
         "Call choose with one offered index per turn."

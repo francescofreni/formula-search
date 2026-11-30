@@ -7,6 +7,8 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import fmean
 
+from post_training.causal import score_collection
+
 
 def read(path):
     return json.loads(path.read_text())
@@ -98,9 +100,13 @@ def performance_by_arm(arms, cats):
                 hits.add((r["graph"], idx))
         found[name] = hits
         performance[name] = dict(
+            mean_pairwise_distance=fmean(
+                r["mean_pairwise_distance"] for r in rows
+            ),
+            mean_distinct_formulas=fmean(r["distinct_formulas"] for r in rows),
             mean_total_novelty=fmean(r["total_novelty"] for r in rows),
             mean_best_distance=fmean(r["best_distance"] for r in rows),
-            graphs_positive=sum(r["total_novelty"] > 0 for r in rows),
+            graphs_positive=sum(r["mean_pairwise_distance"] > 0 for r in rows),
             valid=sum(r["valid"] for r in rows),
             attempts=sum(len(r["trials"]) for r in rows),
             positive=sum(t["reward"] > 0 for r in rows for t in r["trials"]),
@@ -154,6 +160,17 @@ def depth_summary(cats, found):
 def summarize(root):
     cats = {entry["graph"]: entry for entry in jsonl(root / "lengths.jsonl")}
     arms, training = load_runs(root)
+    # Older run files contain trials but predate the final collection score.
+    tasks = {r["graph"]: r for r in jsonl(root / "ds/test.jsonl")}
+    for rows in arms.values():
+        for row in rows:
+            if "mean_pairwise_distance" not in row:
+                row.update(
+                    score_collection(
+                        tasks[row["graph"]],
+                        (t["formula"] for t in row["trials"]),
+                    )
+                )
     performance, found = performance_by_arm(arms, cats)
     depth, contrasts, distances = depth_summary(cats, found)
     per_graph = []
@@ -163,11 +180,15 @@ def summarize(root):
         per_graph.append(
             dict(
                 graph=g,
-                **{a: rows[i]["total_novelty"] for a, rows in arms.items()},
+                **{
+                    a: rows[i]["mean_pairwise_distance"]
+                    for a, rows in arms.items()
+                },
             )
         )
     deltas = [(r["11"] + r["29"]) / 2 - r["frozen"] for r in per_graph]
     return dict(
+        primary_metric="mean_pairwise_distance",
         training=training,
         performance=performance,
         paired_mean_delta_bootstrap=interval(deltas),

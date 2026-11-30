@@ -5,12 +5,19 @@ from __future__ import annotations
 import argparse
 from dataclasses import replace
 from pathlib import Path
+from statistics import fmean
 from typing import Any
 
 from formula_search.evaluator import Task
 
 from .backend import build_trainer
-from .causal import canonical_task, validate_rows
+from .branch import BRANCH_EVAL_GOAL, BRANCH_GOAL
+from .causal import (
+    CausalReward,
+    canonical_task,
+    score_collection,
+    validate_rows,
+)
 from .config import TrainingConfig
 from .data import TrainingData, load_data
 from .run import write_json
@@ -52,16 +59,43 @@ def evaluate(run: Path, heldout: Path, output: Path) -> None:
     cfg = replace(
         original, output_dir=output, train_file=heldout, dp_warmup_steps=0
     )
-    trainer = build_trainer(cfg, data)
+    if cfg.mode == "branch":
+        # Keep custom instructions while updating the standard training objective.
+        for row in data.rows:
+            for message in row["prompt"]:
+                if message["role"] == "user":
+                    message["content"] = message["content"].replace(
+                        BRANCH_GOAL, BRANCH_EVAL_GOAL
+                    )
+    returned: dict[Task, set[str]] = {}
+    trainer = build_trainer(
+        cfg, data, causal_reward=CausalReward(output, returned=returned)
+    )
     from datasets import Dataset
 
     load_adapter(trainer.model, run / "adapter")
     metrics = trainer.evaluate(eval_dataset=Dataset.from_list(data.rows))
+    collections = []
+    tasks = {
+        canonical_task(r["graph"], r["treatment"], r["outcome"]): r
+        for r in data.rows
+    }
+    for task, row in tasks.items():
+        collections.append(
+            {
+                **task._asdict(),
+                **score_collection(row, returned.get(task, set())),
+            }
+        )
     write_json(
         output / "evaluation.json",
         {
             "heldout_data_sha256": data.sha256,
             "training_run": str(run),
+            "mean_pairwise_distance": fmean(
+                c["mean_pairwise_distance"] for c in collections
+            ),
+            "collections": collections,
             "metrics": metrics,
         },
     )
