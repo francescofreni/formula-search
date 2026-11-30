@@ -84,13 +84,16 @@ def select(model, tok, messages, count, rng, temperature):
     return next(iter(options.values())), log_probs
 
 
-def rollout(model, tok, row, seed, temperature, reward):
+def rollout(model, tok, row, seed, temperature, reward, *, goal=BRANCH_GOAL):
     import torch
 
     env = BranchEnvironment(reward)
     menu = env.reset(**row)
     messages = [
-        {"role": "user", "content": branch_prompt(env.task, tool=False) + menu}
+        {
+            "role": "user",
+            "content": branch_prompt(env.task, tool=False, goal=goal) + menu,
+        }
     ]
     rng = torch.Generator().manual_seed(seed)
     log_probs, moves, menu_sizes = [], [], []
@@ -127,7 +130,9 @@ def rollout(model, tok, row, seed, temperature, reward):
     )
 
 
-def evaluate(model, tok, rows, attempts, temperature, output):
+def evaluate(
+    model, tok, rows, attempts, temperature, output, *, goal=BRANCH_GOAL
+):
     import torch
 
     model.eval()
@@ -139,7 +144,9 @@ def evaluate(model, tok, rows, attempts, temperature, output):
             trials = []
             for k in range(attempts):
                 seed = 1_000_000 + graph_index * attempts + k
-                trial, _ = rollout(model, tok, row, seed, temperature, archive)
+                trial, _ = rollout(
+                    model, tok, row, seed, temperature, archive, goal=goal
+                )
                 trial["distance_to_id"] = baseline_distance(
                     row, trial["formula"]
                 )

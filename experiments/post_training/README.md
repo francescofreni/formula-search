@@ -163,3 +163,20 @@ computes discovery probabilities under uniform legal moves. For comparing
 formula quality across lengths, it estimates distance from ID on the same
 1,060 sampled chains per graph. The training reward still uses the nearest
 formula in the expanding archive.
+
+### Test-time prompt comparison
+
+`branch_prompt_comparison.py` compares the plain-language objective, a scoring
+rubric, and a worked numerical example. Each prompt gives the same objective
+and scoring rule. The frozen base model and both saved RL adapters (seeds 11
+and 29) each get 20 attempts on each of the 12 branch-scale-v2 evaluation
+graphs. Each condition starts with a fresh archive and uses matched action
+and distance-sampling seeds. The archive and legal moves then reflect the
+choices that policy makes.
+
+The primary outcome is total novelty reward per graph. The runner records
+paired changes against the plain prompt on the same graphs, graph win/tie/loss
+counts, valid completion rates, and individual trials. These graphs have
+already been used to report results, so prompt selection on them is exploratory.
+The module entry point is `experiments.post_training.branch_prompt_comparison`.
+It takes the `branch-scale-v2` directory and a fresh output directory as arguments.

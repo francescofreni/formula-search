@@ -69,6 +69,7 @@ AGENTS.md
 !/experiments/post_training/smoke.py
 !/experiments/post_training/causal_smoke.py
 !/experiments/post_training/branch_comparison.py
+!/experiments/post_training/branch_prompt_comparison.py
 !/experiments/post_training/branch_graphs.py
 !/experiments/post_training/branch_lengths.py
 !/experiments/post_training/branch_summary.py

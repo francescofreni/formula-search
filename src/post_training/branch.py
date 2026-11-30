@@ -32,15 +32,13 @@ BRANCH_GOAL = (
 )
 
 
-def branch_prompt(task: Task, *, tool: bool) -> str:
+def branch_prompt(task: Task, *, tool: bool, goal: str = BRANCH_GOAL) -> str:
     action = (
         "Call choose with one offered index per turn."
         if tool
         else "Respond with one offered index per turn."
     )
-    return (
-        f"{BRANCH_GOAL}\nGraph: {task.graph}\nTarget: {task.target}\n{action}"
-    )
+    return f"{goal}\nGraph: {task.graph}\nTarget: {task.target}\n{action}"
 
 
 class BranchEnvironment:
