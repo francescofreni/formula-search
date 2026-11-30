@@ -9,6 +9,7 @@ from typing import Any
 
 from formula_search.baselines.id import identify
 from formula_search.evaluator import Task
+from formula_search.graph import ADMG
 from formula_search.suite import CURATED
 
 from .branch import branch_prompt
@@ -18,7 +19,10 @@ TRAIN = [
     Task("T -> M; M -> Y", "T", "Y"),
     CURATED["two adjustment sets"],
 ]
-HELD_OUT = [CURATED["napkin"], CURATED["collider and mediator"]]
+HELD_OUT = [
+    Task("C -> T; C -> Y; T -> Y; T -> M", "T", "Y"),
+    CURATED["collider and mediator"],
+]
 
 
 def row(
@@ -29,6 +33,7 @@ def row(
     delta: float = 0.1,
     max_cost: int = 2,
 ) -> dict[str, Any]:
+    ADMG.parse_dag(task.graph)
     baseline = identify(*task)
     if baseline is None:
         raise ValueError(f"Unidentifiable target: {task}")
@@ -36,7 +41,7 @@ def row(
         instruction = (
             "Return one observational formula inside <answer>...</answer>. "
             "Use HiProF syntax, for example sum_{Z} { p(Z) p(Y | X, Z) }. "
-            "Prefer a valid formula that behaves differently from the baseline under added edges."
+            "Prefer a valid formula that behaves differently from the baseline under added directed edges."
         )
         prompt = f"{instruction}\nGraph: {task.graph}\nTarget: {task.target}\nBaseline: {baseline}"
     else:
@@ -67,7 +72,6 @@ def main() -> None:
                     seed=101 if split == "heldout" else 0,
                     epsilon=0.05 if split == "heldout" else 0.15,
                     delta=0.01 if split == "heldout" else 0.1,
-                    max_cost=3 if task == CURATED["napkin"] else 2,
                 )
                 for task in tasks
             ]

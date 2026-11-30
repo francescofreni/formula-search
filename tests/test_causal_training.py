@@ -98,11 +98,10 @@ def test_causal_preflight_rejects_arithmetic_data():
 
 def test_pilot_graphs_have_multiple_reachable_proofs():
     from formula_search.derivation import derive
-    from formula_search.suite import CURATED
     from post_training.prepare_causal import HELD_OUT
 
     for task in TRAIN + HELD_OUT:
-        assert len(derive(*task, 3 if task == CURATED["napkin"] else 2)) >= 2
+        assert len(derive(*task, 2)) >= 2
 
 
 def test_dp_supervision_uses_verified_rollouts_and_masks_as_chat():
@@ -183,6 +182,7 @@ def test_final_collection_is_order_independent_and_weights_each_pair_once():
     pair_distances = [
         estimate_distance(
             DistanceConfig(
+                include_bidirected=False,
                 graph=task.graph,
                 target=task.target,
                 formulas=pair,
@@ -200,3 +200,53 @@ def test_final_collection_is_order_independent_and_weights_each_pair_once():
     singleton = score_collection(r, [formulas[0], formulas[0]])
     assert singleton["scored_formulas"] == [formulas[0]]
     assert singleton["mean_pairwise_distance"] == 0.0
+
+
+def test_hidden_common_cause_rejected_before_search_and_scoring(tmp_path):
+    from formula_search.evaluator import Task
+    from post_training.causal import score_collection, validate_rows
+
+    task = Task("T -> Y; T <-> Y", "T", "Y")
+    with pytest.raises(ValueError, match="fully observed DAG"):
+        row(task, "branch")
+    r = dict(row(TRAIN[0], "branch"), **task._asdict())
+    with pytest.raises(ValueError, match="fully observed DAG"):
+        validate_rows([r], "branch")
+    with pytest.raises(ValueError, match="fully observed DAG"):
+        BranchEnvironment().reset(**r)
+    with pytest.raises(ValueError, match="fully observed DAG"):
+        CausalReward(tmp_path).score([""], **inputs(r, 1))
+    with pytest.raises(ValueError, match="fully observed DAG"):
+        score_collection(r, [])
+
+
+def test_reward_and_evaluation_verify_only_observed_dags(
+    monkeypatch, tmp_path
+):
+    from hiprof import HPFalsifier
+
+    from distance_metric import estimator
+    from formula_search import evaluator
+    from formula_search.graph import ADMG
+    from post_training.causal import score_collection
+
+    r = row(TRAIN[0], "branch", epsilon=0.2)
+    nodes = ADMG.parse_dag(r["graph"]).nodes
+    calls = set()
+
+    def check_dag(graph):
+        assert ADMG.parse_dag(graph).nodes == nodes
+        calls.add(graph)
+        return HPFalsifier(graph)
+
+    monkeypatch.setattr(estimator, "HPFalsifier", check_dag)
+    monkeypatch.setattr(evaluator, "HPFalsifier", check_dag)
+    alternative = "sum_{B} { p(B) p(Y | B, X) }"
+    score = CausalReward(tmp_path).score(
+        [f"<answer>{alternative}</answer>"], **inputs(r, 1)
+    )[0]
+    assert score > 0
+    assert score_collection(r, [*r["baselines"], alternative])[
+        "mean_pairwise_distance"
+    ] == pytest.approx(score)
+    assert len(calls) > 1

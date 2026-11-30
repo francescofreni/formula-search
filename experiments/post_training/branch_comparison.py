@@ -15,7 +15,12 @@ from post_training.branch import (
     BranchEnvironment,
     branch_prompt,
 )
-from post_training.causal import CausalReward, score_collection, validate_rows
+from post_training.causal import (
+    GRAPH_FAMILY,
+    CausalReward,
+    score_collection,
+    validate_rows,
+)
 from post_training.config import TrainingConfig
 from post_training.data import load_data
 from post_training.demonstrations import _cost
@@ -29,6 +34,7 @@ def distance(graph, target, reference, formula, seed, epsilon, delta):
         return 0.0
     return estimate_distance(
         DistanceConfig(
+            include_bidirected=False,
             graph=graph,
             target=target,
             formulas=(reference, formula),
@@ -193,6 +199,7 @@ def main():
         output / "settings.json",
         dict(
             config=cfg.to_dict(),
+            graph_family=GRAPH_FAMILY,
             attempts=args.attempts,
             branch_goal=BRANCH_GOAL,
             evaluation_goal=BRANCH_EVAL_GOAL,

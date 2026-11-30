@@ -139,17 +139,23 @@ Its primary held-out score is the final collection's mean pairwise distance.
 
 ### Larger branch comparison and proof-length audit
 
-The scale experiment generates 40 training and 12 held-out four-variable
-graphs, all different under renaming of the covariates. Each graph admits
-a bounded proof with a single-edge validity disagreement with ID. These
+The scale experiment uses 40 training and 12 held-out four-variable DAGs,
+all different under renaming of the covariates. Every variable is observed.
+Common causes can be included as measured nodes. The training reward, final
+test score and proof-length audit add only acyclic directed edges between
+these same variables. Each graph admits a bounded proof whose validity differs
+from ID after adding a single directed edge. These
 selected tasks measure discovery where novelty is possible. The largest
 proof uses three probability rules. DP subproofs can compress several rules
 into one menu selection.
 
-From the repository root, set `out` to a fresh output directory and run:
+The prepared split and both seed configs are in `results/branch-dag-v1/ds`
+relative to this directory. The earlier `branch-scale-v2` splits, scores, and
+adapters used hidden confounding and are historical. To reproduce the inputs
+in a fresh directory and run a comparison from the repository root:
 
 ```bash
-out=experiments/post_training/results/branch-scale
+out=experiments/post_training/results/branch-dag-reproduction
 .venv/bin/python experiments/post_training/branch_graphs.py experiments/post_training/branch.example.json "$out/ds"
 for seed in 11 29; do
   PYTHONHASHSEED=0 UNSLOTH_RETURN_LOGITS=1 .venv/bin/python experiments/post_training/branch_comparison.py "$out/ds/config-$seed.json" "$out/ds/test.jsonl" "$out/run-$seed" --attempts 20
@@ -172,7 +178,7 @@ using plain language, a rubric, or a worked numerical example. Two disclose
 only that diversity is graded. One asks directly for diverse formulas, and
 one asks the agent to build a collection across attempts. All five use the
 same evaluator. The frozen base model and both saved RL adapters (seeds 11
-and 29) each get 20 attempts on each of the 12 branch-scale-v2 evaluation
+and 29) each get 20 attempts on each of the 12 held-out fully observed
 graphs. Each condition starts with a fresh archive and uses matched action
 and distance-sampling seeds. The archive and legal moves then reflect the
 choices that policy makes.
@@ -186,7 +192,7 @@ runner also records the distinct class count and cumulative discovery
 reward. The latter is the sum of per-attempt rewards during search.
 The runner records
 paired changes against the plain prompt on the same graphs, graph win/tie/loss
-counts, valid completion rates, and individual trials. These graphs have
-already been used to report results, so prompt selection on them is exploratory.
+counts, valid completion rates, and individual trials. Prompt selection on
+these evaluation graphs is exploratory.
 The module entry point is `experiments.post_training.branch_prompt_comparison`.
-It takes the `branch-scale-v2` directory and a fresh output directory as arguments.
+It takes a DAG-only comparison directory containing both trained adapters and a fresh output directory as arguments.

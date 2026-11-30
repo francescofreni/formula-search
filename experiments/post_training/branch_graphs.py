@@ -49,14 +49,14 @@ def connected(graph):
 
 
 def qualifies(task):
-    if not connected(ADMG.parse(task.graph)):
+    if not connected(ADMG.parse_dag(task.graph)):
         return False
     menu = BranchEnvironment().reset(*task, max_cost=3)
     if len(menu) > 4400:
         return False
     random.seed(1701)
     baseline = row(task, "branch", max_cost=3)["baselines"][0]
-    archive = Archive(task)
+    archive = Archive(task, include_bidirected=False)
     archive.submit(baseline)
     for proof in derive(*task, 3):
         idx = archive.submit(proof.formula).class_index
@@ -75,8 +75,7 @@ def main():
     p.add_argument("directory", type=Path)
     args = p.parse_args()
     out = args.directory.resolve()
-    out.mkdir(parents=True, exist_ok=False)
-    tasks = random_tasks(2000, 4, 0.43, 1701)
+    tasks = random_tasks(2000, 4, 0.43, 1701, include_bidirected=False)
     seen = {structure(t) for t in TRAIN + HELD_OUT}
     selected = []
     for task in tasks:
@@ -90,6 +89,7 @@ def main():
             break
     if len(selected) != 52:
         raise RuntimeError(f"Only {len(selected)} qualifying graph structures")
+    out.mkdir(parents=True, exist_ok=False)
     random.Random(9183).shuffle(selected)
     for split, tasks in [("train", selected[:40]), ("test", selected[40:])]:
         with (out / f"{split}.jsonl").open("w") as f:

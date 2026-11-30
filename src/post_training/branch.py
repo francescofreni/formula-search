@@ -23,7 +23,7 @@ BRANCH_GOAL = (
     "Find diverse, useful formulas that identify the target effect on this "
     "graph using only observational probabilities. We compare your formula "
     "with each known formula for this task. Starting from the given graph, "
-    "we add edges one at a time in random order. For each sequence, keep "
+    "we add directed edges one at a time in random order. For each sequence, keep "
     "the graphs where at least one of the two formulas still identifies "
     "the effect. The score is the fraction of those graphs where exactly "
     "one does. We average that score over many sequences. Your reward is "
@@ -36,7 +36,7 @@ BRANCH_EVAL_GOAL = (
     "Find diverse, useful formulas that identify the target effect on this "
     "graph using only observational probabilities. We score the collection "
     "of distinct valid formulas you return. For each pair, start with this "
-    "graph and add edges one at a time in random order. Among the graphs "
+    "graph and add directed edges one at a time in random order. Among the graphs "
     "where at least one formula still identifies the effect, take the "
     "fraction where exactly one does. Average over many sequences, then "
     "average across all pairs. Fewer than two distinct formulas score zero."
@@ -49,7 +49,7 @@ def branch_prompt(task: Task, *, tool: bool, goal: str = BRANCH_GOAL) -> str:
         if tool
         else "Respond with one offered index per turn."
     )
-    return f"{goal}\nGraph: {task.graph}\nTarget: {task.target}\n{action}"
+    return f"{goal}\nAll variables are observed.\nGraph: {task.graph}\nTarget: {task.target}\n{action}"
 
 
 class BranchEnvironment:
@@ -72,7 +72,7 @@ class BranchEnvironment:
         **kwargs: Any,
     ) -> str:
         self.task = Task(graph, treatment, outcome)
-        self.graph = ADMG.parse(graph)
+        self.graph = ADMG.parse_dag(graph)
         self.search = _Search(self.graph)
         self.formula = None
         self.phase = "rule"

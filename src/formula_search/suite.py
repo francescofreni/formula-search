@@ -74,12 +74,14 @@ def random_tasks(
     size: int,
     density: float,
     seed: int,
+    *,
+    include_bidirected: bool = True,
 ) -> list[Task]:
     """Return random tasks whose target is identifiable and not ``p(Y)``.
 
     Each graph orders ``size`` nodes at random, including ``T`` and ``Y``,
     and has each directed edge along the order with probability ``density``
-    and each bidirected edge with probability ``density / 2``. Graphs are
+    and, when enabled, each bidirected edge with probability ``density / 2``. Graphs are
     kept if ``T`` is an ancestor of ``Y`` and ID identifies the target.
     """
     rng = random.Random(seed)
@@ -91,8 +93,14 @@ def random_tasks(
         graph = ADMG(
             frozenset(order),
             frozenset(pair for pair in pairs if rng.random() < density),
-            frozenset(
-                frozenset(pair) for pair in pairs if rng.random() < density / 2
+            (
+                frozenset(
+                    frozenset(pair)
+                    for pair in pairs
+                    if rng.random() < density / 2
+                )
+                if include_bidirected
+                else frozenset()
             ),
         )
         task = Task(str(graph), "T", "Y")

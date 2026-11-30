@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .backend import build_trainer
+from .causal import GRAPH_FAMILY
 from .config import TrainingConfig
 from .data import TrainingData, load_data
 from .rewards import RewardFunction
@@ -98,6 +99,11 @@ def train(
                 "created_utc": datetime.now(timezone.utc).isoformat(),
                 "python": platform.python_version(),
                 "packages": packages,
+                **(
+                    {"graph_family": GRAPH_FAMILY}
+                    if config.mode != "custom"
+                    else {}
+                ),
                 "training_examples": len(data.rows),
                 "data_sha256": data.sha256,
                 "method": "grpo",

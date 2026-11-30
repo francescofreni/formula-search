@@ -19,8 +19,11 @@ if TYPE_CHECKING:
     from .branch import BranchEnvironment
 
 
+GRAPH_FAMILY = "fully_observed_dag"
+
+
 def canonical_task(graph: str, treatment: str, outcome: str) -> Task:
-    return Task(str(ADMG.parse(graph)), treatment, outcome)
+    return Task(str(ADMG.parse_dag(graph)), treatment, outcome)
 
 
 def _answer(completion: Any) -> str | None:
@@ -35,7 +38,7 @@ def score_collection(
 ) -> dict[str, Any]:
     """Score the set returned on one task, independently of arrival order."""
     task = canonical_task(row["graph"], row["treatment"], row["outcome"])
-    archive = Archive(task)
+    archive = Archive(task, include_bidirected=False)
     state = random.getstate()
     try:
         random.seed(row["distance_seed"])
@@ -49,6 +52,7 @@ def score_collection(
     if len(representatives) >= 2:
         distance = estimate_distance(
             DistanceConfig(
+                include_bidirected=False,
                 graph=task.graph,
                 target=task.target,
                 formulas=representatives,
@@ -80,7 +84,7 @@ class CausalReward:
                 "A causal training task requires a valid baseline"
             )
         if task not in self.validity:
-            self.validity[task] = Archive(task)
+            self.validity[task] = Archive(task, include_bidirected=False)
         verifier = self.validity[task]
         for ref in refs:
             if ref not in self.known[task]:
@@ -113,6 +117,7 @@ class CausalReward:
         novelty = min(
             estimate_distance(
                 DistanceConfig(
+                    include_bidirected=False,
                     graph=task.graph,
                     target=task.target,
                     formulas=(representative, ref),
@@ -215,6 +220,7 @@ def validate_rows(
                 raise ValueError("Supply a nonempty baselines list")
             task = canonical_task(r["graph"], r["treatment"], r["outcome"])
             DistanceConfig(
+                include_bidirected=False,
                 graph=task.graph,
                 target=task.target,
                 formulas=(refs[0], *refs),
@@ -225,7 +231,7 @@ def validate_rows(
             key = (task, tuple(refs))
             if key not in checked:
                 random.seed(r["distance_seed"])
-                verifier = Archive(task)
+                verifier = Archive(task, include_bidirected=False)
                 if any(
                     verifier.submit(ref).class_index is None for ref in refs
                 ):

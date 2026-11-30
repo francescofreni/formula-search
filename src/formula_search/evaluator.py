@@ -145,8 +145,9 @@ class Archive:
     :ivar checks: The number of checks run by HiProF.
     """
 
-    def __init__(self, task: Task) -> None:
+    def __init__(self, task: Task, *, include_bidirected: bool = True) -> None:
         self.task = task
+        self._include_bidirected = include_bidirected
         self.classes: list[FormulaClass] = []
         self.log: list[Verdict] = []
         self.checks = 0
@@ -234,6 +235,8 @@ class Archive:
             cyclic = child in graph.ancestors({parent})
             if (parent, child) not in graph.directed and not cyclic:
                 yield f"{parent} -> {child}"
+        if not self._include_bidirected:
+            return
         for first, second in combinations(sorted(graph.nodes), 2):
             if frozenset({first, second}) not in graph.bidirected:
                 yield f"{first} <-> {second}"

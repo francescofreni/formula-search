@@ -17,7 +17,7 @@ from distance_metric.estimator import _first_invalid
 from formula_search.evaluator import Archive
 from formula_search.graph import ADMG
 from post_training.branch import BranchEnvironment
-from post_training.causal import canonical_task
+from post_training.causal import GRAPH_FAMILY, canonical_task
 from post_training.data import load_data
 from post_training.demonstrations import _cost
 
@@ -92,10 +92,11 @@ def catalog(row):
     env = BranchEnvironment()
     env.reset(**row)
     baseline = row["baselines"][0]
-    archive = Archive(task)
+    archive = Archive(task, include_bidirected=False)
     archive.submit(baseline)
     distance = chain_panel(
         DistanceConfig(
+            include_bidirected=False,
             graph=task.graph,
             target=task.target,
             formulas=(baseline, baseline),
@@ -132,6 +133,7 @@ def catalog(row):
         c["mass"] += p
         c["paths"] += 1
     return dict(
+        graph_family=GRAPH_FAMILY,
         graph=row["graph"],
         classes=classes,
         lookup=lookup,

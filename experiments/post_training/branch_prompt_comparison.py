@@ -1,4 +1,4 @@
-"""Compare instructions on the existing branch-scale-v2 policies at test time."""
+"""Compare instructions on fully observed DAG policies at test time."""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ from statistics import fmean
 
 from post_training.backend import build_trainer
 from post_training.branch import BRANCH_EVAL_GOAL
-from post_training.causal import validate_rows
+from post_training.causal import GRAPH_FAMILY, validate_rows
 from post_training.config import TrainingConfig
 from post_training.data import load_data
 from post_training.evaluate_causal import _tasks, load_adapter
@@ -23,7 +23,7 @@ PROMPTS = {
         "Goal: find a diverse set of useful observational formulas for the target.\n"
         "Validity: each formula must identify the target on the starting graph.\n"
         "Comparison: take each pair of distinct valid formulas you return. "
-        "The evaluator adds edges in random order, one at a time. Divide "
+        "The evaluator adds directed edges in random order, one at a time. Divide "
         "the number where exactly one works by the number where at least "
         "one works. Average over sequences.\n"
         "Final score: average over all pairs in your collection. With fewer "
@@ -33,7 +33,7 @@ PROMPTS = {
         "Find diverse, useful observational formulas that identify the target "
         "on the given graph. Take two distinct valid formulas you returned. "
         "The evaluator starts with the given graph "
-        "and adds edges in random order. Suppose that along one sequence "
+        "and adds directed edges in random order. Suppose that along one sequence "
         "both formulas work on two graphs, exactly one works on three, "
         "and neither works on the rest. The score is 3/5: three graphs "
         "where they differ out of five where at least one works. Average "
@@ -57,9 +57,7 @@ PROMPTS = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "scale_run", type=Path, help="branch-scale-v2 directory"
-    )
+    parser.add_argument("scale_run", type=Path, help="DAG-only run directory")
     parser.add_argument("output", type=Path, help="fresh results directory")
     parser.add_argument("--attempts", type=int, default=20)
     args = parser.parse_args()
@@ -70,20 +68,29 @@ def main():
     train, test = load_data(cfg.train_file), load_data(run / "ds/test.jsonl")
     if _tasks(train) & _tasks(test):
         parser.error("Training and evaluation tasks overlap.")
-    validate_rows(test.rows, "branch")
+    for dataset in (train, test):
+        validate_rows(dataset.rows, "branch")
     for seed in (11, 29):
         saved = json.loads((run / f"run-{seed}/settings.json").read_text())
-        if (saved["train_sha256"], saved["test_sha256"]) != (
+        if (
+            saved.get("graph_family"),
+            saved["train_sha256"],
+            saved["test_sha256"],
+        ) != (
+            GRAPH_FAMILY,
             train.sha256,
             test.sha256,
         ):
-            parser.error(f"Dataset mismatch for adapter {seed}.")
+            parser.error(
+                f"Adapter {seed} must come from this DAG-only experiment and split."
+            )
 
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     write_json(
         out / "settings.json",
         dict(
+            graph_family=GRAPH_FAMILY,
             scale_run=str(run),
             config=cfg.to_dict(),
             test_sha256=test.sha256,

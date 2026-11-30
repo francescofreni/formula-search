@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from dataclasses import replace
 from pathlib import Path
 from statistics import fmean
@@ -13,6 +14,7 @@ from formula_search.evaluator import Task
 from .backend import build_trainer
 from .branch import BRANCH_EVAL_GOAL, BRANCH_GOAL
 from .causal import (
+    GRAPH_FAMILY,
     CausalReward,
     canonical_task,
     score_collection,
@@ -53,7 +55,16 @@ def evaluate(run: Path, heldout: Path, output: Path) -> None:
     data = load_data(heldout)
     validate_rows(data.rows, original.mode)
 
-    if _tasks(data) & _tasks(load_data(original.train_file)):
+    train = load_data(original.train_file)
+    manifest = json.loads((run / "manifest.json").read_text())
+    if (
+        manifest.get("graph_family") != GRAPH_FAMILY
+        or manifest["data_sha256"] != train.sha256
+    ):
+        raise ValueError(
+            "Expected an adapter trained and scored on fully observed DAGs with this training split"
+        )
+    if _tasks(data) & _tasks(train):
         raise ValueError("A held-out task occurs in the training data")
     output.mkdir(parents=True, exist_ok=False)
     cfg = replace(
@@ -90,6 +101,7 @@ def evaluate(run: Path, heldout: Path, output: Path) -> None:
     write_json(
         output / "evaluation.json",
         {
+            "graph_family": GRAPH_FAMILY,
             "heldout_data_sha256": data.sha256,
             "training_run": str(run),
             "mean_pairwise_distance": fmean(

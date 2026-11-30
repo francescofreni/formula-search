@@ -48,6 +48,16 @@ class ADMG:
             ),
         )
 
+    @classmethod
+    def parse_dag(cls, text: str) -> ADMG:
+        """Parse a fully observed DAG, rejecting any latent common causes."""
+        graph = cls.parse(text)
+        if graph.bidirected:
+            raise ValueError(
+                "Expected a fully observed DAG; found a latent variable."
+            )
+        return graph
+
     def __str__(self) -> str:
         """Write the graph in hiprof's syntax, as ``"T -> Y; T <-> Y"``."""
         linked = frozenset().union(*self.directed, *self.bidirected)

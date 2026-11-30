@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 from statistics import fmean
 
-from post_training.causal import score_collection
+from post_training.causal import GRAPH_FAMILY
 
 
 def read(path):
@@ -31,6 +31,10 @@ def load_runs(root):
     training = {}
     for seed in (11, 29):
         run = root / f"run-{seed}"
+        if read(run / "settings.json").get("graph_family") != GRAPH_FAMILY:
+            raise ValueError(
+                f"Expected DAG-only training and evaluation in {run}"
+            )
         raw = read(run / "frozen.json")
         if "frozen" in arms and raw != arms["frozen"]:
             raise ValueError(
@@ -160,17 +164,12 @@ def depth_summary(cats, found):
 def summarize(root):
     cats = {entry["graph"]: entry for entry in jsonl(root / "lengths.jsonl")}
     arms, training = load_runs(root)
-    # Older run files contain trials but predate the final collection score.
-    tasks = {r["graph"]: r for r in jsonl(root / "ds/test.jsonl")}
-    for rows in arms.values():
-        for row in rows:
-            if "mean_pairwise_distance" not in row:
-                row.update(
-                    score_collection(
-                        tasks[row["graph"]],
-                        (t["formula"] for t in row["trials"]),
-                    )
-                )
+    if any(
+        entry.get("graph_family") != GRAPH_FAMILY for entry in cats.values()
+    ):
+        raise ValueError(
+            "Expected a proof-length audit scored on fully observed DAGs"
+        )
     performance, found = performance_by_arm(arms, cats)
     depth, contrasts, distances = depth_summary(cats, found)
     per_graph = []
@@ -188,6 +187,7 @@ def summarize(root):
         )
     deltas = [(r["11"] + r["29"]) / 2 - r["frozen"] for r in per_graph]
     return dict(
+        graph_family=GRAPH_FAMILY,
         primary_metric="mean_pairwise_distance",
         training=training,
         performance=performance,
