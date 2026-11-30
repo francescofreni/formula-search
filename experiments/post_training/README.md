@@ -166,9 +166,11 @@ formula in the expanding archive.
 
 ### Test-time prompt comparison
 
-`branch_prompt_comparison.py` compares the plain-language objective, a scoring
-rubric, and a worked numerical example. Each prompt gives the same objective
-and scoring rule. The frozen base model and both saved RL adapters (seeds 11
+The runner compares five prompts. Three explain how diversity is scored
+using plain language, a rubric, or a worked numerical example. Two disclose
+only that diversity is graded. One asks directly for diverse formulas, and
+one asks the agent to build a collection across attempts. All five use the
+same evaluator. The frozen base model and both saved RL adapters (seeds 11
 and 29) each get 20 attempts on each of the 12 branch-scale-v2 evaluation
 graphs. Each condition starts with a fresh archive and uses matched action
 and distance-sampling seeds. The archive and legal moves then reflect the

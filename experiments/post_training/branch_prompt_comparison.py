@@ -40,6 +40,17 @@ PROMPTS = {
         "over many sequences for each known formula. Your reward is the "
         "smallest of those averages. A duplicate earns zero."
     ),
+    "diversity_only": (
+        "Find diverse, useful formulas that identify the target effect on this "
+        "graph using only observational probabilities. You will be graded on "
+        "the diversity of the formulas you find."
+    ),
+    "collection": (
+        "Across attempts, build a collection of useful alternative formulas "
+        "for the target effect. Each formula must identify the effect on the "
+        "given graph using only observational probabilities. Your collection "
+        "will be graded on its diversity."
+    ),
 }
 
 
