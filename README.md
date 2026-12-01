@@ -301,3 +301,22 @@ black --check src tests
 ruff check src tests
 mypy src
 ```
+
+### Pull request review
+
+Opening a pull request triggers an advisory OpenAI review of the code and
+mathematics. The Action posts findings on the PR with the reviewed commit.
+For causal claims it asks for the graph assumptions and a counterexample or
+failed condition wherever the reviewer claims a formula is wrong. A human
+reviewer can use those findings to decide what to check in a proof or test.
+
+Set the repository Actions secret `OPENAI_API_KEY` under **Settings →
+Secrets and variables → Actions**. Requests use the associated OpenAI
+project's API billing. The optional Actions variable `OPENAI_REVIEW_MODEL`
+defaults to `gpt-5.4-mini` and accepts a model supporting the Responses API.
+
+The workflow reads Git objects from the opening commit. It sends text diffs
+with full-file context when they fit, then tries eight context lines for
+larger files. Each PR uses up to two requests of 256,000 diff bytes each.
+The comment reports skipped files, including binaries and common credential
+files. Later pushes can change the code after the recorded review.
