@@ -312,8 +312,8 @@ reviewer can use those findings to decide what to check in a proof or test.
 
 Set the repository Actions secret `OPENAI_API_KEY` under **Settings →
 Secrets and variables → Actions**. Requests use the associated OpenAI
-project's API billing. The optional Actions variable `OPENAI_REVIEW_MODEL`
-defaults to `gpt-5.4-mini` and accepts a model supporting the Responses API.
+project's API billing. The PR review workflow sets `OPENAI_REVIEW_MODEL`
+to `gpt-6.2-sol`.
 
 The workflow reads Git objects from the opening commit. It sends text diffs
 with full-file context when they fit, then tries eight context lines for

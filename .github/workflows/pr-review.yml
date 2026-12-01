@@ -27,7 +27,7 @@ jobs:
       - name: Read changes and request an advisory review
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_REVIEW_MODEL: ${{ vars.OPENAI_REVIEW_MODEL || 'gpt-5.4-mini' }}
+          OPENAI_REVIEW_MODEL: gpt-6.2-sol
         run: |
           git fetch --no-tags --filter=blob:none origin "$HEAD_SHA"
           python3 -I .github/scripts/pr_review.py > "$RUNNER_TEMP/pr-review.md"
