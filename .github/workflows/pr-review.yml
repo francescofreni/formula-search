@@ -3,6 +3,12 @@ name: Review code and causal mathematics
 on:
   pull_request_target:
     types: [opened]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to review
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -11,18 +17,28 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       # Only the trusted base supplies executable code. Read PR blobs through git.
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           fetch-depth: 0
           sparse-checkout: /.github/
           sparse-checkout-cone-mode: false
+
+      - name: Resolve commits for a manual review
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "Enter a numeric PR number."; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+            --jq '"BASE_SHA=\(.base.sha)\nHEAD_SHA=\(.head.sha)"' >> "$GITHUB_ENV"
 
       - name: Read changes and request an advisory review
         env:
@@ -35,5 +51,4 @@ jobs:
       - name: Publish findings on the pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/pr-review.md"

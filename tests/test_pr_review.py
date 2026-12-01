@@ -76,3 +76,51 @@ def test_review_requires_a_key(monkeypatch):
     review = runpy.run_path(str(SCRIPT))["review"]
     with pytest.raises(SystemExit, match="OPENAI_API_KEY"):
         review(b"proposed change")
+
+
+@pytest.mark.parametrize(
+    ("reason", "text", "partial"),
+    [
+        ("max_output_tokens", "Check the adjustment set.", True),
+        ("max_output_tokens", "", False),
+        ("content_filter", "Unfinished text", False),
+    ],
+)
+def test_incomplete_review(monkeypatch, capsys, reason, text, partial):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("OPENAI_REVIEW_MODEL", "gpt-6.2-sol")
+
+    def fake_open(request, timeout):
+        assert json.loads(request.data)["max_output_tokens"] == 16_000
+        payload = {
+            "status": "incomplete",
+            "incomplete_details": {"reason": reason},
+            "usage": {
+                "output_tokens": 16000,
+                "output_tokens_details": {"reasoning_tokens": 15000},
+            },
+            "output": (
+                [
+                    {
+                        "type": "message",
+                        "content": [{"type": "output_text", "text": text}],
+                    }
+                ]
+                if text
+                else [{"type": "reasoning"}]
+            ),
+        }
+        return io.BytesIO(json.dumps(payload).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_open)
+    review = runpy.run_path(str(SCRIPT))["review"]
+    if partial:
+        result = review(b"diff")
+        assert "PARTIAL REVIEW" in result and text in result
+        diagnostic = capsys.readouterr().err
+    else:
+        with pytest.raises(SystemExit) as exc:
+            review(b"diff")
+        diagnostic = str(exc.value)
+    assert f"reason={reason}" in diagnostic
+    assert "output_tokens=16000, reasoning_tokens=15000" in diagnostic

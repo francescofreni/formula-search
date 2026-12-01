@@ -319,4 +319,11 @@ The workflow reads Git objects from the opening commit. It sends text diffs
 with full-file context when they fit, then tries eight context lines for
 larger files. Each PR uses up to two requests of 256,000 diff bytes each.
 The comment reports skipped files, including binaries and common credential
-files. Later pushes can change the code after the recorded review.
+files. Each request allows up to 16,000 output tokens, including reasoning.
+A token-limited response with written findings is posted as a partial review.
+If the API returns an incomplete response without usable findings, the job log
+includes the reason and token usage when supplied.
+
+To review an existing PR with the current reviewer, open **Actions → Review
+code and causal mathematics → Run workflow**, select `main`, and enter the
+PR number. The comment names the head commit used for that review.

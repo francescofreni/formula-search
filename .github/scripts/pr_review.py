@@ -4,6 +4,7 @@ import html
 import json
 import os
 import subprocess
+import sys
 import textwrap
 from pathlib import PurePosixPath
 from urllib.error import HTTPError
@@ -26,7 +27,8 @@ can fail, give a small counterexample or identify the exact failed condition.
 Distinguish a demonstrated error from a claim that needs human verification.
 Numerical or HiProf checks support claims only within their tested scope.
 
-Respond in concise plain text with one paragraph per finding. If you find no
+Lead with the most consequential findings; keep the written review under 1,000
+words, in plain text with one paragraph per finding. If you find no
 specific issue, say so. Never certify a proof or claim to have run tests."""
 BINARY_SUFFIXES = {
     ".bin",
@@ -121,7 +123,8 @@ def review(patch):
                 "store": False,
                 "instructions": INSTRUCTIONS,
                 "input": patch.decode("utf-8", errors="replace"),
-                "max_output_tokens": 2500,
+                # The limit covers reasoning as well as the visible review.
+                "max_output_tokens": 16_000,
             }
         ).encode(),
         headers={
@@ -130,24 +133,43 @@ def review(patch):
         },
     )
     try:
-        with urlopen(request, timeout=150) as response:
+        with urlopen(request, timeout=420) as response:
             result = json.load(response)
     except HTTPError as exc:
         raise SystemExit(
             f"OpenAI review request failed (HTTP {exc.code})."
         ) from None
-    if result.get("status") != "completed":
-        raise SystemExit(f"OpenAI review was {result.get('status')!r}.")
     parts = [
         item["text"]
-        for message in result["output"]
+        for message in result.get("output", [])
         if message["type"] == "message"
         for item in message["content"]
         if item["type"] == "output_text"
     ]
-    if not parts or not any(text.strip() for text in parts):
+    text = "\n\n".join(parts).strip()
+    if result.get("status") == "incomplete":
+        reason = (result.get("incomplete_details") or {}).get("reason")
+        usage = result.get("usage") or {}
+        reasoning = (usage.get("output_tokens_details") or {}).get(
+            "reasoning_tokens"
+        )
+        detail = (
+            f"OpenAI review incomplete: reason={reason or 'unknown'}, "
+            f"output_tokens={usage.get('output_tokens', 'unknown')}, "
+            f"reasoning_tokens={reasoning if reasoning is not None else 'unknown'}."
+        )
+        if reason == "max_output_tokens" and text:
+            print(f"::warning::{detail}", file=sys.stderr)
+            return (
+                "PARTIAL REVIEW — the model reached its output limit.\n\n"
+                + text
+            )
+        raise SystemExit(detail)
+    if result.get("status") != "completed":
+        raise SystemExit(f"OpenAI review was {result.get('status')!r}.")
+    if not text:
         raise SystemExit("OpenAI returned no review text.")
-    return "\n\n".join(parts)
+    return text
 
 
 def main():
