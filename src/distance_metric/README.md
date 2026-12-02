@@ -146,6 +146,55 @@ feedback-driven selection requires fresh evaluation chains. The graph,
 target, edge-generation settings, and sampling distribution must be fixed
 when comparing scores.
 
+## Novelty against references
+
+`estimate_novelty` scores one formula against known ones, such as a task's
+baselines or an archive: its novelty is the estimated distance to the
+**nearest** reference. This is the "upper bound of validity-domain
+disagreement" of Section 3.4 ("Binary Searching") of the note on
+verifier-guided search, applied to a library of known formulas.
+
+```python
+from distance_metric import NoveltyConfig, estimate_novelty
+
+result = estimate_novelty(
+    NoveltyConfig(
+        graph="A -> B; B -> X; A -> Y; X -> Y",
+        target="p(Y | do(X))",
+        formula="sum_{A, B} { p(A, B) p(Y | A, B, X) }",
+        references=(
+            "sum_{A} { p(A) p(Y | A, X) }",
+            "sum_{B} { p(B) p(Y | B, X) }",
+        ),
+    )
+)
+print(result.novelty, result.nearest, result.distances, result.interval)
+```
+
+The edge and sampling settings are those of `DistanceConfig`, and so are
+the chains: for the same seed and settings, `estimate_novelty` samples
+exactly the chains `estimate_distance` does. On each chain it checks every
+formula on the base graph once, binary-searches each formula's first
+invalid position once, and takes the Jaccard distance of the formula's
+valid prefix to each reference's. With `r` references that is `r + 1`
+binary searches per chain, rather than `2 r` for `r` separate pairwise
+estimates, and the minimum is taken over distances measured on the same
+chains. With one reference the novelty equals the pair's distance, verdict
+for verdict.
+
+The chain count is a union bound over the references:
+
+```text
+N = ceil(log(2 * r / delta) / (2 * epsilon**2))
+```
+
+so with probability at least `1 - delta` every estimated distance, and so
+the novelty, is within `epsilon` of its expectation, given exact verdicts.
+One reference needs 1,060 chains at the defaults, as a pair does; two need
+1,199. HiProF's false acceptances are bounded as above, with `q = r + 1`.
+References are deduplicated, keeping the first spelling, and every one must
+pass on the base graph.
+
 ## Error bounds
 
 The chain count is derived, not chosen independently:

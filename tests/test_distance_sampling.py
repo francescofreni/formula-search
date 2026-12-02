@@ -189,7 +189,7 @@ def test_edge_cache_preserves_every_sampled_chain_and_is_per_estimate(
         expected_chains.append(edge_rng.sample(edges, len(edges)))
 
     generated, observed_chains, verifier_draws = [], [], []
-    chain_distance = module._chain_distance
+    chain_boundaries = module._chain_boundaries
 
     def resolve(cfg):
         generated.append(cfg.topological_order)
@@ -197,7 +197,7 @@ def test_edge_cache_preserves_every_sampled_chain_and_is_per_estimate(
 
     def observe(cfg, order, valid):
         observed_chains.append(order.copy())
-        return chain_distance(cfg, order, valid)
+        return chain_boundaries(cfg, order, valid)
 
     def factory(graph):
         def check(target, formula, target_bound):
@@ -207,7 +207,7 @@ def test_edge_cache_preserves_every_sampled_chain_and_is_per_estimate(
         return SimpleNamespace(check=check)
 
     monkeypatch.setattr(module, "resolve_edges", resolve)
-    monkeypatch.setattr(module, "_chain_distance", observe)
+    monkeypatch.setattr(module, "_chain_boundaries", observe)
     monkeypatch.setattr(module, "HPFalsifier", factory)
     result = estimate_distance(config)
     unique_orders = list(dict.fromkeys(expected_orders))
