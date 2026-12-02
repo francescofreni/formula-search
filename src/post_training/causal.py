@@ -9,7 +9,12 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from distance_metric import DistanceConfig, estimate_distance
+from distance_metric import (
+    DistanceConfig,
+    NoveltyConfig,
+    estimate_distance,
+    estimate_novelty,
+)
 from formula_search.evaluator import Archive, Task
 from formula_search.graph import ADMG
 
@@ -114,20 +119,19 @@ class CausalReward:
         representative = verifier.classes[idx].formula
         if representative in self.known[task]:
             return 0.0, None
-        novelty = min(
-            estimate_distance(
-                DistanceConfig(
-                    include_bidirected=False,
-                    graph=task.graph,
-                    target=task.target,
-                    formulas=(representative, ref),
-                    epsilon=eps,
-                    delta=failure,
-                    seed=seed,
-                )
-            ).distance
-            for ref in sorted(self.known[task])
-        )
+        # Distance to the nearest known class, on chains shared by all.
+        novelty = estimate_novelty(
+            NoveltyConfig(
+                include_bidirected=False,
+                graph=task.graph,
+                target=task.target,
+                formula=representative,
+                references=sorted(self.known[task]),
+                epsilon=eps,
+                delta=failure,
+                seed=seed,
+            )
+        ).novelty
         return novelty, representative
 
     def score(

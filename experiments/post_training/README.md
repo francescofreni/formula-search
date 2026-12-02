@@ -91,7 +91,9 @@ The two modes can share the same graph tasks and metric.
 
 The reward is -1 for invalid or unfinished answers, 0 for an archived
 duplicate, and otherwise the minimum estimated chain distance to an
-archived formula. Each task starts with its ID formula. Siblings are scored
+archived formula (`distance_metric.estimate_novelty`: one set of chains
+for all archived formulas, sized so that the minimum is within epsilon).
+Each task starts with its ID formula. Siblings are scored
 against the archive at the start of their reward batch; discoveries enter
 the archive afterwards. A syntactically different valid candidate can earn
 zero distance. Discoveries are written under the run directory.
