@@ -250,3 +250,35 @@ def test_reward_and_evaluation_verify_only_observed_dags(
         "mean_pairwise_distance"
     ] == pytest.approx(score)
     assert len(calls) > 1
+
+
+def test_scale_training_sizes_and_fixed_heldout():
+    from collections import Counter
+
+    from experiments.post_training.branch_graphs import (
+        FOUR_NODE_SPLIT,
+        structure,
+    )
+    from formula_search.evaluator import Task
+    from formula_search.graph import ADMG
+    from post_training.data import load_data
+    from post_training.prepare_causal import HELD_OUT
+
+    data = FOUR_NODE_SPLIT.parents[1] / "branch-dag-v2/ds"
+    train = load_data(data / "train.jsonl").rows
+    assert Counter(len(ADMG.parse_dag(r["graph"]).nodes) for r in train) == {
+        3: 4,
+        4: 16,
+        5: 16,
+        6: 4,
+    }
+    assert (data / "test.jsonl").read_bytes() == (
+        FOUR_NODE_SPLIT / "test.jsonl"
+    ).read_bytes()
+    tasks = [
+        Task(r["graph"], r["treatment"], r["outcome"])
+        for r in train + load_data(data / "test.jsonl").rows
+    ]
+    structures = {structure(t) for t in tasks}
+    assert len(structures) == 52
+    assert structures.isdisjoint(structure(t) for t in TRAIN + HELD_OUT)

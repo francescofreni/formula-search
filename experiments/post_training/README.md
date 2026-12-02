@@ -139,17 +139,23 @@ Its primary held-out score is the final collection's mean pairwise distance.
 
 ### Larger branch comparison and proof-length audit
 
-The scale experiment uses 40 training and 12 held-out four-variable DAGs,
-all different under renaming of the covariates. Every variable is observed.
+The scale experiment uses 40 training DAGs. Four have three nodes, 16 have
+four, 16 have five, and four have six. Node counts include the treatment
+and outcome. The four-node examples are drawn from the original training set.
+The 12 held-out graphs are the original four-node DAGs, so their scores
+measure performance at that size. All 52 graph structures differ even
+after renaming the covariates. Every variable is observed.
 Common causes can be included as measured nodes. The training reward, final
 test score and proof-length audit add only acyclic directed edges between
 these same variables. Each graph admits a bounded proof whose validity differs
 from ID after adding a single directed edge. These
 selected tasks measure discovery where novelty is possible. The largest
 proof uses three probability rules. DP subproofs can compress several rules
-into one menu selection.
+into one menu selection. Training graphs have at most 4,400 characters in
+the opening rule menu and at most 24,000 characters across that menu and
+any one first response, leaving room for the archive and later choices.
 
-The prepared split and both seed configs are in `results/branch-dag-v1/ds`
+The prepared split and both seed configs are in `results/branch-dag-v2/ds`
 relative to this directory. The earlier `branch-scale-v2` splits, scores, and
 adapters used hidden confounding and are historical. To reproduce the inputs
 in a fresh directory and run a comparison from the repository root:
