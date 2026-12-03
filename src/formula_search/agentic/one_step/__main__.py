@@ -46,10 +46,7 @@ def run(graph: str | ADMG, query: str | Query, version: str) -> dict[str, Any]:
     reply = model.complete(prompt).strip()
     if reply.startswith("```") and reply.endswith("```"):
         reply = "\n".join(reply.splitlines()[1:-1])
-    try:
-        proposals = json.loads(reply)
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"Invalid JSON in ChatGPT reply: {exc}") from exc
+    proposals = json.loads(reply)
     if not isinstance(proposals, list):
         raise ValueError(
             "Expected ChatGPT to return a JSON array of proposals."
@@ -94,28 +91,10 @@ def main() -> None:
         "--graph", required=True, help='e.g. "Z -> X; Z -> Y; X -> Y"'
     )
     parser.add_argument("--query", required=True, help='e.g. "p(Y | do(X))"')
-    parser.add_argument(
-        "--prompt", choices=PROMPTS, help="Prompt version to preview or run."
-    )
-    parser.add_argument(
-        "--run",
-        action="store_true",
-        help="Call ChatGPT once, verify, and score (default prompt: basic).",
-    )
+    parser.add_argument("--prompt", choices=PROMPTS, default="basic")
     args = parser.parse_args()
-    try:
-        if args.run:
-            report = run(args.graph, args.query, args.prompt or "basic")
-            print(json.dumps(report, indent=2))
-        elif args.prompt:
-            print(render_prompt(args.graph, args.query, variant=args.prompt))
-        else:
-            graph, query = parse_problem(args.graph, args.query)
-            print(json.dumps({"graph": str(graph), "query": str(query)}))
-    except ValueError as exc:
-        parser.error(str(exc))
-    except OSError as exc:
-        parser.exit(1, f"one_step: {exc}\n")
+    report = run(args.graph, args.query, args.prompt)
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":
