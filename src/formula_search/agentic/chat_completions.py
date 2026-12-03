@@ -28,6 +28,7 @@ class ChatCompletionsModel:
     provider: str
     endpoint: str
     model_env: str
+    default_model = ""
     key_env: str
     key_directory: str
     max_tokens_field = "max_tokens"
@@ -44,7 +45,9 @@ class ChatCompletionsModel:
         max_tokens: int | None = None,
         reasoning_effort: str | None = None,
     ) -> None:
-        self.model = model or os.environ.get(self.model_env, "")
+        self.model = (
+            model or os.environ.get(self.model_env) or self.default_model
+        )
         if not self.model:
             raise ValueError(f"Supply a model or set {self.model_env}")
         key = api_key or os.environ.get(self.key_env, "")

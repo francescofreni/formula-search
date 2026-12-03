@@ -236,6 +236,11 @@ def test_openrouter_rate_limit_retries_identical_request():
     assert [event["event"] for event in events] == ["retry", "recovered"]
 
 
+def test_chatgpt_default_model(monkeypatch):
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    assert create_model("chatgpt", api_key="key").model == "gpt-6.2-astra"
+
+
 def test_factory_and_unknown_provider():
     assert isinstance(create_model("chatgpt", "test", api_key="key"), ChatGPT)
     assert isinstance(

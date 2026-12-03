@@ -161,8 +161,8 @@ remains the default:
   --strategy beam --beam-width 3 --max-steps 20
 ```
 
-For OpenAI, set `OPENAI_API_KEY` and `OPENAI_MODEL` to an API key and a
-Chat Completions model ID. Then use the shared client from either workflow:
+Set `OPENAI_API_KEY` to use ChatGPT. The default model is `gpt-6.2-astra`.
+Override it with `OPENAI_MODEL`, an explicit model argument, or `--model`.
 
 ```python
 from formula_search.agentic import ChatGPT
