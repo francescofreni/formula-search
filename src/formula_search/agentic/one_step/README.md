@@ -11,3 +11,6 @@ With your OpenAI API key configured, run this example from the repository root.
 
 The JSON output includes the proposals, HiProF verdicts, ID baseline, and mean
 pairwise distances for the accepted proposals alone and with the baseline.
+`farthest_from_baseline` gives the accepted formula with the largest estimated
+distance to the ID baseline and its distance. Ties use the first accepted
+proposal at that distance. If none were accepted, the field is `null`.

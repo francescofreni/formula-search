@@ -100,6 +100,10 @@ def test_cli_compares_only_accepted_formulas(
         {"formula": crude, "distance": 0.5},
         {"formula": adjusted, "distance": 0.0},
     ]
+    assert report["farthest_from_baseline"] == {
+        "formula": crude,
+        "distance": 0.5,
+    }
 
 
 @pytest.mark.parametrize("count", [0, 1, 2])
@@ -110,6 +114,9 @@ def test_distances_to_conditional_baseline(count: int) -> None:
     assert report["baseline_formula"] == baseline
     assert report["mean_pairwise_distance"] == 0.0
     assert report["mean_pairwise_distance_with_baseline"] == 0.0
+    assert report["farthest_from_baseline"] == (
+        {"formula": baseline, "distance": 0.0} if count else None
+    )
     assert (
         report["baseline_distances"]
         == [{"formula": baseline, "distance": 0.0}] * count

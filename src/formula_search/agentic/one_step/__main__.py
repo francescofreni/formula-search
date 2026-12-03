@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 from itertools import combinations
+from operator import itemgetter
 from statistics import fmean
 from typing import Any
 
@@ -102,6 +103,9 @@ def check_distances(
             return 0.0
         return fmean(distances[pair] for pair in combinations(group, 2))
 
+    baseline_distances = [
+        {"formula": f, "distance": distances[f, baseline]} for f in formulas
+    ]
     return {
         "baseline_formula": baseline,
         "mean_pairwise_distance": mean_pairwise(formulas),
@@ -112,10 +116,10 @@ def check_distances(
             {"formula_a": a, "formula_b": b, "distance": distances[a, b]}
             for a, b in combinations(formulas, 2)
         ],
-        "baseline_distances": [
-            {"formula": f, "distance": distances[f, baseline]}
-            for f in formulas
-        ],
+        "baseline_distances": baseline_distances,
+        "farthest_from_baseline": max(
+            baseline_distances, key=itemgetter("distance"), default=None
+        ),
     }
 
 
