@@ -80,7 +80,7 @@ calls, retries, expansions, and discoveries alongside these limits.
 - `beam.py`: frontier expansion, layer deduplication, selection and discard.
 - `../model.py`: provider-independent `Model.complete()` contract and response errors.
 - `../chat_completions.py`: shared HTTP transport, credentials, retries, and response validation.
-- `../fireworks.py`, `../openrouter.py`: provider endpoints and payload differences.
+- `../chatgpt.py`, `../fireworks.py`, `../openrouter.py`: provider endpoints and payload differences.
 - `selection.py`: `DecisionModel`, which adds search decision schemas to any model.
 - `../providers.py`: explicit provider selection for configuration and CLI use.
 - `decisions.py`: validates choices before applying them, bounded corrective
@@ -129,18 +129,19 @@ model = OpenRouter("YOUR_OPENROUTER_MODEL_ID")
 archive = session.run(DecisionModel(model), max_steps=20)
 ```
 
-`DecisionModel` builds the same move/beam schema for either provider.
+`DecisionModel` builds the same move/beam schema for each provider.
 The session still validates selections and replays proofs locally. Existing
 `session.run(Fireworks(...))` calls remain supported: calling a provider
 object directly is a compatibility shorthand for `DecisionModel(model)`.
 Use `.complete(...)` for ordinary text prompts.
 
-Both built-in clients accept `api_key`, `timeout`, `max_retries`, `on_retry`,
+The built-in clients accept `api_key`, `timeout`, `max_retries`, `on_retry`,
 `max_tokens`, and `reasoning_effort`. They share the existing retry behavior.
 The token cap remains unset by default. Construction makes no API request.
 
 | Provider | Model environment variable | Key environment variable | Key file fallback |
 | --- | --- | --- | --- |
+| ChatGPT (OpenAI API) | `OPENAI_MODEL` | `OPENAI_API_KEY` | `~/.config/openai/api_key` |
 | Fireworks | `FIREWORKS_MODEL` | `FIREWORKS_API_KEY` | `~/.config/fireworksai/api_key` |
 | OpenRouter | `OPENROUTER_MODEL` | `OPENROUTER_API_KEY` | `~/.config/openrouter/api_key` |
 
@@ -148,7 +149,7 @@ Explicit constructor arguments take precedence over environment variables;
 key files are used when no argument/environment key is available. Provider
 selection is explicit and never inferred from the model ID.
 
-Both CLI entry points accept `--provider fireworks|openrouter`; Fireworks
+Both CLI entry points accept `--provider chatgpt|fireworks|openrouter`; Fireworks
 remains the default:
 
 ```bash
@@ -159,6 +160,21 @@ remains the default:
   --provider openrouter --model YOUR_OPENROUTER_MODEL_ID \
   --strategy beam --beam-width 3 --max-steps 20
 ```
+
+For OpenAI, set `OPENAI_API_KEY` and `OPENAI_MODEL` to an API key and a
+Chat Completions model ID. Then use the shared client from either workflow:
+
+```python
+from formula_search.agentic import ChatGPT
+
+reply = ChatGPT().complete("Give an identifying formula for X -> Y.")
+```
+
+Use `--provider chatgpt` on the CLI. The client sends an explicit token cap
+as `max_completion_tokens` and uses the model's default temperature. For
+search, choose a model that supports JSON schema output. The search engine
+validates the returned move or beam locally.
+[OpenAI Chat Completions reference](https://developers.openai.com/api/reference/python/resources/chat/subresources/completions/methods/create)
 
 OpenRouter uses `https://openrouter.ai/api/v1/chat/completions`. Search
 requests set `strict: true` and `provider.require_parameters: true`; choose

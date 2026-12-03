@@ -10,6 +10,7 @@ from urllib.error import HTTPError
 import pytest
 
 from formula_search.agentic import (
+    ChatGPT,
     Fireworks,
     IncompleteResponse,
     Model,
@@ -25,7 +26,7 @@ from formula_search.evaluator import Task
 from formula_search.graph import ADMG
 
 TRANSPORT = "formula_search.agentic.chat_completions."
-PROVIDERS = [Fireworks, OpenRouter]
+PROVIDERS = [ChatGPT, Fireworks, OpenRouter]
 
 
 def response(text="hello", reason="stop", **extra):
@@ -49,13 +50,15 @@ def test_shared_plain_interface_and_optional_parameters(provider):
     request = send.call_args.args[0]
     assert request.full_url == provider.endpoint
     assert request.get_header("Authorization") == "Bearer test-secret"
-    assert json.loads(request.data) == {
+    expected = {
         "model": "test-model",
         "messages": [
             {"role": "user", "content": "An ordinary prompt, not JSON"}
         ],
-        "temperature": 0,
     }
+    if provider is not ChatGPT:
+        expected["temperature"] = 0
+    assert json.loads(request.data) == expected
     assert "test-secret" not in repr(model)
 
 
@@ -92,7 +95,11 @@ def test_explicit_reasoning_and_token_options(provider):
     with patch(TRANSPORT + "urlopen", return_value=response()) as send:
         model.complete("hello")
     payload = json.loads(send.call_args.args[0].data)
-    assert payload["max_tokens"] == 123
+    if provider is ChatGPT:
+        assert payload["max_completion_tokens"] == 123
+        assert "max_tokens" not in payload
+    else:
+        assert payload["max_tokens"] == 123
     if provider is OpenRouter:
         assert payload["reasoning"] == {"effort": "low"}
         assert "reasoning_effort" not in payload
@@ -140,9 +147,7 @@ def test_openrouter_supports_json_object_format():
 
 @pytest.mark.parametrize("session_class", [BeamSession, DepthFirstSession])
 @pytest.mark.parametrize("provider", PROVIDERS)
-def test_both_providers_select_and_archive_verified_proofs(
-    provider, session_class
-):
+def test_providers_select_and_archive_verified_proofs(provider, session_class):
     task = Task("Z -> X; X -> Y", "X", "Y")
     session = (
         session_class(task, beam_width=1)
@@ -232,6 +237,7 @@ def test_openrouter_rate_limit_retries_identical_request():
 
 
 def test_factory_and_unknown_provider():
+    assert isinstance(create_model("chatgpt", "test", api_key="key"), ChatGPT)
     assert isinstance(
         create_model("fireworks", "test", api_key="key"), Fireworks
     )
@@ -242,17 +248,30 @@ def test_factory_and_unknown_provider():
         create_model("typo", "test", api_key="key")
 
 
-def test_plain_cli_selects_openrouter(monkeypatch, capsys):
+@pytest.mark.parametrize(
+    ("provider", "key_env", "endpoint"),
+    [
+        ("openrouter", "OPENROUTER_API_KEY", OpenRouter.endpoint),
+        (
+            "chatgpt",
+            "OPENAI_API_KEY",
+            "https://api.openai.com/v1/chat/completions",
+        ),
+    ],
+)
+def test_plain_cli_selects_provider(
+    provider, key_env, endpoint, monkeypatch, capsys
+):
     from formula_search.agentic.smoke_test import main
 
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv(key_env, "test-key")
     with (
         patch(
             "sys.argv",
             [
                 "smoke_test",
                 "--provider",
-                "openrouter",
+                provider,
                 "--model",
                 "test",
                 "Hi",
@@ -262,4 +281,4 @@ def test_plain_cli_selects_openrouter(monkeypatch, capsys):
     ):
         main()
     assert capsys.readouterr().out.strip() == "Hello!"
-    assert send.call_args.args[0].full_url == OpenRouter.endpoint
+    assert send.call_args.args[0].full_url == endpoint

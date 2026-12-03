@@ -30,6 +30,8 @@ class ChatCompletionsModel:
     model_env: str
     key_env: str
     key_directory: str
+    max_tokens_field = "max_tokens"
+    temperature: float | None = 0
 
     def __init__(
         self,
@@ -76,9 +78,11 @@ class ChatCompletionsModel:
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0,
-            "max_tokens": self.max_tokens,
         }
+        if self.temperature is not None:
+            payload["temperature"] = self.temperature
+        if self.max_tokens is not None:
+            payload[self.max_tokens_field] = self.max_tokens
         if response_format is not None:
             # Provider adaptation must not mutate the caller's schema.
             payload["response_format"] = json.loads(
@@ -98,8 +102,6 @@ class ChatCompletionsModel:
             payload["reasoning_effort"] = self.reasoning_effort
 
     def _request(self, payload: dict[str, Any]) -> str:
-        if payload.get("max_tokens") is None:
-            payload.pop("max_tokens", None)
         request = Request(
             self.endpoint,
             data=json.dumps(payload).encode(),
@@ -126,7 +128,7 @@ class ChatCompletionsModel:
             detail = (
                 f"finish_reason={reason!r}, "
                 f"completion_tokens={usage.get('completion_tokens')}, "
-                f"max_tokens={payload.get('max_tokens', 'provider default')}, "
+                f"max_tokens={payload.get(self.max_tokens_field, 'provider default')}, "
                 f"content_chars={len(text) if isinstance(text, str) else 0}"
             )
             hint = (

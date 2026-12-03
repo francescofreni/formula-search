@@ -4,10 +4,12 @@ from collections.abc import Callable
 from typing import Any
 
 from .chat_completions import ChatCompletionsModel
+from .chatgpt import ChatGPT
 from .fireworks import Fireworks
 from .openrouter import OpenRouter
 
 PROVIDERS: dict[str, type[ChatCompletionsModel]] = {
+    "chatgpt": ChatGPT,
     "fireworks": Fireworks,
     "openrouter": OpenRouter,
 }

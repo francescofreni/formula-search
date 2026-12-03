@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING, Any
 
+from .chatgpt import ChatGPT
 from .fireworks import Fireworks
 from .model import IncompleteResponse, Model
 from .openrouter import OpenRouter
@@ -27,6 +28,7 @@ def __getattr__(name: str) -> Any:
 
 __all__ = [
     "BeamSession",
+    "ChatGPT",
     "DecisionModel",
     "DepthFirstSession",
     "Fireworks",
