@@ -19,25 +19,19 @@ from . import parse_problem
 from .prompts import PROMPTS, render_prompt
 
 
-def verify_proposal(
-    item: Any, query: Query, verifier: HPFalsifier
-) -> dict[str, Any]:
-    """Keep a verdict for every proposal, including malformed entries."""
-    item = item if isinstance(item, dict) else {}
-    formula = item.get("formula")
-    report = {"formula": formula, "derivation": item.get("derivation")}
-    try:
-        if not isinstance(formula, str) or not formula.strip():
-            raise ValueError("Expected a nonempty formula string.")
-        if re.search(r"\bdo\s*\(", formula):
-            raise ValueError("The right-hand side must be observational.")
-        signature = parse_and_validate(formula).signature
-        if not set(map(str, signature.inputs)) <= query.inputs:
-            raise ValueError("Formula has free inputs outside the query.")
-        accepted = verifier.check(str(query), formula)
-    except ValueError as exc:
-        return {**report, "status": "malformed", "reason": str(exc)}
-    return {**report, "status": "accepted" if accepted else "falsified"}
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--graph", required=True, help='e.g. "Z -> X; Z -> Y; X -> Y"'
+    )
+    parser.add_argument("--query", required=True, help='e.g. "p(Y | do(X))"')
+    parser.add_argument("--prompt", choices=PROMPTS, default="basic")
+    args = parser.parse_args()
+    report = run(args.graph, args.query, args.prompt)
+    report.update(
+        check_distances(args.graph, args.query, report["verified_formulas"])
+    )
+    print(json.dumps(report, indent=2))
 
 
 def run(graph: str | ADMG, query: str | Query, version: str) -> dict[str, Any]:
@@ -59,6 +53,27 @@ def run(graph: str | ADMG, query: str | Query, version: str) -> dict[str, Any]:
             v["formula"] for v in verdicts if v["status"] == "accepted"
         ],
     }
+
+
+def verify_proposal(
+    item: Any, query: Query, verifier: HPFalsifier
+) -> dict[str, Any]:
+    """Keep a verdict for every proposal, including malformed entries."""
+    item = item if isinstance(item, dict) else {}
+    formula = item.get("formula")
+    report = {"formula": formula, "derivation": item.get("derivation")}
+    try:
+        if not isinstance(formula, str) or not formula.strip():
+            raise ValueError("Expected a nonempty formula string.")
+        if re.search(r"\bdo\s*\(", formula):
+            raise ValueError("The right-hand side must be observational.")
+        signature = parse_and_validate(formula).signature
+        if not set(map(str, signature.inputs)) <= query.inputs:
+            raise ValueError("Formula has free inputs outside the query.")
+        accepted = verifier.check(str(query), formula)
+    except ValueError as exc:
+        return {**report, "status": "malformed", "reason": str(exc)}
+    return {**report, "status": "accepted" if accepted else "falsified"}
 
 
 def check_distances(
@@ -95,21 +110,6 @@ def check_distances(
             for f in formulas
         ],
     }
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--graph", required=True, help='e.g. "Z -> X; Z -> Y; X -> Y"'
-    )
-    parser.add_argument("--query", required=True, help='e.g. "p(Y | do(X))"')
-    parser.add_argument("--prompt", choices=PROMPTS, default="basic")
-    args = parser.parse_args()
-    report = run(args.graph, args.query, args.prompt)
-    report.update(
-        check_distances(args.graph, args.query, report["verified_formulas"])
-    )
-    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":
