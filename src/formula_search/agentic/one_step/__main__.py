@@ -27,16 +27,14 @@ def main() -> None:
     parser.add_argument("--query", required=True, help='e.g. "p(Y | do(X))"')
     parser.add_argument("--prompt", choices=PROMPTS, default="basic")
     args = parser.parse_args()
-    report = run(args.graph, args.query, args.prompt)
-    report.update(
-        check_distances(args.graph, args.query, report["verified_formulas"])
-    )
+    graph, query = parse_problem(args.graph, args.query)
+    report = run(graph, query, args.prompt)
+    report.update(check_distances(graph, query, report["verified_formulas"]))
     print(json.dumps(report, indent=2))
 
 
-def run(graph: str | ADMG, query: str | Query, version: str) -> dict[str, Any]:
+def run(graph: ADMG, query: Query, version: str) -> dict[str, Any]:
     """Return the proposals with their verdicts and the formulas accepted on the DAG."""
-    graph, query = parse_problem(graph, query)
     prompt = render_prompt(graph, query, variant=version)
     model = ChatGPT(max_retries=0)
     proposals = json.loads(model.complete(prompt))
@@ -77,10 +75,9 @@ def verify_proposal(
 
 
 def check_distances(
-    graph: str | ADMG, query: str | Query, formulas: list[str]
+    graph: ADMG, query: Query, formulas: list[str]
 ) -> dict[str, Any]:
     """Compare verified proposals to each other and to ID on DAG extensions."""
-    graph, query = parse_problem(graph, query)
     baseline = identify(
         str(graph), query.treatments, query.outcomes, query.conditions
     )

@@ -49,7 +49,7 @@ def test_invalid_problems(graph: str, query: str) -> None:
 def test_prompt_versions_differ_only_in_the_metric_instructions() -> None:
     graph, query = parse_problem("Z -> X; X -> Y", "p(Y | do(X), Z)")
     plain = render_prompt(graph, query)
-    informed = render_prompt(str(graph), str(query), variant="validity-domain")
+    informed = render_prompt(graph, query, variant="validity-domain")
     task = f"\n\nDAG: {graph}\nInterventional query: {query}"
     assert plain.endswith(task) and informed.endswith(task)
     assert informed.startswith(plain.removesuffix(task) + "\n\n")
@@ -58,8 +58,9 @@ def test_prompt_versions_differ_only_in_the_metric_instructions() -> None:
 
 
 def test_unknown_prompt_version_is_rejected() -> None:
+    graph, query = parse_problem("X -> Y", "p(Y | do(X))")
     with pytest.raises(ValueError, match="Unknown one-step prompt"):
-        render_prompt("X -> Y", "p(Y | do(X))", variant="typo")
+        render_prompt(graph, query, variant="typo")
 
 
 def test_cli_compares_only_accepted_formulas(
@@ -100,9 +101,8 @@ def test_cli_compares_only_accepted_formulas(
 @pytest.mark.parametrize("count", [0, 1, 2])
 def test_distances_to_conditional_baseline(count: int) -> None:
     baseline = "p(Y | X, Z)"
-    report = one_step.check_distances(
-        "X -> Y; Z -> Y", "p(Y | do(X), Z)", [baseline] * count
-    )
+    graph, query = parse_problem("X -> Y; Z -> Y", "p(Y | do(X), Z)")
+    report = one_step.check_distances(graph, query, [baseline] * count)
     assert report["baseline_formula"] == baseline
     assert (
         report["baseline_distances"]
