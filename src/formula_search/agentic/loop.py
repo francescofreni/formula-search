@@ -1,6 +1,4 @@
 """Compatibility imports for the original depth-first session."""
 
-from .common import _state_key as _state_key
-from .depth_first import DepthFirstSession
-
-Session = DepthFirstSession
+from .search.loop import Session as Session
+from .search.loop import _state_key as _state_key

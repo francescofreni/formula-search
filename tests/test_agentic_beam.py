@@ -6,13 +6,13 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from formula_search.agentic import (
+from formula_search.agentic.search import (
     BeamSession,
     DepthFirstSession,
     Fireworks,
     Session,
 )
-from formula_search.agentic.common import _state_key
+from formula_search.agentic.search.common import _state_key
 from formula_search.astar import _Search, derive
 from formula_search.evaluator import Task
 from formula_search.graph import ADMG
@@ -31,7 +31,7 @@ def choose(prompt):
 
 
 def test_old_session_alias_and_default_beam_width():
-    from formula_search.agentic.loop import Session as OldSession
+    from formula_search.agentic.search.loop import Session as OldSession
 
     assert Session is OldSession is DepthFirstSession
     assert BeamSession(TASK).beam_width == 3
@@ -191,7 +191,7 @@ def test_fireworks_beam_schema_is_dynamic_and_constrained():
         "choices": [{"finish_reason": "stop", "message": {"content": reply}}]
     }
     with patch(
-        "formula_search.agentic.chat_completions.urlopen",
+        "formula_search.agentic.search.chat_completions.urlopen",
         return_value=io.BytesIO(json.dumps(response).encode()),
     ) as send:
         assert Fireworks("test-model", api_key="secret")(prompt) == reply
@@ -207,7 +207,7 @@ def test_fireworks_beam_schema_is_dynamic_and_constrained():
 
 
 def test_beam_cli_logs_strategy_width_and_history(capsys):
-    from formula_search.agentic.__main__ import main
+    from formula_search.agentic.search.__main__ import main
 
     with (
         patch(
@@ -223,7 +223,7 @@ def test_beam_cli_logs_strategy_width_and_history(capsys):
             ],
         ),
         patch(
-            "formula_search.agentic.__main__.create_model",
+            "formula_search.agentic.search.__main__.create_model",
             return_value=Mock(
                 model="test-model",
                 complete=lambda prompt, **kwargs: choose(prompt),

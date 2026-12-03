@@ -22,7 +22,7 @@ and `BeamSession`. Both share deterministic legal expansion and proof replay;
 beam search asks the model to retain a global width-limited candidate subset
 at each layer. Selected completed proofs enter the archive. Beam rejection
 is permanent for that branch, so an empty beam is not exhaustive search.
-See [agentic usage and layout](src/formula_search/agentic/README.md).
+See [agentic usage and layout](src/formula_search/agentic/search/README.md).
 The earlier implementation snapshot below predates these additions.
 
 ## At a glance
@@ -537,7 +537,7 @@ IDs, backtracking, and mocked provider requests; they make no paid API calls.
 Moves still bundle do-calculus paths with probability rules, inheriting the
 current A* search-space limits. No independent transport composition, disk
 checkpoints, option-count limit, or wall-time budget is added. See
-`src/formula_search/agentic/README.md` for usage and limitations.
+`src/formula_search/agentic/search/README.md` for usage and limitations.
 
 The agentic traversal now prunes duplicate partial equations at equal or
 higher cost, retaining cheaper routes. Keys preserve unresolved query types,

@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from formula_search.agentic import Fireworks, Session
+from formula_search.agentic.search import Fireworks, Session
 from formula_search.astar import derive
 from formula_search.evaluator import Task
 
@@ -140,7 +140,7 @@ def test_fireworks_request_and_schema(monkeypatch: pytest.MonkeyPatch) -> None:
         ]
     }
     with patch(
-        "formula_search.agentic.chat_completions.urlopen",
+        "formula_search.agentic.search.chat_completions.urlopen",
         return_value=io.BytesIO(json.dumps(data).encode()),
     ) as send:
         assert Fireworks()(prompt) == '{"move":0}'
@@ -167,7 +167,7 @@ def test_fireworks_loads_requested_key_file(
     directory.mkdir(parents=True)
     (directory / "api_key").write_text("test-file-secret\n")
     with patch(
-        "formula_search.agentic.chat_completions.Path.home",
+        "formula_search.agentic.search.chat_completions.Path.home",
         return_value=tmp_path,
     ):
         model = Fireworks("test-model")
@@ -189,7 +189,7 @@ def test_truncated_model_output_leaves_search_unchanged() -> None:
     }
     with (
         patch(
-            "formula_search.agentic.chat_completions.urlopen",
+            "formula_search.agentic.search.chat_completions.urlopen",
             side_effect=[
                 io.BytesIO(json.dumps(data).encode()) for _ in range(3)
             ],
@@ -212,7 +212,7 @@ def test_fireworks_plain_prompt_has_no_move_schema() -> None:
         ]
     }
     with patch(
-        "formula_search.agentic.chat_completions.urlopen",
+        "formula_search.agentic.search.chat_completions.urlopen",
         return_value=io.BytesIO(json.dumps(data).encode()),
     ) as send:
         assert (
@@ -242,7 +242,7 @@ def test_reasoning_budget_and_length_diagnostics() -> None:
     }
     with (
         patch(
-            "formula_search.agentic.chat_completions.urlopen",
+            "formula_search.agentic.search.chat_completions.urlopen",
             return_value=io.BytesIO(json.dumps(data).encode()),
         ) as send,
         pytest.raises(ValueError) as error,
@@ -264,7 +264,7 @@ def test_reasoning_budget_and_length_diagnostics() -> None:
 
 
 def test_cli_prints_partial_results_on_provider_failure(capsys) -> None:
-    from formula_search.agentic.__main__ import main
+    from formula_search.agentic.search.__main__ import main
 
     calls = 0
 
@@ -278,7 +278,7 @@ def test_cli_prints_partial_results_on_provider_failure(capsys) -> None:
     with (
         patch("sys.argv", ["agentic"]),
         patch(
-            "formula_search.agentic.__main__.create_model",
+            "formula_search.agentic.search.__main__.create_model",
             return_value=Mock(
                 model="test-model",
                 complete=lambda prompt, **kwargs: choose(prompt),
@@ -352,7 +352,7 @@ def test_pruning_preserves_classes_and_reduces_decisions() -> None:
 
 
 def test_state_key_normalizes_summation_order_but_preserves_holes() -> None:
-    from formula_search.agentic.loop import _state_key
+    from formula_search.agentic.search.loop import _state_key
     from formula_search.astar import _Plan
     from formula_search.docalculus import Query
 
@@ -385,7 +385,7 @@ def test_state_key_normalizes_summation_order_but_preserves_holes() -> None:
 
 
 def test_cheaper_route_is_kept_and_reopened() -> None:
-    from formula_search.agentic.loop import _state_key
+    from formula_search.agentic.search.loop import _state_key
 
     session = Session(TASK)
     frame = session._stack[-1]
@@ -399,7 +399,7 @@ def test_cheaper_route_is_kept_and_reopened() -> None:
 
 
 def test_equal_cost_visited_option_is_removed_before_model_call() -> None:
-    from formula_search.agentic.loop import _state_key
+    from formula_search.agentic.search.loop import _state_key
 
     session = Session(TASK)
     frame = session._stack[-1]
@@ -445,11 +445,11 @@ def test_steps_are_the_only_search_budget_even_with_large_rule_costs() -> None:
 
 
 def test_removed_bound_cli_argument_is_rejected() -> None:
-    from formula_search.agentic.__main__ import main
+    from formula_search.agentic.search.__main__ import main
 
     with (
         patch("sys.argv", ["agentic", "--bound", "4"]),
-        patch("formula_search.agentic.__main__.create_model") as model,
+        patch("formula_search.agentic.search.__main__.create_model") as model,
         pytest.raises(SystemExit) as error,
     ):
         main()

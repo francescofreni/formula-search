@@ -8,8 +8,11 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from formula_search.agentic.prompting import BEAM_LAYOUT, DEPTH_FIRST_LAYOUT
-from formula_search.agentic.prompts import PROMPT_VERSION, get_prompt
+from formula_search.agentic.search.prompting import (
+    BEAM_LAYOUT,
+    DEPTH_FIRST_LAYOUT,
+)
+from formula_search.agentic.search.prompts import PROMPT_VERSION, get_prompt
 from formula_search.baselines.id import parse_query
 from formula_search.graph import ADMG
 

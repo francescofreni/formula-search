@@ -43,7 +43,7 @@ that every possible formula was explored. Both strategies keep state in
 memory and can resume via another `run()` call.
 
 ```bash
-.venv/bin/python -m formula_search.agentic \
+.venv/bin/python -m formula_search.agentic.search \
   --strategy beam --beam-width 3 --max-steps 20 \
   --model accounts/fireworks/models/glm-5p3-flash \
   --reasoning-effort low \
@@ -58,7 +58,7 @@ formulas and termination status. Beam history has one record per layer;
 each selected entry records its parent equation, result, cost and rule.
 
 ```python
-from formula_search.agentic import BeamSession, DepthFirstSession, Fireworks
+from formula_search.agentic.search import BeamSession, DepthFirstSession, Fireworks
 from formula_search.evaluator import Task
 
 task = Task("Z -> X; X -> Y", "X", "Y")
@@ -96,7 +96,7 @@ explicitly mention beam search.
 Use `complete(prompt)` to send arbitrary text and receive a response string:
 
 ```python
-from formula_search.agentic import Model, Fireworks, OpenRouter, create_model
+from formula_search.agentic.search import Model, Fireworks, OpenRouter, create_model
 
 model: Model = OpenRouter("YOUR_OPENROUTER_MODEL_ID")
 print(model.complete("Say hello in one sentence."))
@@ -119,7 +119,7 @@ history: the caller supplies the context in each prompt.
 For search, wrap the model with `DecisionModel`:
 
 ```python
-from formula_search.agentic import BeamSession, DecisionModel, OpenRouter
+from formula_search.agentic.search import BeamSession, DecisionModel, OpenRouter
 from formula_search.evaluator import Task
 
 session = BeamSession(Task("Z -> X; X -> Y", "X", "Y"), beam_width=3)
@@ -150,10 +150,10 @@ Both CLI entry points accept `--provider fireworks|openrouter`; Fireworks
 remains the default:
 
 ```bash
-.venv/bin/python -m formula_search.agentic.smoke_test \
+.venv/bin/python -m formula_search.agentic.search.smoke_test \
   --provider openrouter --model YOUR_OPENROUTER_MODEL_ID "Say hello."
 
-.venv/bin/python -m formula_search.agentic \
+.venv/bin/python -m formula_search.agentic.search \
   --provider openrouter --model YOUR_OPENROUTER_MODEL_ID \
   --strategy beam --beam-width 3 --max-steps 20
 ```
@@ -194,7 +194,7 @@ From a compute-node shell:
 
 ```bash
 export FIREWORKS_MODEL="YOUR_FIREWORKS_MODEL_ID"
-.venv/bin/python -m formula_search.agentic --max-steps 20
+.venv/bin/python -m formula_search.agentic.search --max-steps 20
 ```
 
 The default task is `Z -> X; X -> Y`, targeting the effect of X on Y. Override
@@ -202,7 +202,7 @@ it with `--graph`, `--treatment`, and `--outcome`. The command prints decisions,
 then the history, formulas, and `exhausted` or `step_limit` status.
 
 ```python
-from formula_search.agentic import Fireworks, Session
+from formula_search.agentic.search import Fireworks, Session
 from formula_search.evaluator import Task
 
 session = Session(Task("Z -> X; X -> Y", "X", "Y"))
@@ -275,7 +275,7 @@ class equality uses HiProF on a complete DAG with its existing limitations.
 To check your credentials and model with one prompt, without running search:
 
 ```bash
-.venv/bin/python -m formula_search.agentic.smoke_test \
+.venv/bin/python -m formula_search.agentic.search.smoke_test \
   --model YOUR_FIREWORKS_MODEL_ID "Say hello in one sentence."
 ```
 
@@ -306,7 +306,7 @@ callers can retry `run` on the same Session because the frontier is intact.
 For Nemotron Lightning, a minimal decision-only run is:
 
 ```bash
-.venv/bin/python -m formula_search.agentic \
+.venv/bin/python -m formula_search.agentic.search \
   --model accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b \
   --reasoning-effort none --max-steps 20
 ```

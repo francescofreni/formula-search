@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from formula_search.agentic import BeamSession, DepthFirstSession
-from formula_search.agentic.prompts import PROMPT_VERSIONS, get_prompt
+from formula_search.agentic.search import BeamSession, DepthFirstSession
+from formula_search.agentic.search.prompts import PROMPT_VERSIONS, get_prompt
 from formula_search.evaluator import Task
 
 # Changing an existing digest rewrites history. Add a new version instead.

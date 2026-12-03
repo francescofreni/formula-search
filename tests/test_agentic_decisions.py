@@ -6,10 +6,14 @@ from unittest.mock import patch
 
 import pytest
 
-from formula_search.agentic import BeamSession, DepthFirstSession, Fireworks
-from formula_search.agentic.decisions import advance
-from formula_search.agentic.fireworks import IncompleteResponse
-from formula_search.agentic.prompting import BEAM_LAYOUT
+from formula_search.agentic.search import (
+    BeamSession,
+    DepthFirstSession,
+    Fireworks,
+)
+from formula_search.agentic.search.decisions import advance
+from formula_search.agentic.search.fireworks import IncompleteResponse
+from formula_search.agentic.search.prompting import BEAM_LAYOUT
 from formula_search.evaluator import Task
 from formula_search.graph import ADMG
 
@@ -136,7 +140,7 @@ def test_length_response_gets_feedback_with_unchanged_provider_settings():
     ]
     events = []
     with patch(
-        "formula_search.agentic.chat_completions.urlopen",
+        "formula_search.agentic.search.chat_completions.urlopen",
         side_effect=[io.BytesIO(json.dumps(r).encode()) for r in results],
     ) as send:
         session.run(
