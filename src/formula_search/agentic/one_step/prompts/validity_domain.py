@@ -30,8 +30,9 @@ only the second formula works on graphs 3, 4, and 5. That chain scores
 the very end.
 
 The pair's distance is the average of these fractions over independently
-sampled chains. For the whole collection, we average the distance over all
-unordered pairs of distinct formulas accepted on the original DAG. Fewer
-than two such formulas score zero. A high score means the formulas tend to
-break at different points as arrows are added. The order you list them in
-has no effect."""
+sampled chains. We average over all unordered pairs of accepted proposals.
+Each submission counts once, so two copies of the same formula form a pair
+with distance zero. With fewer than two entries, the mean is zero. We also
+report the mean after appending the ID baseline as one more entry, even if
+you proposed it. A high score means the formulas tend to break at different
+points as arrows are added. Submission order has no effect."""

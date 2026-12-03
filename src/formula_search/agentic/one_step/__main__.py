@@ -104,8 +104,10 @@ def check_distances(
 
     return {
         "baseline_formula": baseline,
-        "mean_pairwise_distance": mean_pairwise(sorted(set(formulas))),
-        "mean_pairwise_distance_with_baseline": mean_pairwise(unique),
+        "mean_pairwise_distance": mean_pairwise(formulas),
+        "mean_pairwise_distance_with_baseline": mean_pairwise(
+            [*formulas, baseline]
+        ),
         "pairwise_distances": [
             {"formula_a": a, "formula_b": b, "distance": distances[a, b]}
             for a, b in combinations(formulas, 2)
