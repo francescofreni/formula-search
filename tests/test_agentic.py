@@ -6,7 +6,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from formula_search.agentic.search import Fireworks, Session
+from formula_search.agentic import Fireworks
+from formula_search.agentic.search import Session
 from formula_search.astar import derive
 from formula_search.evaluator import Task
 
@@ -140,7 +141,7 @@ def test_fireworks_request_and_schema(monkeypatch: pytest.MonkeyPatch) -> None:
         ]
     }
     with patch(
-        "formula_search.agentic.search.chat_completions.urlopen",
+        "formula_search.agentic.chat_completions.urlopen",
         return_value=io.BytesIO(json.dumps(data).encode()),
     ) as send:
         assert Fireworks()(prompt) == '{"move":0}'
@@ -167,7 +168,7 @@ def test_fireworks_loads_requested_key_file(
     directory.mkdir(parents=True)
     (directory / "api_key").write_text("test-file-secret\n")
     with patch(
-        "formula_search.agentic.search.chat_completions.Path.home",
+        "formula_search.agentic.chat_completions.Path.home",
         return_value=tmp_path,
     ):
         model = Fireworks("test-model")
@@ -189,7 +190,7 @@ def test_truncated_model_output_leaves_search_unchanged() -> None:
     }
     with (
         patch(
-            "formula_search.agentic.search.chat_completions.urlopen",
+            "formula_search.agentic.chat_completions.urlopen",
             side_effect=[
                 io.BytesIO(json.dumps(data).encode()) for _ in range(3)
             ],
@@ -212,7 +213,7 @@ def test_fireworks_plain_prompt_has_no_move_schema() -> None:
         ]
     }
     with patch(
-        "formula_search.agentic.search.chat_completions.urlopen",
+        "formula_search.agentic.chat_completions.urlopen",
         return_value=io.BytesIO(json.dumps(data).encode()),
     ) as send:
         assert (
@@ -242,7 +243,7 @@ def test_reasoning_budget_and_length_diagnostics() -> None:
     }
     with (
         patch(
-            "formula_search.agentic.search.chat_completions.urlopen",
+            "formula_search.agentic.chat_completions.urlopen",
             return_value=io.BytesIO(json.dumps(data).encode()),
         ) as send,
         pytest.raises(ValueError) as error,

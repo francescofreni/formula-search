@@ -6,10 +6,10 @@ from unittest.mock import Mock, patch
 
 import pytest
 
+from formula_search.agentic import Fireworks
 from formula_search.agentic.search import (
     BeamSession,
     DepthFirstSession,
-    Fireworks,
     Session,
 )
 from formula_search.agentic.search.common import _state_key
@@ -191,7 +191,7 @@ def test_fireworks_beam_schema_is_dynamic_and_constrained():
         "choices": [{"finish_reason": "stop", "message": {"content": reply}}]
     }
     with patch(
-        "formula_search.agentic.search.chat_completions.urlopen",
+        "formula_search.agentic.chat_completions.urlopen",
         return_value=io.BytesIO(json.dumps(response).encode()),
     ) as send:
         assert Fireworks("test-model", api_key="secret")(prompt) == reply

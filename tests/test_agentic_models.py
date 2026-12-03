@@ -9,20 +9,22 @@ from urllib.error import HTTPError
 
 import pytest
 
-from formula_search.agentic.search import (
-    BeamSession,
-    DecisionModel,
-    DepthFirstSession,
+from formula_search.agentic import (
     Fireworks,
     IncompleteResponse,
     Model,
     OpenRouter,
     create_model,
 )
+from formula_search.agentic.search import (
+    BeamSession,
+    DecisionModel,
+    DepthFirstSession,
+)
 from formula_search.evaluator import Task
 from formula_search.graph import ADMG
 
-TRANSPORT = "formula_search.agentic.search.chat_completions."
+TRANSPORT = "formula_search.agentic.chat_completions."
 PROVIDERS = [Fireworks, OpenRouter]
 
 
@@ -241,7 +243,7 @@ def test_factory_and_unknown_provider():
 
 
 def test_plain_cli_selects_openrouter(monkeypatch, capsys):
-    from formula_search.agentic.search.smoke_test import main
+    from formula_search.agentic.smoke_test import main
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
     with (

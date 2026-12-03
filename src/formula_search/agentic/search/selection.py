@@ -3,7 +3,7 @@
 import json
 from typing import Any
 
-from .model import Model
+from ..model import Model
 
 
 class DecisionModel:

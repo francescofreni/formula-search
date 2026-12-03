@@ -16,7 +16,6 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .model import IncompleteResponse
-from .selection import DecisionModel
 
 
 class ChatCompletionsModel:
@@ -90,6 +89,8 @@ class ChatCompletionsModel:
 
     def __call__(self, prompt: str) -> str:
         """Compatibility shorthand for selecting a search move or beam."""
+        from .search.selection import DecisionModel
+
         return DecisionModel(self)(prompt)
 
     def _configure_payload(self, payload: dict[str, Any]) -> None:

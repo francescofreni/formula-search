@@ -15,10 +15,10 @@ from dataclasses import asdict
 from urllib.error import URLError
 
 from ...evaluator import Task
-from . import BeamSession, DecisionModel, DepthFirstSession, create_model
+from ..providers import PROVIDERS, create_model
+from . import BeamSession, DecisionModel, DepthFirstSession
 from .common import SearchSession
 from .prompts import PROMPT_VERSION, PROMPT_VERSIONS
-from .providers import PROVIDERS
 
 
 def main() -> None:

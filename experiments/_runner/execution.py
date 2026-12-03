@@ -13,11 +13,8 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from formula_search.agentic.search import (
-    BeamSession,
-    DepthFirstSession,
-    Fireworks,
-)
+from formula_search.agentic import Fireworks
+from formula_search.agentic.search import BeamSession, DepthFirstSession
 from formula_search.agentic.search.common import SearchSession
 from formula_search.agentic.search.decisions import advance
 from formula_search.astar import SearchStats, _Search

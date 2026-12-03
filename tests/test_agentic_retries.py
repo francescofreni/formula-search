@@ -8,9 +8,9 @@ from urllib.error import HTTPError
 
 import pytest
 
-from formula_search.agentic.search import Fireworks
+from formula_search.agentic import Fireworks
 
-MODULE = "formula_search.agentic.search.chat_completions."
+MODULE = "formula_search.agentic.chat_completions."
 
 
 def response():
