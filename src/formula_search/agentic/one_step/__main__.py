@@ -1,13 +1,17 @@
-"""Propose identifying formulas in one ChatGPT call and verify them with HiProF."""
+"""Propose identifying formulas, verify them, and compare their validity domains."""
 
 import argparse
 import json
 import re
+from itertools import combinations
 from typing import Any
 
 from hiprof import HPFalsifier
 from hiprof.formula import parse_and_validate
 
+from distance_metric import DistanceConfig, estimate_distance
+
+from ...baselines import identify
 from ...docalculus import Query
 from ...graph import ADMG
 from ..chatgpt import ChatGPT
@@ -57,6 +61,42 @@ def run(graph: str | ADMG, query: str | Query, version: str) -> dict[str, Any]:
     }
 
 
+def check_distances(
+    graph: str | ADMG, query: str | Query, formulas: list[str]
+) -> dict[str, Any]:
+    """Compare verified proposals to each other and to ID on DAG extensions."""
+    dag, target = parse_problem(graph, query)
+    baseline = identify(
+        str(dag), target.treatments, target.outcomes, target.conditions
+    )
+    if baseline is None:
+        raise ValueError(f"ID could not identify {target} on {dag}")
+
+    # The baseline can also be a proposal. Estimate each distinct pair once.
+    unique = sorted({*formulas, baseline})
+    distances = {(f, f): 0.0 for f in unique}
+    for a, b in combinations(unique, 2):
+        config = DistanceConfig(
+            graph=str(dag),
+            target=str(target),
+            formulas=(a, b),
+            include_bidirected=False,
+        )
+        distances[a, b] = distances[b, a] = estimate_distance(config).distance
+
+    return {
+        "baseline_formula": baseline,
+        "pairwise_distances": [
+            {"formula_a": a, "formula_b": b, "distance": distances[a, b]}
+            for a, b in combinations(formulas, 2)
+        ],
+        "baseline_distances": [
+            {"formula": f, "distance": distances[f, baseline]}
+            for f in formulas
+        ],
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -66,6 +106,9 @@ def main() -> None:
     parser.add_argument("--prompt", choices=PROMPTS, default="basic")
     args = parser.parse_args()
     report = run(args.graph, args.query, args.prompt)
+    report.update(
+        check_distances(args.graph, args.query, report["verified_formulas"])
+    )
     print(json.dumps(report, indent=2))
 
 

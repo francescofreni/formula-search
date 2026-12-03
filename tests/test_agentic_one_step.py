@@ -1,5 +1,9 @@
+import json
+import sys
+
 import pytest
 
+from formula_search.agentic.one_step import __main__ as one_step
 from formula_search.agentic.one_step import parse_problem
 from formula_search.agentic.one_step.prompts import render_prompt
 from formula_search.docalculus import Query
@@ -56,3 +60,54 @@ def test_prompt_versions_differ_only_in_the_metric_instructions() -> None:
 def test_unknown_prompt_version_is_rejected() -> None:
     with pytest.raises(ValueError, match="Unknown one-step prompt"):
         render_prompt("X -> Y", "p(Y | do(X))", variant="typo")
+
+
+def test_cli_compares_only_accepted_formulas(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    graph = "X -> Y; Z -> Y"
+    target = "p(Y | do(X))"
+    crude = "p(Y | X)"
+    adjusted = "sum_{Z} { p(Z) p(Y | X, Z) }"
+    reply = json.dumps([{"formula": f} for f in [crude, "p(Y)", adjusted]])
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-test")
+    monkeypatch.setattr(
+        one_step.ChatGPT, "complete", lambda self, prompt: reply
+    )
+    monkeypatch.setattr(
+        sys, "argv", ["one_step", "--graph", graph, "--query", target]
+    )
+    one_step.main()
+    report = json.loads(capsys.readouterr().out)
+
+    assert [p["status"] for p in report["proposals"]] == [
+        "accepted",
+        "falsified",
+        "accepted",
+    ]
+    assert report["verified_formulas"] == [crude, adjusted]
+    assert report["baseline_formula"] == adjusted
+    # Either direction of the missing X-Z arrow invalidates exactly one formula.
+    assert report["pairwise_distances"] == [
+        {"formula_a": crude, "formula_b": adjusted, "distance": 0.5}
+    ]
+    assert report["baseline_distances"] == [
+        {"formula": crude, "distance": 0.5},
+        {"formula": adjusted, "distance": 0.0},
+    ]
+
+
+@pytest.mark.parametrize("count", [0, 1, 2])
+def test_distances_to_conditional_baseline(count: int) -> None:
+    baseline = "p(Y | X, Z)"
+    report = one_step.check_distances(
+        "X -> Y; Z -> Y", "p(Y | do(X), Z)", [baseline] * count
+    )
+    assert report["baseline_formula"] == baseline
+    assert (
+        report["baseline_distances"]
+        == [{"formula": baseline, "distance": 0.0}] * count
+    )
+    assert report["pairwise_distances"] == [
+        {"formula_a": baseline, "formula_b": baseline, "distance": 0.0}
+    ] * (count * (count - 1) // 2)
