@@ -1,4 +1,4 @@
-"""Propose identifying formulas in one ChatGPT call and score them with HiProF."""
+"""Propose identifying formulas in one ChatGPT call and verify them with HiProF."""
 
 import argparse
 import json
@@ -7,8 +7,6 @@ from typing import Any
 
 from hiprof import HPFalsifier
 from hiprof.formula import parse_and_validate
-
-from distance_metric import DistanceConfig, estimate_distance
 
 from ...docalculus import Query
 from ...graph import ADMG
@@ -39,7 +37,7 @@ def verify_proposal(
 
 
 def run(graph: str | ADMG, query: str | Query, version: str) -> dict[str, Any]:
-    """Generate the collection once, verify each formula, and score the set."""
+    """Return the proposals with their verdicts and the formulas accepted on the DAG."""
     graph, query = parse_problem(graph, query)
     prompt = render_prompt(graph, query, variant=version)
     model = ChatGPT(max_retries=0)
@@ -51,34 +49,11 @@ def run(graph: str | ADMG, query: str | Query, version: str) -> dict[str, Any]:
 
     verifier = HPFalsifier(str(graph))
     verdicts = [verify_proposal(item, query, verifier) for item in proposals]
-    accepted = {v["formula"] for v in verdicts if v["status"] == "accepted"}
-
-    # On a complete DAG, observational equivalence does not depend on the
-    # original graph's independences. Score one representative per class.
-    complete = HPFalsifier(str(graph.complete()))
-    distinct: list[str] = []
-    for formula in sorted(accepted):
-        if not any(complete.check(formula, other) for other in distinct):
-            distinct.append(formula)
-
-    distance = 0.0
-    if len(distinct) >= 2:
-        config = DistanceConfig(
-            graph=str(graph),
-            target=str(query),
-            formulas=distinct,
-            include_bidirected=False,
-        )
-        distance = estimate_distance(config).distance
-
     return {
-        "graph": str(graph),
-        "query": str(query),
-        "prompt_version": version,
-        "model": model.model,
         "proposals": verdicts,
-        "scored_formulas": distinct,
-        "mean_pairwise_distance": distance,
+        "verified_formulas": [
+            v["formula"] for v in verdicts if v["status"] == "accepted"
+        ],
     }
 
 
