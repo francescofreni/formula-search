@@ -15,5 +15,5 @@ def render_prompt(
     """Fill the selected prompt with a validated DAG and interventional query."""
     if variant not in PROMPTS:
         raise ValueError(f"Unknown one-step prompt: {variant}")
-    dag, target = parse_problem(graph, query)
-    return f"{PROMPTS[variant]}\n\nDAG: {dag}\nInterventional query: {target}"
+    graph, query = parse_problem(graph, query)
+    return f"{PROMPTS[variant]}\n\nDAG: {graph}\nInterventional query: {query}"

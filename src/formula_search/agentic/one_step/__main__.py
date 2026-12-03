@@ -80,20 +80,20 @@ def check_distances(
     graph: str | ADMG, query: str | Query, formulas: list[str]
 ) -> dict[str, Any]:
     """Compare verified proposals to each other and to ID on DAG extensions."""
-    dag, target = parse_problem(graph, query)
+    graph, query = parse_problem(graph, query)
     baseline = identify(
-        str(dag), target.treatments, target.outcomes, target.conditions
+        str(graph), query.treatments, query.outcomes, query.conditions
     )
     if baseline is None:
-        raise ValueError(f"ID could not identify {target} on {dag}")
+        raise ValueError(f"ID could not identify {query} on {graph}")
 
     # The baseline can also be a proposal. Estimate each distinct pair once.
     unique = sorted({*formulas, baseline})
     distances = {(f, f): 0.0 for f in unique}
     for a, b in combinations(unique, 2):
         config = DistanceConfig(
-            graph=str(dag),
-            target=str(target),
+            graph=str(graph),
+            target=str(query),
             formulas=(a, b),
             include_bidirected=False,
         )
