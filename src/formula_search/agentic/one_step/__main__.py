@@ -87,7 +87,7 @@ def check_distances(
         raise ValueError(f"ID could not identify {query} on {graph}")
 
     # The baseline can also be a proposal. Estimate each distinct pair once.
-    unique = sorted({*formulas, baseline})
+    unique = sorted({*formulas, baseline}) # Put in a set to remove duplicates
     distances = {(f, f): 0.0 for f in unique}
     for a, b in combinations(unique, 2):
         config = DistanceConfig(
