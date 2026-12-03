@@ -1,6 +1,7 @@
 import pytest
 
 from formula_search.agentic.one_step import parse_problem
+from formula_search.agentic.one_step.prompts import render_prompt
 from formula_search.docalculus import Query
 from formula_search.evaluator import Task
 from formula_search.graph import ADMG
@@ -39,3 +40,19 @@ def test_joint_conditional_query() -> None:
 def test_invalid_problems(graph: str, query: str) -> None:
     with pytest.raises(ValueError):
         parse_problem(graph, query)
+
+
+def test_prompt_versions_differ_only_in_the_metric_instructions() -> None:
+    graph, query = parse_problem("Z -> X; X -> Y", "p(Y | do(X), Z)")
+    plain = render_prompt(graph, query)
+    informed = render_prompt(str(graph), str(query), variant="validity-domain")
+    task = f"\n\nDAG: {graph}\nInterventional query: {query}"
+    assert plain.endswith(task) and informed.endswith(task)
+    assert informed.startswith(plain.removesuffix(task) + "\n\n")
+    assert "validity domain" not in plain
+    assert "3/5 = 0.6" in informed
+
+
+def test_unknown_prompt_version_is_rejected() -> None:
+    with pytest.raises(ValueError, match="Unknown one-step prompt"):
+        render_prompt("X -> Y", "p(Y | do(X))", variant="typo")
