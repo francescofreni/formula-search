@@ -43,10 +43,7 @@ def run(graph: str | ADMG, query: str | Query, version: str) -> dict[str, Any]:
     graph, query = parse_problem(graph, query)
     prompt = render_prompt(graph, query, variant=version)
     model = ChatGPT(max_retries=0)
-    reply = model.complete(prompt).strip()
-    if reply.startswith("```") and reply.endswith("```"):
-        reply = "\n".join(reply.splitlines()[1:-1])
-    proposals = json.loads(reply)
+    proposals = json.loads(model.complete(prompt))
     if not isinstance(proposals, list):
         raise ValueError(
             "Expected ChatGPT to return a JSON array of proposals."
