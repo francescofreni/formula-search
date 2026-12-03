@@ -57,7 +57,8 @@ def result(out, index=0):
 def choice(prompt):
     state = json.loads(prompt)
     options = sorted(
-        state["options"], key=lambda m: m["rule"] not in ("base", "submit")
+        state["options"],
+        key=lambda m: (m["rule"] not in ("base", "submit"), m["id"]),
     )
     if "selection_count" in state:
         return json.dumps(
@@ -469,7 +470,9 @@ def test_recovery_logged_with_actual_calls_and_forced_steps(
         (3, 1),
         (3, 2),
     ]
-    assert "correction" in json.loads(requests[-1]["prompt"])
+    original, retry = (json.loads(e["prompt"]) for e in requests[-2:])
+    assert "correction" in retry
+    assert retry["options"] == original["options"]
     assert any(
         e.get("event") == "automatic" and e["step"] == 2 for e in events
     )

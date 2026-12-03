@@ -55,7 +55,10 @@ def test_historical_instruction_hash(version, strategy):
 def test_version_changes_guidance_not_legal_choices_or_progress(strategy):
     task = Task("Z -> X; X -> Y", "X", "Y")
     factory = DepthFirstSession if strategy == "depth-first" else BeamSession
-    sessions = [factory(task, prompt_version=v) for v in PROMPT_VERSIONS]
+    kwargs = {"option_seed": 42} if strategy == "depth-first" else {}
+    sessions = [
+        factory(task, prompt_version=v, **kwargs) for v in PROMPT_VERSIONS
+    ]
     for _ in range(5):
         states = [json.loads(s.prompt()) for s in sessions]
         assert len({s["instructions"] for s in states}) == len(PROMPT_VERSIONS)

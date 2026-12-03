@@ -158,7 +158,11 @@ def test_providers_select_and_archive_verified_proofs(provider, session_class):
     def send(request, **kwargs):
         payload = json.loads(request.data)
         state = json.loads(payload["messages"][0]["content"])
-        base = next(o for o in state["options"] if o["rule"] == "base")
+        base = next(
+            o
+            for o in state["options"]
+            if o["rule"] == "base" and o["equivalent_query"] == "p(Y | X)"
+        )
         field = "keep" if session_class is BeamSession else "move"
         schema = payload["response_format"]["json_schema"]["schema"]
         choices = schema["properties"][field]

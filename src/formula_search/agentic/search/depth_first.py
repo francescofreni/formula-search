@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
+from random import Random
+from secrets import randbits
 from typing import Any
 
 from ...astar import _Plan
@@ -49,9 +51,12 @@ class DepthFirstSession(SearchSession):
         costs: Mapping[str, int] | None = None,
         prune_duplicates: bool = True,
         prompt_version: str = PROMPT_VERSION,
+        option_seed: int | None = None,
     ) -> None:
         self.prompt_template = get_prompt("depth-first", prompt_version)
         super().__init__(task, costs=costs, prune_duplicates=prune_duplicates)
+        self.option_seed = randbits(64) if option_seed is None else option_seed
+        self._option_rng = Random(self.option_seed)
         self._stack: list[_Frame] = []
         self._descend(_Plan(task.query), 0)
 
@@ -99,6 +104,7 @@ class DepthFirstSession(SearchSession):
                         kept.append(move)
                 frame.moves = kept
             if frame.moves:
+                self._option_rng.shuffle(frame.moves)
                 return
             self._stack.pop()
 
@@ -182,13 +188,18 @@ class DepthFirstSession(SearchSession):
             )
             if self.prune_duplicates:
                 self._best_cost[_state_key(move.item)] = move.cost
-        options.remove(move)
+        option_count = len(options)
+        position = options.index(move)
+        options.pop(position)
         if isinstance(move.item, _Plan):
             self._descend(move.item, move.cost, frame.path + (dict(record),))
         else:
             self._backtrack()
         record.update(
-            total_classes=len(self.archive.classes), exhausted=self.exhausted
+            selected_position=position + 1,
+            option_count=option_count,
+            total_classes=len(self.archive.classes),
+            exhausted=self.exhausted,
         )
         self.history.append(record)
         return record

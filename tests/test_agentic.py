@@ -15,7 +15,7 @@ TASK = Task("Z -> X; X -> Y", "X", "Y")
 
 
 def first(prompt: str) -> str:
-    options = json.loads(prompt)["options"]
+    options = sorted(json.loads(prompt)["options"], key=lambda m: m["id"])
     move = next(
         (m for m in options if m["rule"] in ("base", "submit")), options[0]
     )
@@ -26,7 +26,7 @@ def bounded_fixture(bound: int, *, prune_duplicates: bool = True) -> Session:
     """Finite move-graph fixture for exhaustive pruning comparisons only."""
     from formula_search.astar import _Plan
 
-    session = Session(TASK, prune_duplicates=prune_duplicates)
+    session = Session(TASK, prune_duplicates=prune_duplicates, option_seed=0)
     expand = session._search.expand
 
     def cost(plan: _Plan) -> int:
@@ -92,8 +92,23 @@ def test_invalid_response_preserves_state(response: str) -> None:
     assert session.prompt() == before
 
 
-def test_stale_move_rejected_and_enumeration_deterministic() -> None:
-    a, b = Session(TASK), Session(TASK)
+def test_shuffling_changes_order_and_preserves_move_ids() -> None:
+    task = Task("Z -> X; X -> M; M -> Y; Z -> Y", "X", "Y")
+    a, b = Session(task, option_seed=0), Session(task, option_seed=1)
+    left, right = (json.loads(s.prompt())["options"] for s in (a, b))
+    assert len(left) == 2
+    assert left == right[::-1]
+    action = json.dumps({"move": left[0]["id"]})
+    for session, position in ((a, 1), (b, 2)):
+        record = session.step(action)
+        assert record["selected_position"] == position
+        assert record["option_count"] == 2
+        assert record["resulting_equation"] == left[0]["resulting_equation"]
+
+
+def test_stale_move_rejected_and_seeded_order_reproducible() -> None:
+    a = Session(TASK)
+    b = Session(TASK, option_seed=a.option_seed)
     for _ in range(6):
         assert a.prompt() == b.prompt()
         action = first(a.prompt())
@@ -277,7 +292,7 @@ def test_cli_prints_partial_results_on_provider_failure(capsys) -> None:
         return first(prompt)
 
     with (
-        patch("sys.argv", ["agentic"]),
+        patch("sys.argv", ["agentic", "--option-seed", "42"]),
         patch(
             "formula_search.agentic.search.__main__.create_model",
             return_value=Mock(
@@ -291,6 +306,7 @@ def test_cli_prints_partial_results_on_provider_failure(capsys) -> None:
     assert error.value.code == 1
     captured = capsys.readouterr()
     assert '"status": "error"' in captured.out
+    assert '"option_seed": 42' in captured.out
     assert '"history": [' in captured.out
     assert '"p(Y | X)"' in captured.out
     assert "provider incomplete" in captured.err
@@ -307,7 +323,11 @@ def test_prompt_shows_equations_and_only_current_branch() -> None:
     assert root["current_cost"] == 0
     assert "remaining_budget" not in root
     assert "history" not in root
-    move = next(m for m in root["options"] if m["rule"] == "base")
+    move = next(
+        m
+        for m in root["options"]
+        if m["rule"] == "base" and m["equivalent_query"] == "p(Y | X)"
+    )
     session.step(json.dumps({"move": move["id"]}))
     child = json.loads(session.prompt())
     assert child["current_equation"] == move["resulting_equation"]
@@ -432,7 +452,8 @@ def test_steps_are_the_only_search_budget_even_with_large_rule_costs() -> None:
         state = json.loads(prompt)
         assert "remaining_budget" not in state
         assert all("remaining_budget" not in m for m in state["options"])
-        move = next(m for m in state["options"] if m["added_cost"] > 0)
+        costly = (m for m in state["options"] if m["added_cost"] > 0)
+        move = min(costly, key=lambda m: m["id"])
         return json.dumps({"move": move["id"]})
 
     session.run(expand_only, max_steps=6)

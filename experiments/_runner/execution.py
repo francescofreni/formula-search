@@ -209,7 +209,9 @@ def agentic(record: Recorder) -> None:
     session = (
         BeamSession(record.task, beam_width=spec["width"], **kwargs)
         if spec["method"] == "beam"
-        else DepthFirstSession(record.task, **kwargs)
+        else DepthFirstSession(
+            record.task, option_seed=record.case["repeat"], **kwargs
+        )
     )
     record.archive = session.archive
     if session.prompt_template.sha256 != spec["prompt_sha256"]:

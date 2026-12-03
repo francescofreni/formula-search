@@ -51,7 +51,11 @@ memory and can resume via another `run()` call.
   --treatment X --outcome Y
 ```
 
-Use `--strategy depth-first` for the old traversal (also the default).
+DFS (the default) shuffles the legal moves at each decision, including after
+backtracking. Retries show the same menu. The CLI reports the random seed.
+Pass `--option-seed 42` to reproduce the menu order along the same path.
+The experiment runner uses the repeat index as the seed for paired runs.
+DFS history records the chosen position (starting at 1) and the number of options.
 `--beam-width` is valid only with beam search and defaults to 3. CLI output
 records the strategy, width, decision limit, selections, discarded candidates,
 formulas and termination status. Beam history has one record per layer;

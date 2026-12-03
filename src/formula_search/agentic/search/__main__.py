@@ -38,6 +38,11 @@ def main() -> None:
     )
     parser.add_argument("--beam-width", type=int, default=None)
     parser.add_argument(
+        "--option-seed",
+        type=int,
+        help="Seed for DFS option order (default: random)",
+    )
+    parser.add_argument(
         "--max-steps",
         type=int,
         default=20,
@@ -61,6 +66,8 @@ def main() -> None:
         parser.error(
             "--beam-width requires --strategy beam and a positive value"
         )
+    if args.option_seed is not None and args.strategy != "depth-first":
+        parser.error("--option-seed requires --strategy depth-first")
     task = Task(args.graph, args.treatment, args.outcome)
     session: SearchSession
     if args.strategy == "beam":
@@ -70,7 +77,11 @@ def main() -> None:
             prompt_version=args.prompt_version,
         )
     else:
-        session = DepthFirstSession(task, prompt_version=args.prompt_version)
+        session = DepthFirstSession(
+            task,
+            prompt_version=args.prompt_version,
+            option_seed=args.option_seed,
+        )
     model = create_model(
         args.provider,
         args.model,
@@ -118,6 +129,11 @@ def main() -> None:
                 "beam_width": (
                     session.beam_width
                     if isinstance(session, BeamSession)
+                    else None
+                ),
+                "option_seed": (
+                    session.option_seed
+                    if isinstance(session, DepthFirstSession)
                     else None
                 ),
                 "max_steps": args.max_steps,

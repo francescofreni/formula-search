@@ -211,7 +211,11 @@ def test_forced_steps_skip_model_count_budget_and_verify_proof(factory):
         else factory(task)
     )
     initial = json.loads(session.prompt())
-    base = next(o for o in initial["options"] if o["rule"] == "base")
+    base = next(
+        o
+        for o in initial["options"]
+        if o["rule"] == "base" and o["equivalent_query"] == "p(Y | X)"
+    )
     session.step(
         json.dumps(
             {"keep": [base["id"]]}
