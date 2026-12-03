@@ -92,6 +92,8 @@ def test_cli_compares_only_accepted_formulas(
     assert report["pairwise_distances"] == [
         {"formula_a": crude, "formula_b": adjusted, "distance": 0.5}
     ]
+    assert report["mean_pairwise_distance"] == 0.5
+    assert report["mean_pairwise_distance_with_baseline"] == 0.5
     assert report["baseline_distances"] == [
         {"formula": crude, "distance": 0.5},
         {"formula": adjusted, "distance": 0.0},
@@ -104,6 +106,8 @@ def test_distances_to_conditional_baseline(count: int) -> None:
     graph, query = parse_problem("X -> Y; Z -> Y", "p(Y | do(X), Z)")
     report = one_step.check_distances(graph, query, [baseline] * count)
     assert report["baseline_formula"] == baseline
+    assert report["mean_pairwise_distance"] == 0.0
+    assert report["mean_pairwise_distance_with_baseline"] == 0.0
     assert (
         report["baseline_distances"]
         == [{"formula": baseline, "distance": 0.0}] * count
@@ -111,3 +115,19 @@ def test_distances_to_conditional_baseline(count: int) -> None:
     assert report["pairwise_distances"] == [
         {"formula_a": baseline, "formula_b": baseline, "distance": 0.0}
     ] * (count * (count - 1) // 2)
+
+
+def test_mean_pairwise_counts_each_formula_once() -> None:
+    graph, query = parse_problem("W -> Y; X -> Y; Z -> Y", "p(Y | do(X))")
+    crude = "p(Y | X)"
+    adjusted = "sum_{Z} { p(Z) p(Y | X, Z) }"
+    report = one_step.check_distances(graph, query, [crude, adjusted, crude])
+
+    assert report["baseline_formula"] not in {crude, adjusted}
+    proposal_pair = report["pairwise_distances"][0]["distance"]
+    crude_to_id, adjusted_to_id, _ = report["baseline_distances"]
+    assert report["mean_pairwise_distance"] == proposal_pair
+    assert report["mean_pairwise_distance_with_baseline"] == pytest.approx(
+        (proposal_pair + crude_to_id["distance"] + adjusted_to_id["distance"])
+        / 3
+    )

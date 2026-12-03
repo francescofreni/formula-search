@@ -4,6 +4,7 @@ import argparse
 import json
 import re
 from itertools import combinations
+from statistics import fmean
 from typing import Any
 
 from hiprof import HPFalsifier
@@ -96,8 +97,15 @@ def check_distances(
         )
         distances[a, b] = distances[b, a] = estimate_distance(config).distance
 
+    def mean_pairwise(group: list[str]) -> float:
+        if len(group) < 2:
+            return 0.0
+        return fmean(distances[pair] for pair in combinations(group, 2))
+
     return {
         "baseline_formula": baseline,
+        "mean_pairwise_distance": mean_pairwise(sorted(set(formulas))),
+        "mean_pairwise_distance_with_baseline": mean_pairwise(unique),
         "pairwise_distances": [
             {"formula_a": a, "formula_b": b, "distance": distances[a, b]}
             for a, b in combinations(formulas, 2)
