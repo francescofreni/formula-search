@@ -4,6 +4,12 @@ from .basic import INSTRUCTIONS as BASIC
 
 INSTRUCTIONS = BASIC + r"""
 
+Your collection is graded on both the number of valid formulas you return and
+their mean pairwise novelty. Aim for many valid formulas with diverse validity
+domains. Adding a valid formula increases the count, but it can lower the mean
+if it behaves like formulas you already listed. You decide how to balance the
+two goals when choosing which formulas to submit.
+
 We evaluate novelty by how differently your formulas respond to changes in
 the graph. A formula's validity domain is the set of graphs on which that
 same expression identifies the same query. Two formulas can agree on the
