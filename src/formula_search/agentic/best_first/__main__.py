@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from . import parse_problem
+from ..problem import parse_problem
 
 
 def main() -> None:

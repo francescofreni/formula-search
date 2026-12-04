@@ -10,7 +10,7 @@ from ...docalculus import Query
 from ...graph import ADMG
 from ..chatgpt import ChatGPT
 from ..evaluation import check_distances, verify_proposal
-from . import parse_problem
+from ..problem import parse_problem
 from .prompts import PROMPTS, render_prompt
 
 
