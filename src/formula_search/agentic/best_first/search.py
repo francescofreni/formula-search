@@ -1,6 +1,5 @@
 """Let the agent spend each move on any open derivation."""
 
-import json
 from collections.abc import Iterator
 from itertools import count
 from random import Random
@@ -17,16 +16,7 @@ from ..evaluation import RunResult, verify_proposal
 from ..model import Model
 from ..search.common import _integer, _partial, legal_moves
 from ..search.selection import DecisionModel, selected_move_id
-
-INSTRUCTIONS = (
-    "Discover as many distinct valid identifying formulas as you can. Aim for "
-    "formulas that stay valid under different changes to the graph. Each "
-    "option shows a partial formula and one legal next move. Choose one move "
-    "from any open branch. UNRESOLVED marks a term that still needs a proof. "
-    "A submit move records a completed formula. All other options remain "
-    "available after each move. The remaining budget includes this move and "
-    'is shared across branches. Return only the chosen ID as {"move": ID}.'
-)
+from .prompts import render_prompt
 
 
 def run(
@@ -72,15 +62,8 @@ def run(
             break
         options = [option for _, option in frontier.values()]
         rng.shuffle(options)
-        prompt = json.dumps(
-            {
-                "instructions": INSTRUCTIONS,
-                "graph": str(graph),
-                "target": str(query),
-                "moves_remaining": remaining,
-                "known_formulas": result.verified_formulas,
-                "options": options,
-            }
+        prompt = render_prompt(
+            graph, query, remaining, result.verified_formulas, options
         )
         move_id = selected_move_id(choose(prompt))
         if move_id not in frontier:
