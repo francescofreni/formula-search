@@ -3,6 +3,7 @@ import sys
 
 import pytest
 
+from formula_search.agentic.evaluation import check_distances
 from formula_search.agentic.one_step import __main__ as one_step
 from formula_search.agentic.one_step import parse_problem
 from formula_search.agentic.one_step.prompts import render_prompt
@@ -110,7 +111,7 @@ def test_cli_compares_only_accepted_formulas(
 def test_distances_to_conditional_baseline(count: int) -> None:
     baseline = "p(Y | X, Z)"
     graph, query = parse_problem("X -> Y; Z -> Y", "p(Y | do(X), Z)")
-    report = one_step.check_distances(graph, query, [baseline] * count)
+    report = check_distances(graph, query, [baseline] * count)
     assert report["baseline_formula"] == baseline
     assert report["mean_pairwise_distance"] == 0.0
     assert report["mean_pairwise_distance_with_baseline"] == 0.0
@@ -130,7 +131,7 @@ def test_mean_pairwise_counts_repeated_proposals() -> None:
     graph, query = parse_problem("W -> Y; X -> Y; Z -> Y", "p(Y | do(X))")
     crude = "p(Y | X)"
     adjusted = "sum_{Z} { p(Z) p(Y | X, Z) }"
-    report = one_step.check_distances(graph, query, [crude, adjusted, crude])
+    report = check_distances(graph, query, [crude, adjusted, crude])
 
     assert report["baseline_formula"] not in {crude, adjusted}
     proposal_pair = report["pairwise_distances"][0]["distance"]
