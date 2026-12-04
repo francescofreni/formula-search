@@ -35,7 +35,10 @@ route can rediscover them. This is conservative structural pruning; final
 formula classes still use the archive's complete-DAG equivalence checks.
 
 `max_steps` counts applied moves for depth-first and whole layers for beam,
-including forced selections. Corrective retries do not consume extra steps.
+including forced selections. Each DFS decision prompt reports how many moves
+remain across all branches, counting the move about to be selected. Submitting
+a formula uses one move. The countdown continues after a discovery and stays
+the same on a retry.
 Equal step counts are not equal expansion budgets. Width caps
 survivors, not candidate count, prompt length, memory or elapsed time. Beam
 search is incomplete: `exhausted` means its retained frontier is empty, not

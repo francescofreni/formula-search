@@ -224,12 +224,13 @@ class SearchSession(ABC):
         """
         _integer(max_steps, "max_steps", 1)
         _integer(max_decision_retries, "max_decision_retries", 0)
-        for _ in range(max_steps):
+        for steps_remaining in range(max_steps, 0, -1):
             if self.exhausted:
                 break
             advance(
                 self,
                 complete,
+                steps_remaining=steps_remaining,
                 max_decision_retries=max_decision_retries,
                 on_event=on_event,
             )

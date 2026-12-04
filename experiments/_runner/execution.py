@@ -244,6 +244,7 @@ def agentic(record: Recorder) -> None:
             entry = advance(
                 session,
                 client,
+                steps_remaining=cap - step + 1,
                 max_decision_retries=spec["decision_retries"],
                 on_event=partial(decision_event, record, session, step),
             )

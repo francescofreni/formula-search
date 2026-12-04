@@ -70,6 +70,7 @@ def advance(
     session: SearchSession,
     complete: Callable[[str], str],
     *,
+    steps_remaining: int | None = None,
     max_decision_retries: int = 2,
     on_event: EventSink | None = None,
 ) -> dict[str, Any]:
@@ -103,6 +104,14 @@ def advance(
         session.decision_stats.automatic_steps += 1
         return entry
     original = json.loads(session.prompt())
+    if original["strategy"] == "depth-first" and steps_remaining is not None:
+        unit = "move" if steps_remaining == 1 else "moves"
+        original["move_budget"] = (
+            f"You have {steps_remaining} {unit} left in this run, including this one. "
+            "All branches share this budget. Automatic moves and submissions "
+            "each use one move. Keep looking for distinct valid formulas "
+            "after each discovery."
+        )
     prompt = json.dumps(original, sort_keys=True)
     for attempt in range(1, max_decision_retries + 2):
         response, error = _request(session, complete, prompt, attempt, emit)

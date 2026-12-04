@@ -470,7 +470,11 @@ def test_recovery_logged_with_actual_calls_and_forced_steps(
         (3, 1),
         (3, 2),
     ]
-    original, retry = (json.loads(e["prompt"]) for e in requests[-2:])
+    first, original, retry = (json.loads(e["prompt"]) for e in requests)
+    assert first["move_budget"].startswith("You have 3 moves left")
+    assert original["move_budget"].startswith("You have 1 move left")
+    assert retry["move_budget"] == original["move_budget"]
+    assert original["known_formulas"] == ["p(Y | X)"]
     assert "correction" in retry
     assert retry["options"] == original["options"]
     assert any(
@@ -483,7 +487,7 @@ def test_recovery_logged_with_actual_calls_and_forced_steps(
     assert row["model_calls"] == 3
     assert row["automatic_steps"] == 1
     assert row["decision_retries"] == 1
-    assert row["prompt_layout"] == "depth-first-v1"
+    assert row["prompt_layout"] == "depth-first-v2"
 
 
 def test_beam_forced_layer_is_logged_without_model_calls(

@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 BEAM_LAYOUT = "beam-parents-v1"
-DEPTH_FIRST_LAYOUT = "depth-first-v1"
+DEPTH_FIRST_LAYOUT = "depth-first-v2"
 
 
 def beam_context(options: list[dict[str, Any]]) -> dict[str, Any]:

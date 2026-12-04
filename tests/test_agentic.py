@@ -444,25 +444,30 @@ def test_steps_are_the_only_search_budget_even_with_large_rule_costs() -> None:
             "chain rule": 1000,
         },
     )
-    calls = 0
+    budgets = []
 
     def expand_only(prompt: str) -> str:
-        nonlocal calls
-        calls += 1
         state = json.loads(prompt)
-        assert "remaining_budget" not in state
+        budgets.append(state["move_budget"].split(" left in this run")[0])
         assert all("remaining_budget" not in m for m in state["options"])
         costly = (m for m in state["options"] if m["added_cost"] > 0)
         move = min(costly, key=lambda m: m["id"])
         return json.dumps({"move": move["id"]})
 
     session.run(expand_only, max_steps=6)
-    assert calls == 6
+    assert budgets == [
+        "You have 6 moves",
+        "You have 5 moves",
+        "You have 4 moves",
+        "You have 3 moves",
+        "You have 2 moves",
+        "You have 1 move",
+    ]
     assert len(session.history) == 6
     assert session.history[-1]["cost"] == 6000
     assert not session.exhausted
     session.run(expand_only, max_steps=2)
-    assert calls == 8
+    assert budgets[6:] == ["You have 2 moves", "You have 1 move"]
     assert session.history[-1]["cost"] == 8000
 
 
