@@ -15,7 +15,7 @@ from ...derivation import Derivation
 from ...docalculus import Query
 from ...graph import ADMG
 from ..chatgpt import ChatGPT
-from ..evaluation import RunResult, verify_proposal
+from ..evaluation import RunResult, check_distances, verify_proposal
 from ..model import Model
 from ..problem import parse_problem
 from ..search.common import _integer, _partial, legal_moves
@@ -38,13 +38,16 @@ def main() -> None:
     args = parser.parse_args()
     if args.max_steps < 1:
         parser.error("--max-steps must be positive")
+
     graph, query = parse_problem(args.graph, args.query)
     result = run(graph, query, args.max_steps, option_seed=args.option_seed)
+    distances = check_distances(graph, query, result.verified_formulas)
     report = {
         "graph": str(graph),
         "query": str(query),
         "max_steps": args.max_steps,
         **asdict(result),
+        **distances,
     }
     print(json.dumps(report, indent=2))
 
@@ -61,32 +64,14 @@ def run(
     _integer(max_steps, "max_steps", 1)
     if graph.bidirected:
         raise ValueError("Best-first search requires a fully observed DAG")
-    search = _Search(graph)
-    verifier = HPFalsifier(str(graph))
     choose = DecisionModel(ChatGPT(max_retries=0) if model is None else model)
-    rng = Random(option_seed)
-    ids = count(1)
-    frontier: dict[int, tuple[_Plan | Derivation, dict[str, Any]]] = {}
+    verifier = HPFalsifier(str(graph))
     result = RunResult()
 
-    def expand(plan: _Plan, parent_id: int) -> None:
-        parent_equation = f"{query} = {_partial(plan)}"
-        for _, child, description in legal_moves(search, plan):
-            move_id = next(ids)
-            rhs = (
-                child.formula
-                if isinstance(child, Derivation)
-                else _partial(child)
-            )
-            frontier[move_id] = child, {
-                "id": move_id,
-                "parent_id": parent_id,
-                "from_equation": parent_equation,
-                **description,
-                "resulting_equation": f"{query} = {rhs}",
-            }
-
-    expand(_Plan(query), parent_id=0)
+    search = _Search(graph)
+    rng = Random(option_seed)
+    ids = count(1)
+    frontier = _expand(search, _Plan(query), 0, ids)
     for remaining in range(max_steps, 0, -1):
         if not frontier:
             break
@@ -106,9 +91,30 @@ def run(
             }
             result.record(verify_proposal(proposal, query, verifier))
         elif remaining > 1:
-            expand(item, parent_id=move_id)
+            frontier.update(_expand(search, item, move_id, ids))
 
     return result
+
+
+def _expand(
+    search: _Search, plan: _Plan, parent_id: int, ids: Iterator[int]
+) -> dict[int, tuple[_Plan | Derivation, dict[str, Any]]]:
+    """Build the legal next moves from one partial formula."""
+    options = {}
+    parent_equation = f"{plan.query} = {_partial(plan)}"
+    for _, child, description in legal_moves(search, plan):
+        move_id = next(ids)
+        rhs = (
+            child.formula if isinstance(child, Derivation) else _partial(child)
+        )
+        options[move_id] = child, {
+            "id": move_id,
+            "parent_id": parent_id,
+            "from_equation": parent_equation,
+            **description,
+            "resulting_equation": f"{plan.query} = {rhs}",
+        }
+    return options
 
 
 def _proof_steps(proof: Derivation) -> Iterator[str]:

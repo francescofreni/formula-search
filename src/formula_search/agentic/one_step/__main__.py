@@ -22,10 +22,12 @@ def main() -> None:
     parser.add_argument("--query", required=True, help='e.g. "p(Y | do(X))"')
     parser.add_argument("--prompt", choices=PROMPTS, default="basic")
     args = parser.parse_args()
+
     graph, query = parse_problem(args.graph, args.query)
     result = run(graph, query, args.prompt)
     distances = check_distances(graph, query, result.verified_formulas)
-    print(json.dumps({**asdict(result), **distances}, indent=2))
+    report = {**asdict(result), **distances}
+    print(json.dumps(report, indent=2))
 
 
 def run(graph: ADMG, query: Query, version: str) -> RunResult:

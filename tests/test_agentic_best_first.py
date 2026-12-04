@@ -1,9 +1,11 @@
 import json
+import sys
 from dataclasses import asdict
 from unittest.mock import Mock
 
 import pytest
 
+from formula_search.agentic.best_first import __main__ as best_first
 from formula_search.agentic.best_first import run
 from formula_search.agentic.evaluation import RunResult
 from formula_search.agentic.problem import parse_problem
@@ -89,3 +91,30 @@ def test_model_cannot_select_an_unoffered_move():
     model.complete.return_value = '{"move": 999}'
     with pytest.raises(ValueError, match="not offered"):
         run(graph, query, 1, model=model)
+
+
+def test_cli_scores_only_verified_formulas(monkeypatch, capsys):
+    graph = "X -> Y; Z -> Y"
+    query = "p(Y | do(X))"
+    crude = "p(Y | X)"
+    adjusted = "sum_{Z} { p(Z) p(Y | X, Z) }"
+    result = RunResult()
+    for formula in (crude, adjusted):
+        result.record(
+            {"formula": formula, "status": "accepted", "derivation": ""}
+        )
+    result.record({"formula": "p(Y)", "status": "falsified", "derivation": ""})
+    monkeypatch.setattr(best_first, "run", lambda *args, **kwargs: result)
+    monkeypatch.setattr(
+        sys, "argv", ["best_first", "--graph", graph, "--query", query]
+    )
+
+    best_first.main()
+
+    report = json.loads(capsys.readouterr().out)
+    assert report["verified_formulas"] == [crude, adjusted]
+    assert report["baseline_formula"] == adjusted
+    assert report["mean_pairwise_distance"] == 0.5
+    assert report["mean_pairwise_distance_with_baseline"] == pytest.approx(
+        1 / 3
+    )
