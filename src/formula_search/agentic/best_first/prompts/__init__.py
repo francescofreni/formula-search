@@ -15,9 +15,11 @@ def render_prompt(
     known_formulas: list[str],
     options: list[dict[str, Any]],
 ) -> str:
+    unit = "move" if moves_remaining == 1 else "moves"
+    budget = f"You have {moves_remaining} {unit} left in this run, including this one."
     return json.dumps(
         {
-            "instructions": INSTRUCTIONS,
+            "instructions": f"{budget}\n\n{INSTRUCTIONS}",
             "graph": str(graph),
             "target": str(query),
             "moves_remaining": moves_remaining,
