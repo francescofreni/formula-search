@@ -64,13 +64,15 @@ def run(
     _integer(max_steps, "max_steps", 1)
     if graph.bidirected:
         raise ValueError("Best-first search requires a fully observed DAG")
-    choose = DecisionModel(ChatGPT(max_retries=0) if model is None else model)
-    verifier = HPFalsifier(str(graph))
-    result = RunResult()
+    choose = DecisionModel(
+        ChatGPT(max_retries=0) if model is None else model
+    )  # Ask the model to pick one of the offered move IDs.
+    verifier = HPFalsifier(str(graph))  # Check proposed formulas on this DAG.
+    result = RunResult()  # Collect all verdicts and the accepted formulas.
 
-    search = _Search(graph)
-    rng = Random(option_seed)
-    ids = count(1)
+    search = _Search(graph)  # Generate legal expansions of partial formulas.
+    rng = Random(option_seed)  # Shuffle the options shown at each move.
+    ids = count(1)  # Assign each new move a unique ID across all branches.
     frontier = _expand(search, _Plan(query), 0, ids)
     for remaining in range(max_steps, 0, -1):
         if not frontier:
