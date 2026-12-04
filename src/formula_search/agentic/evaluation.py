@@ -1,10 +1,11 @@
 """Verify agent proposals and compare their validity domains to the ID baseline."""
 
 import re
+from dataclasses import dataclass, field
 from itertools import combinations
 from operator import itemgetter
 from statistics import fmean
-from typing import Any
+from typing import Any, Literal, TypedDict
 
 from hiprof import HPFalsifier
 from hiprof.formula import parse_and_validate
@@ -16,13 +17,42 @@ from ..docalculus import Query
 from ..graph import ADMG
 
 
+class CheckedProposal(TypedDict):
+    formula: str
+    derivation: object
+    status: Literal["accepted", "falsified"]
+
+
+class MalformedProposal(TypedDict):
+    formula: object
+    derivation: object
+    status: Literal["malformed"]
+    reason: str
+
+
+ProposalVerdict = CheckedProposal | MalformedProposal
+
+
+@dataclass
+class RunResult:
+    """Proposals in submission order, including repeated formulas."""
+
+    proposals: list[ProposalVerdict] = field(default_factory=list)
+    verified_formulas: list[str] = field(default_factory=list)
+
+    def record(self, verdict: ProposalVerdict) -> None:
+        self.proposals.append(verdict)
+        if verdict["status"] == "accepted":
+            self.verified_formulas.append(verdict["formula"])
+
+
 def verify_proposal(
-    item: Any, query: Query, verifier: HPFalsifier
-) -> dict[str, Any]:
+    item: object, query: Query, verifier: HPFalsifier
+) -> ProposalVerdict:
     """Keep a verdict for every proposal, including malformed entries."""
     item = item if isinstance(item, dict) else {}
     formula = item.get("formula")
-    report = {"formula": formula, "derivation": item.get("derivation")}
+    derivation = item.get("derivation")
     try:
         if not isinstance(formula, str) or not formula.strip():
             raise ValueError("Expected a nonempty formula string.")
@@ -33,8 +63,17 @@ def verify_proposal(
             raise ValueError("Formula has free inputs outside the query.")
         accepted = verifier.check(str(query), formula)
     except ValueError as exc:
-        return {**report, "status": "malformed", "reason": str(exc)}
-    return {**report, "status": "accepted" if accepted else "falsified"}
+        return {
+            "formula": formula,
+            "derivation": derivation,
+            "status": "malformed",
+            "reason": str(exc),
+        }
+    return {
+        "formula": formula,
+        "derivation": derivation,
+        "status": "accepted" if accepted else "falsified",
+    }
 
 
 def check_distances(

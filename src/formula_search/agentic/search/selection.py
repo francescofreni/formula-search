@@ -4,6 +4,15 @@ import json
 from typing import Any
 
 from ..model import Model
+from .common import _integer
+
+
+def selected_move_id(response: str) -> int:
+    """Read the single move ID returned by a branch-selection model."""
+    action = json.loads(response)
+    if not isinstance(action, dict) or set(action) != {"move"}:
+        raise ValueError('Expected {"move": INTEGER_ID}')
+    return _integer(action["move"], "move", 0)
 
 
 class DecisionModel:

@@ -15,12 +15,12 @@ from ...evaluator import Task
 from .common import (
     SearchSession,
     _chosen_leaf,
-    _integer,
     _Move,
     _state_key,
 )
 from .prompting import DEPTH_FIRST_LAYOUT
 from .prompts import PROMPT_VERSION, get_prompt
+from .selection import selected_move_id
 
 
 @dataclass
@@ -150,10 +150,7 @@ class DepthFirstSession(SearchSession):
         """Validate without applying anything."""
         if self.exhausted:
             raise ValueError("Search is exhausted")
-        action = json.loads(response)
-        if not isinstance(action, dict) or set(action) != {"move"}:
-            raise ValueError('Expected {"move": INTEGER_ID}')
-        move_id = _integer(action["move"], "move", 0)
+        move_id = selected_move_id(response)
         frame = self._stack[-1]
         options = frame.moves
         move = next((m for m in options if m.id == move_id), None)

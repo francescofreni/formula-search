@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from formula_search.agentic.evaluation import check_distances
+from formula_search.agentic.evaluation import RunResult, check_distances
 from formula_search.agentic.one_step import __main__ as one_step
 from formula_search.agentic.one_step import parse_problem
 from formula_search.agentic.one_step.prompts import render_prompt
@@ -62,6 +62,27 @@ def test_unknown_prompt_version_is_rejected() -> None:
     graph, query = parse_problem("X -> Y", "p(Y | do(X))")
     with pytest.raises(ValueError, match="Unknown one-step prompt"):
         render_prompt(graph, query, variant="typo")
+
+
+def test_run_returns_shared_result_with_all_verdicts(monkeypatch):
+    graph, query = parse_problem("X -> Y", "p(Y | do(X))")
+    valid = {"formula": "p(Y | X)", "derivation": "test"}
+    reply = json.dumps([valid, {"formula": 7}, {"formula": "p(Y)"}, valid])
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-test")
+    monkeypatch.setattr(
+        one_step.ChatGPT, "complete", lambda self, prompt: reply
+    )
+    result = one_step.run(graph, query, "basic")
+    assert isinstance(result, RunResult)
+    assert [p["status"] for p in result.proposals] == [
+        "accepted",
+        "malformed",
+        "falsified",
+        "accepted",
+    ]
+    assert result.proposals[1]["formula"] == 7
+    assert "reason" in result.proposals[1]
+    assert result.verified_formulas == [valid["formula"], valid["formula"]]
 
 
 def test_cli_compares_only_accepted_formulas(

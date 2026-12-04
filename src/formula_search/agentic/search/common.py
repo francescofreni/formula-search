@@ -7,7 +7,7 @@ not score candidates or choose which proof branches survive.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -123,6 +123,27 @@ def _replacement(before: _Plan, after: _Plan) -> _Plan:
     return after
 
 
+def legal_moves(
+    search: _Search, plan: _Plan
+) -> Iterator[tuple[int, _Plan | Derivation, dict[str, Any]]]:
+    """Yield each legal expansion, or the submit moves for a finished plan."""
+    if plan.pending:
+        query = _chosen_leaf(plan).query
+        for added, expanded in search.expand(plan, None):
+            leaf = _replacement(plan, expanded)
+            yield added, expanded, {
+                "query": str(query),
+                "rule": leaf.rule,
+                "equivalent_query": str(leaf.member),
+                "do_calculus_path": [str(q) for q in leaf.path],
+                "premises": [str(p.query) for p in leaf.premises],
+                "pending": [str(q) for q in expanded.pending],
+            }
+    else:
+        for proof in plan.derivations():
+            yield 0, proof, {"rule": "submit", "formula": proof.formula}
+
+
 class SearchSession(ABC):
     """Common callback interface; each step applies one move or beam layer."""
 
@@ -169,33 +190,10 @@ class SearchSession(ABC):
         return None
 
     def _moves(self, plan: _Plan, cost: int) -> list[_Move]:
-        moves = []
-        if plan.pending:
-            query = _chosen_leaf(plan).query
-            for added, expanded in self._search.expand(plan, None):
-                leaf = _replacement(plan, expanded)
-                description = {
-                    "query": str(query),
-                    "rule": leaf.rule,
-                    "equivalent_query": str(leaf.member),
-                    "do_calculus_path": [str(q) for q in leaf.path],
-                    "premises": [str(p.query) for p in leaf.premises],
-                    "pending": [str(q) for q in expanded.pending],
-                }
-                moves.append(self._move(expanded, cost + added, description))
-        else:
-            for proof in plan.derivations():
-                moves.append(
-                    self._move(
-                        proof,
-                        cost,
-                        {
-                            "rule": "submit",
-                            "formula": proof.formula,
-                        },
-                    )
-                )
-        return moves
+        return [
+            self._move(item, cost + added, description)
+            for added, item, description in legal_moves(self._search, plan)
+        ]
 
     def _move(
         self, item: _Plan | Derivation, cost: int, description: dict[str, Any]

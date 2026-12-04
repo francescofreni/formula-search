@@ -2,14 +2,14 @@
 
 import argparse
 import json
-from typing import Any
+from dataclasses import asdict
 
 from hiprof import HPFalsifier
 
 from ...docalculus import Query
 from ...graph import ADMG
 from ..chatgpt import ChatGPT
-from ..evaluation import check_distances, verify_proposal
+from ..evaluation import RunResult, check_distances, verify_proposal
 from ..problem import parse_problem
 from .prompts import PROMPTS, render_prompt
 
@@ -23,12 +23,12 @@ def main() -> None:
     parser.add_argument("--prompt", choices=PROMPTS, default="basic")
     args = parser.parse_args()
     graph, query = parse_problem(args.graph, args.query)
-    report = run(graph, query, args.prompt)
-    report.update(check_distances(graph, query, report["verified_formulas"]))
-    print(json.dumps(report, indent=2))
+    result = run(graph, query, args.prompt)
+    distances = check_distances(graph, query, result.verified_formulas)
+    print(json.dumps({**asdict(result), **distances}, indent=2))
 
 
-def run(graph: ADMG, query: Query, version: str) -> dict[str, Any]:
+def run(graph: ADMG, query: Query, version: str) -> RunResult:
     """Return the proposals with their verdicts and the formulas accepted on the DAG."""
     prompt = render_prompt(graph, query, variant=version)
     model = ChatGPT(max_retries=0)
@@ -39,13 +39,10 @@ def run(graph: ADMG, query: Query, version: str) -> dict[str, Any]:
         )
 
     verifier = HPFalsifier(str(graph))
-    verdicts = [verify_proposal(item, query, verifier) for item in proposals]
-    return {
-        "proposals": verdicts,
-        "verified_formulas": [
-            v["formula"] for v in verdicts if v["status"] == "accepted"
-        ],
-    }
+    result = RunResult()
+    for proposal in proposals:
+        result.record(verify_proposal(proposal, query, verifier))
+    return result
 
 
 if __name__ == "__main__":
