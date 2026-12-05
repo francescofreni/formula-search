@@ -13,6 +13,37 @@ Use one runner for a single experiment or a comparison. Each invocation
 creates a new named result folder; earlier results stay in place.
 Run commands from the repository root using the installed `.venv`.
 
+## Four-formula diversity on the mediation DAG
+
+On `Z -> X; X -> M; M -> Y; Z -> Y`, both agents searched for formulas
+for `p(Y | do(X))`. One-step used the validity-domain prompt and returned
+nine verified formulas. Best-first returned four with a 20-move budget.
+The scores below use the saved distances between verified formulas.
+Each quartet's score is the mean of its six pairwise distances.
+
+| Formulas scored | Mean pairwise distance |
+| --- | ---: |
+| One-step, all nine | 0.296296 |
+| One-step, best four of nine | 0.444444 |
+| Best-first, all four | 0.444444 |
+
+Of the 126 one-step quartets, 16 tied best-first and 110 scored lower.
+Using one-based positions in the one-step report, every maximizing quartet
+contains **#1**, one of **#2–3**, one of **#4–5**, and one of **#6–9**.
+Within each group, the saved pairwise distances are zero. In particular,
+one-step **#1, #6, #2, #4** give the four best-first formulas in discovery
+order after rearranging sums and products. Best-first therefore found a
+maximally diverse quartet from this pool directly. The one-step quartet
+was selected after scoring all nine.
+
+To reproduce this comparison from the two local reports, run
+
+```bash
+.venv/bin/python experiments/compare_quartets.py \
+  experiments/one_step/four_node_cauz625r/report.json \
+  experiments/best_first/four_node_6t9z_8al/report.json
+```
+
 ## Choose what to run
 
 ```bash

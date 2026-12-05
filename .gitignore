@@ -35,6 +35,7 @@ AGENTS.md
 /experiments/*
 !/experiments/README.md
 !/experiments/__init__.py
+!/experiments/compare_quartets.py
 !/experiments/run.py
 !/experiments/worker.slurm
 !/experiments/_runner/
