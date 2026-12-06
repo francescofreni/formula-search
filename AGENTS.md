@@ -72,8 +72,8 @@ the code and `PROGRESS.md` before treating a planned feature as implemented.
 
 ## RunPod workflow
 
-Edit and test code in the local checkout, commit and push to GitHub, then
-pull the commit on the pod before running it. Make fixes locally and repeat
+Edit, test, and commit code in the local checkout. Push only when the user
+explicitly asks for that push, then pull the commit on the pod before running it. Make fixes locally and repeat
 that workflow.
 
 ## Experiment placement
