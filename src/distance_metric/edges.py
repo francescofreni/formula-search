@@ -29,12 +29,8 @@ def _order(graph: ADMG, requested: tuple[str, ...] | None) -> tuple[str, ...]:
 
 
 def resolve_edges(config: DistanceConfig) -> EdgeFamily:
-    """Generate missing forward edges, or validate an explicit override.
-
-    Automatic families require an explicit topological order here. The
-    estimator samples a fresh order for each chain using rejection sampling.
-    Explicit edge tuples, including (), override generation and its flag.
-    """
+    """Use the explicit edge tuple (even if empty), or generate optional
+    edges for the supplied topological order."""
     base = ADMG.parse(config.graph)
     candidates = config.optional_edges
     if candidates is None:
@@ -44,19 +40,17 @@ def resolve_edges(config: DistanceConfig) -> EdgeFamily:
                 "use estimate_distance to sample orders for all chains"
             )
         order = _order(base, config.topological_order)
-        directed = tuple(
+        candidates = tuple(
             f"{a} -> {b}"
             for a, b in combinations(order, 2)
             if (a, b) not in base.directed
         )
-        bidirected = tuple(
-            f"{a} <-> {b}"
-            for a, b in combinations(sorted(base.nodes), 2)
-            if frozenset((a, b)) not in base.bidirected
-        )
-        candidates = directed + (
-            bidirected if config.include_bidirected else ()
-        )
+        if config.include_bidirected:
+            candidates += tuple(
+                f"{a} <-> {b}"
+                for a, b in combinations(sorted(base.nodes), 2)
+                if frozenset((a, b)) not in base.bidirected
+            )
     seen: set[str] = set()
     edges = []
     for text in candidates:
@@ -83,12 +77,7 @@ def resolve_edges(config: DistanceConfig) -> EdgeFamily:
 def sample_topological_order(
     graph: ADMG, rng: Random
 ) -> tuple[tuple[str, ...], int]:
-    """Reject uniform full-variable permutations until all arrows go forward.
-
-    Every valid permutation has the same acceptance probability. There is
-    no retry cap or alternative sampler. Return the accepted order and the
-    number of attempted permutations, including the accepted one.
-    """
+    """Return a uniform topological order and the number of draws it took."""
     nodes = sorted(graph.nodes)
     attempts = 0
     while True:

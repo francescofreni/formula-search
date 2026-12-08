@@ -8,10 +8,9 @@ def run() -> None:
     if not __package__:
         sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-    from distance_metric.configs import CONFIG
-    from distance_metric.main import main
+    from distance_metric.main import cli
 
-    main(CONFIG)
+    cli()
 
 
 if __name__ == "__main__":

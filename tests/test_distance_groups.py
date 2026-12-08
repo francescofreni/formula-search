@@ -74,6 +74,22 @@ def test_one_boundary_search_per_formula_and_exact_pair_average(
     assert searches == [3] * n
 
 
+def test_verbose_chain_distance_for_a_group(capsys):
+    config = replace(
+        PAIR,
+        formulas=(*PAIR.formulas, PAIR.formulas[0]),
+        optional_edges=("A -> X",),
+        epsilon=0.9,
+        delta=0.9,
+        verbose=True,
+    )
+    result = estimate_distance(config)
+    assert result.distance == pytest.approx(1 / 3)
+    assert capsys.readouterr().err.splitlines()[-1] == (
+        "  Chain distance: mean of 3 pairwise distances = 0.333333"
+    )
+
+
 def test_group_estimate_equals_mean_of_pair_estimates(monkeypatch):
     config = replace(GROUP, optional_edges=PAIR.optional_edges)
 

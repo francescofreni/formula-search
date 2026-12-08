@@ -1,6 +1,6 @@
 """Inputs for a mean chain-Jaccard distance, with a Hoeffding guarantee."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import ceil, isfinite, log
 
 from formula_search.verification import VerificationSettings
@@ -13,8 +13,9 @@ class DistanceConfig(VerificationSettings):
     optional_edges: tuple[str, ...] | None = None
     epsilon: float = 0.05
     delta: float = 0.01
-    include_bidirected: bool = True
+    include_bidirected: bool = False
     topological_order: tuple[str, ...] | None = None
+    verbose: bool = field(default=False, repr=False, kw_only=True)
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -37,8 +38,10 @@ class DistanceConfig(VerificationSettings):
             raise ValueError(
                 "optional_edges must be None or a tuple of edge strings"
             )
-        if not isinstance(self.include_bidirected, bool):
-            raise ValueError("include_bidirected must be a boolean")
+        if not isinstance(self.include_bidirected, bool) or not isinstance(
+            self.verbose, bool
+        ):
+            raise ValueError("include_bidirected and verbose must be booleans")
         if self.topological_order is not None and (
             not isinstance(self.topological_order, tuple)
             or not all(

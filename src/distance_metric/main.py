@@ -1,5 +1,8 @@
 """Run the selected distance experiment and print its estimate and timing."""
 
+import argparse
+from dataclasses import replace
+
 from .config import DistanceConfig
 from .configs import CONFIG
 from .estimator import estimate_distance
@@ -25,5 +28,16 @@ def main(config: DistanceConfig) -> None:
     print("Distance and guarantees apply within linear-Gaussian models.")
 
 
+def cli() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        default=CONFIG.verbose,
+        help="Show each graph chain and each formula's binary search on stderr.",
+    )
+    main(replace(CONFIG, verbose=parser.parse_args().verbose))
+
+
 if __name__ == "__main__":
-    main(CONFIG)
+    cli()

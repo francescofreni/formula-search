@@ -68,7 +68,7 @@ def test_thirty_per_case_balanced_order_and_histogram_rows(
         calls.append((len(config.formulas), config.seed))
         assert config.n_chains == 1060
         assert config.optional_edges is config.topological_order is None
-        assert config.include_bidirected
+        assert not config.include_bidirected
         distance = 0.2 + config.seed / 100
         return replace(
             fake_result(config),

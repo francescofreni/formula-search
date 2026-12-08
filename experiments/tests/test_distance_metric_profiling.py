@@ -80,6 +80,8 @@ def test_fleet_runs_each_named_preset_once(monkeypatch):
         for config in seen
         if config not in controls
     )
+    assert not configs.CONFIG.distance.include_bidirected
+    assert configs.ADJUSTMENT_04_EIGHT_EDGES.distance.include_bidirected
     assert configs.CONFIG.distance.optional_edges is None
     assert configs.CONFIG.distance.topological_order is None
 

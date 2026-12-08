@@ -52,6 +52,7 @@ def test_binary_search_every_possible_boundary(m):
         {"target_bound": 0},
         {"target_bound": float("nan")},
         {"seed": 0.5},
+        {"verbose": "false"},
         {"formulas": ("p(Y)", "")},
         {"optional_edges": "A -> X"},
     ],
@@ -124,6 +125,33 @@ def test_real_hiprof_self_distance():
     )
     assert result.distance == 0
     assert result.interval == pytest.approx((0, 0.4))
+
+
+def test_verbose_chain_and_boundaries(capsys):
+    config = replace(
+        EXAMPLE, optional_edges=("A -> X",), epsilon=0.9, delta=0.9
+    )
+    quiet = estimate_distance(config)
+    assert capsys.readouterr() == ("", "")
+    traced = estimate_distance(replace(config, verbose=True))
+    assert traced.distance == quiet.distance
+    assert traced.verifier_calls == quiet.verifier_calls
+    out, err = capsys.readouterr()
+    assert not out
+    assert err.splitlines() == [
+        "Chain 1/1",
+        f"  G0: {config.graph}",
+        "  G1: + A -> X",
+        f"  Formula 1: {config.formulas[0]}",
+        "    Binary search:",
+        "      G1: valid",
+        "    Valid prefix: 2/2 graphs (valid throughout)",
+        f"  Formula 2: {config.formulas[1]}",
+        "    Binary search:",
+        "      G1: invalid",
+        "    Valid prefix: 1/2 graphs (first invalid: G1)",
+        "  Chain distance: |2 - 1| / max(2, 1) = 1/2 = 0.5",
+    ]
 
 
 def test_real_hiprof_rejects_invalid_start():

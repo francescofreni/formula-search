@@ -1,15 +1,10 @@
-"""Estimate distance over uniform valid node orders and edge permutations.
-
-Validity decreases along each chain. Binary search finds each formula's
-first invalid position, hence the size of its valid prefix. HiProF answers
-are probabilistic and restricted to linear-Gaussian models. No verdict
-cache is used; only the base-graph checks are shared across chains.
-"""
+"""Estimate mean chain Jaccard distance between identifying formulas."""
 
 from __future__ import annotations
 
 import random
 import re
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from itertools import combinations
@@ -45,7 +40,6 @@ class DistanceResult:
 
 
 def _validate_family(config: DistanceConfig) -> tuple[str, ...]:
-    """Require distinct new edges on fixed nodes and an acyclic full graph."""
     edges = resolve_edges(config).optional_edges
     _validate_formulas(config)
     return edges
@@ -57,11 +51,8 @@ def _validate_formulas(config: DistanceConfig) -> None:
 
 
 def _first_invalid(m: int, valid: Callable[[int], bool]) -> int:
-    """Graph 0 is known valid; m+1 is a sentinel meaning all graphs valid.
-
-    Query only positions 1..m. The returned index also equals the number
-    of valid graphs in this chain, counting the starting graph.
-    """
+    """Validity is a prefix starting at graph 0. Its length is the first
+    invalid index, or m + 1 if the entire chain is valid."""
     low, high = 0, m + 1
     while high - low > 1:
         middle = (low + high) // 2
@@ -72,25 +63,66 @@ def _first_invalid(m: int, valid: Callable[[int], bool]) -> int:
     return high
 
 
+def _print_chain(chain: int, total: int, graph: str, order: list[str]) -> None:
+    if chain > 1:
+        print("\n" + "=" * 64, file=sys.stderr)
+    print(f"Chain {chain}/{total}", file=sys.stderr)
+    print(f"  G0: {graph}", file=sys.stderr)
+    for position, edge in enumerate(order, 1):
+        print(f"  G{position}: + {edge}", file=sys.stderr)
+
+
 def _chain_distance(
     config: DistanceConfig,
     order: list[str],
     valid: Callable[[str, str], bool],
 ) -> float:
-    def boundary(formula: str) -> int:
-        return _first_invalid(
-            len(order),
-            lambda k: valid("; ".join((config.graph, *order[:k])), formula),
-        )
+    def boundary(index: int, formula: str) -> int:
+        if config.verbose:
+            print(f"  Formula {index}: {formula}", file=sys.stderr)
+            print("    Binary search:", file=sys.stderr)
 
-    boundaries = [boundary(formula) for formula in config.formulas]
-    return (
+        def probe(k: int) -> bool:
+            passed = valid("; ".join((config.graph, *order[:k])), formula)
+            if config.verbose:
+                verdict = "valid" if passed else "invalid"
+                print(f"      G{k}: {verdict}", file=sys.stderr)
+            return passed
+
+        first_invalid = _first_invalid(len(order), probe)
+        if config.verbose:
+            outcome = (
+                f"first invalid: G{first_invalid}"
+                if first_invalid <= len(order)
+                else "valid throughout"
+            )
+            print(
+                f"    Valid prefix: {first_invalid}/{len(order) + 1} graphs"
+                f" ({outcome})",
+                file=sys.stderr,
+            )
+        return first_invalid
+
+    boundaries = [
+        boundary(index, formula) for index, formula in enumerate(config.formulas, 1)
+    ]
+    distance = (
         fsum(
             abs(first - second) / max(first, second)
             for first, second in combinations(boundaries, 2)
         )
         / config.n_pairs
     )
+    if config.verbose:
+        detail = f"mean of {config.n_pairs} pairwise distances"
+        if len(boundaries) == 2:
+            first, second = boundaries
+            detail = (
+                f"|{first} - {second}| / max({first}, {second})"
+                f" = {abs(first - second)}/{max(first, second)}"
+            )
+        print(f"  Chain distance: {detail} = {distance:g}", file=sys.stderr)
+    return distance
 
 
 def _estimate(config: DistanceConfig) -> DistanceResult:
@@ -102,8 +134,7 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
     )
     fixed_family = None if sampled_orders else resolve_edges(config)
     if fixed_family is None:
-        # Every accepted order has n*(n-1)/2 forward pairs and includes all
-        # existing directed edges. Thus the number of additions is constant.
+        # All topological orders admit the same number of edge additions.
         pairs = len(base.nodes) * (len(base.nodes) - 1) // 2
         edge_count = pairs - len(base.directed)
         if config.include_bidirected:
@@ -133,12 +164,11 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
             )
 
     total = 0.0
-    for _ in range(config.n_chains):
+    n_chains = config.n_chains
+    for chain in range(1, n_chains + 1):
         if fixed_family is None:
             topo_order, draws = sample_topological_order(base, topo_rng)
             attempts += draws
-            # Edge generation is deterministic for this config and order.
-            # Still draw a fresh order and edge permutation for every chain.
             if topo_order not in families:
                 families[topo_order] = resolve_edges(
                     replace(config, topological_order=topo_order)
@@ -149,11 +179,11 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
             family = fixed_family
         edges = family.optional_edges
         order = rng.sample(edges, len(edges))
+        if config.verbose:
+            _print_chain(chain, n_chains, config.graph, order)
         total += _chain_distance(config, order, valid)
-    distance = total / config.n_chains
-    call_budget = len(config.formulas) * (
-        1 + config.n_chains * edge_count.bit_length()
-    )
+    distance = total / n_chains
+    call_budget = len(config.formulas) * (1 + n_chains * edge_count.bit_length())
     verifier_bound = min(1.0, call_budget * config.target_bound)
     return DistanceResult(
         distance=distance,
@@ -161,7 +191,7 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
             max(0.0, distance - config.epsilon),
             min(1.0, distance + config.epsilon),
         ),
-        n_chains=config.n_chains,
+        n_chains=n_chains,
         verifier_calls=calls,
         verifier_call_budget=call_budget,
         elapsed_seconds=perf_counter() - start,
@@ -185,24 +215,11 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
 
 
 def estimate_distance(config: DistanceConfig) -> DistanceResult:
-    """Sample IID chains, binary-search validity boundaries, average distances.
+    """Estimate the expected pairwise Jaccard distance between valid prefixes.
 
-    The interval targets expected chain Jaccard distance, not Jaccard over
-    uniformly sampled graphs. For more than two formulas, it targets the
-    mean over all distinct pairs. Every formula must pass on the base graph.
-    The Hoeffding bound applies to the aggregate score, not each pair.
-    Per chain, each formula's boundary is found once and shared by all pairs.
-    The failure bound combines Hoeffding sampling error with a union bound
-    on HiProF false acceptances, within its linear-Gaussian model family.
-
-    By default each chain starts with rejection sampling of a uniform full
-    variable permutation until it respects the base graph's arrows. Missing
-    forward edges and (by default) missing bidirected edges are then shuffled.
-    Explicit edge lists or an explicit order select a fixed-family experiment.
-
-    Topological, edge-order, and verifier draws use separate seeded streams.
-    The global Python RNG is restored afterward. Run sequentially: HiProF uses the global RNG,
-    so concurrent threads using random would interfere with reproducibility.
+    All formulas must pass on the base graph. The bounds apply to the mean
+    over chains and formula pairs within HiProF's linear-Gaussian model
+    family. Run sequentially because HiProF uses Python's global RNG.
     """
     state = random.getstate()
     try:
