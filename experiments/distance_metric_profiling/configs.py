@@ -52,7 +52,9 @@ ADJUSTMENT_03_ONE_THIRD = Config(
 )
 
 ADJUSTMENT_04_EIGHT_EDGES = Config(
-    distance=examples.ADJUSTMENT_03_AUTOMATIC,
+    distance=replace(
+        examples.ADJUSTMENT_03_AUTOMATIC, include_bidirected=True
+    ),
 )
 
 
@@ -85,7 +87,7 @@ FRONT_DOOR_01_IDENTICAL = replace(
 )
 
 
-# Napkin: compare the two archived formulas under seven optional edges.
+# Napkin: compare the two archived formulas.
 
 NAPKIN_01_MARGINAL_VS_CONDITIONAL_WEIGHTS = _pair(
     formulas.NAPKIN_01_MARGINAL_WEIGHTS,
@@ -93,4 +95,4 @@ NAPKIN_01_MARGINAL_VS_CONDITIONAL_WEIGHTS = _pair(
 )
 
 # n counts full distance estimates; each currently samples 1,060 chains.
-CONFIG = ADJUSTMENT_04_EIGHT_EDGES
+CONFIG = Config(distance=examples.ADJUSTMENT_03_AUTOMATIC)

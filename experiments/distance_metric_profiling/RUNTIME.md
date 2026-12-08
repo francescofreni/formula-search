@@ -7,8 +7,7 @@
 This submits `run.slurm`: one CPU, 4 GB memory, two hours, **30 trials per
 case (60 total)**. Each trial is one full 1,060-chain estimate with
 `epsilon=0.05`, `delta=0.01`, `target_bound=1e-14`, automatic topological
-rejection sampling, and bidirected additions enabled. Expect about 35
-minutes based on the initial six-trial profile; queue time is separate.
+rejection sampling, and directed edge additions only.
 
 The six-variable graph is `A -> X; A -> Y; B -> X; B -> Y; X -> M; M -> N;
 N -> Y`, targeting `p(Y | do(X))`. The five formulas in `profile.py` use

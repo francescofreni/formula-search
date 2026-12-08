@@ -32,7 +32,7 @@ chains. Settings are printed before each benchmark.
 
 ```python
 # At the bottom of configs.py:
-CONFIG = replace(ADJUSTMENT_04_EIGHT_EDGES, n=10)
+CONFIG = replace(CONFIG, n=10)
 
 # Change the inner distance settings separately:
 CONFIG = replace(
@@ -53,15 +53,15 @@ also changes the distance being measured, not just its computation cost.
 
 | Preset | Optional edges | Expected distance |
 | --- | ---: | --- |
-| `ADJUSTMENT_01_IDENTICAL` | 8 | 0 |
+| `ADJUSTMENT_01_IDENTICAL` | 2 | 0 |
 | `ADJUSTMENT_02_HALF` | 2 | 1/2 |
 | `ADJUSTMENT_03_ONE_THIRD` | 3 | 1/3 |
 | `ADJUSTMENT_04_EIGHT_EDGES` | 8 | Not established |
-| `ADJUSTMENT_05_THREE_FORMULAS` | 8 | Not established |
-| `MEDIATION_01_ADJUSTMENT_VS_FACTORIZATION` | 8 | Not established |
-| `MEDIATION_02_ADJUSTMENT_VS_NESTED_DIVISIONS` | 8 | Not established |
-| `FRONT_DOOR_01_IDENTICAL` | 3 | 0 |
-| `NAPKIN_01_MARGINAL_VS_CONDITIONAL_WEIGHTS` | 7 | Not established |
+| `ADJUSTMENT_05_THREE_FORMULAS` | 2 | Not established |
+| `MEDIATION_01_ADJUSTMENT_VS_FACTORIZATION` | 2 | Not established |
+| `MEDIATION_02_ADJUSTMENT_VS_NESTED_DIVISIONS` | 2 | Not established |
+| `FRONT_DOOR_01_IDENTICAL` | 1 | 0 |
+| `NAPKIN_01_MARGINAL_VS_CONDITIONAL_WEIGHTS` | 3 | Not established |
 
 The mediation, front-door, and napkin formulas reuse the actual search
 outputs in [hiprof_profiling/configs.py](../hiprof_profiling/configs.py).
@@ -91,16 +91,16 @@ guarantee for the whole fleet. The arithmetic mean of repeat estimates is a
 descriptive summary; this script does not assign it a new confidence bound.
 See [the estimator README](../../src/distance_metric/README.md) for exact semantics.
 
-The default `ADJUSTMENT_04_EIGHT_EDGES` and all other presets except the
-known-distance `ADJUSTMENT_02_HALF` and `ADJUSTMENT_03_ONE_THIRD` controls
-now generate optional edges automatically. Each chain samples a fresh
+The default compares adjustment by A versus B with directed additions only.
+All presets except `ADJUSTMENT_02_HALF` and `ADJUSTMENT_03_ONE_THIRD`
+generate optional edges automatically. Each chain samples a fresh
 uniform permutation of all variables, rejects backward-pointing arrows,
 and retries until valid. It then generates and shuffles the allowed edges.
 These particular benchmark graphs have unique valid topological orders;
 the algorithm still performs rejection sampling on every chain.
 
-Set the nested distance config's `include_bidirected=False` for directed
-additions only. Do not supply `optional_edges` or `topological_order` for
+Set `include_bidirected=True` to add bidirected edges, as the
+`ADJUSTMENT_04_EIGHT_EDGES` preset does. Do not supply `optional_edges` or `topological_order` for
 the normal automatic experiment. Explicit edge lists or an explicit order
 select a different, fixed-family distribution and are labeled in the logs.
 See [edge generation](../../src/distance_metric/README.md#automatic-optional-edges)

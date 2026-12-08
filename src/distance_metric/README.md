@@ -6,12 +6,21 @@ Edit `CONFIG` in `configs.py`, then run from the repository root:
 .venv/bin/python -m distance_metric
 ```
 
+Add `--verbose` (or set `verbose=True` in `DistanceConfig`) to trace each
+chain on stderr. `G0` is the base graph and each later line shows the edge
+added to the preceding graph. For each formula the trace shows the binary
+search probes, the number of valid graphs including `G0`, and the first
+invalid position or `valid throughout`. Each chain ends with its distance.
+For two formulas this shows the fraction from their valid-prefix lengths.
+For larger groups it reports the mean over all formula pairs. Tracing is
+off by default.
+
 With your virtual environment activated, `python distance_metric/` from
 `src/`, or `python .` from `src/distance_metric/`, also works.
 
 The default, `ADJUSTMENT_03_AUTOMATIC`, compares adjustment by A versus
 adjustment by B on `A -> B; B -> X; A -> Y; X -> Y`. It automatically
-generates all missing forward and bidirected edges for each sampled valid
+generates all missing forward directed edges for each sampled valid
 variable order. This graph happens to have only one valid order, but the
 sampler still uses the same rejection procedure on every chain.
 
@@ -74,7 +83,7 @@ Omit both `optional_edges` and `topological_order`. For **each chain**:
 2. Reject it if any existing directed edge points backward in the permutation;
    draw a fresh full permutation and repeat until one is valid.
 3. Generate every missing forward directed edge for the accepted order,
-   plus every missing bidirected edge when `include_bidirected=True` (default).
+   adding missing bidirected edges only when `include_bidirected=True`.
 4. Uniformly shuffle those optional edges and add them one at a time.
 
 This rejection procedure samples valid topological orders uniformly. It
@@ -85,8 +94,8 @@ tightly ordered graphs; that cost is included in timing and attempt counts.
 
 A bidirected edge such as `X <-> Y` represents an unobserved common cause.
 It adds no observed variable and does not constrain topological order.
-Set `include_bidirected=False` to exclude new bidirected additions; existing
-ones remain in the graph. The directed part of every chain stays acyclic.
+By default, `include_bidirected=False`, so a DAG stays a DAG along every
+chain. Any bidirected edges supplied in the starting graph are preserved.
 
 For controlled experiments only, an explicit `topological_order` fixes the
 order, while an explicit `optional_edges` tuple fixes the edge family and
@@ -188,8 +197,8 @@ estimator raises an error. This ensures the Jaccard denominator is nonzero.
 
 There is no verdict cache beyond the base-graph checks. Every queried
 position creates a fresh HiProF verifier. Total time includes validation,
-sampling, graph construction, and verification, but excludes imports and
-printing. The result reports both actual and worst-case verifier calls.
+sampling, graph construction, verification, and any enabled trace output.
+The result reports both actual and worst-case verifier calls.
 
 Topological-order, edge-order, and verifier draws use separate reproducible
 seeded streams. The

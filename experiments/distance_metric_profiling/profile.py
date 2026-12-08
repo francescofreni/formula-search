@@ -193,7 +193,10 @@ def worker(root: Path) -> None:
             },
         )
         random.seed(0)
-        archive = Archive(Task(GRAPH, "X", "Y"))
+        archive = Archive(
+            Task(GRAPH, "X", "Y"),
+            include_bidirected=configs["five_formulas"].include_bidirected,
+        )
         for formula in configs["five_formulas"].formulas:
             verdict = archive.submit(formula)
             if verdict.outcome != "new":

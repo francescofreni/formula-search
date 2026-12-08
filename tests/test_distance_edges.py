@@ -9,7 +9,7 @@ from distance_metric.configs import ADJUSTMENT_01_A_VS_B as EXAMPLE
 from formula_search.graph import ADMG
 
 
-def test_automatic_default_and_directed_only():
+def test_automatic_edges_are_directed_unless_bidirected_is_enabled():
     config = DistanceConfig(
         graph=EXAMPLE.graph,
         target=EXAMPLE.target,
@@ -19,7 +19,9 @@ def test_automatic_default_and_directed_only():
     config = replace(config, topological_order=("A", "B", "X", "Y"))
     family = resolve_edges(config)
     assert family.topological_order == ("A", "B", "X", "Y")
-    assert family.optional_edges == (
+    assert family.optional_edges == ("A -> X", "B -> Y")
+    mixed = resolve_edges(replace(config, include_bidirected=True))
+    assert mixed.optional_edges == (
         "A -> X",
         "B -> Y",
         "A <-> B",
@@ -29,10 +31,8 @@ def test_automatic_default_and_directed_only():
         "B <-> Y",
         "X <-> Y",
     )
-    directed = resolve_edges(replace(config, include_bidirected=False))
-    assert directed.optional_edges == EXAMPLE.optional_edges
     assert (
-        ADMG.parse("; ".join((config.graph, *family.optional_edges))).nodes
+        ADMG.parse("; ".join((config.graph, *mixed.optional_edges))).nodes
         == ADMG.parse(config.graph).nodes
     )
 
@@ -133,5 +133,4 @@ def test_real_automatic_estimate_matches_explicit_edges():
     assert auto.distance == explicit.distance
     assert auto.verifier_calls == explicit.verifier_calls
     assert auto.verifier_call_budget == explicit.verifier_call_budget
-    directed = estimate_distance(replace(config, include_bidirected=False))
-    assert directed.distance == 0.5
+    assert auto.distance == 0.5
