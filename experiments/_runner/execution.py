@@ -9,14 +9,9 @@ import signal
 import socket
 import time
 from dataclasses import asdict
-from functools import partial
 from pathlib import Path
 from typing import Any
 
-from formula_search.agentic import Fireworks
-from formula_search.agentic.search import BeamSession, DepthFirstSession
-from formula_search.agentic.search.common import SearchSession
-from formula_search.agentic.search.decisions import advance
 from formula_search.astar import SearchStats, _Search
 from formula_search.derivation import Derivation, derive
 from formula_search.evaluator import Archive, Task
@@ -26,7 +21,7 @@ from .budgets import budget
 from .config import PROFILES_BY_NAME
 from .profiles import COSTS, configured
 from .report import render
-from .storage import atomic_text, encode, now, read_json, write_json
+from .storage import atomic_text, now, read_json, write_json
 
 
 class DuplicateRun(FileExistsError):
@@ -75,10 +70,6 @@ class Recorder:
         print(message, flush=True)
         with (self.out / "run.log").open("a") as stream:
             stream.write(message + "\n")
-
-    def event(self, filename: str, data: Any) -> None:
-        with (self.out / filename).open("a") as stream:
-            stream.write(json.dumps(data, default=encode) + "\n")
 
     def collect(self) -> None:
         for verdict in self.archive.log[self.processed_verdicts :]:
@@ -136,13 +127,6 @@ class Recorder:
                 + "\n"
             )
         text += "\n[Exact settings](config.json) · [Results and proofs](result.json) · [Progress log](run.log)\n"
-        if s["method"] in ("depth-first", "beam"):
-            text += (
-                f"\nModel calls: {self.data.get('model_calls', 0)} · "
-                f"Automatic steps: {self.data.get('automatic_steps', 0)} · "
-                f"Response retries: {self.data.get('decision_retries', 0)}\n"
-            )
-            text += "\n[Prompt](prompt.txt) · [Decisions](decisions.jsonl) · [Retries](retries.jsonl)\n"
         atomic_text(self.out / "README.md", text)
 
 
@@ -160,6 +144,8 @@ def deterministic(record: Recorder) -> None:
             record.save()
         record.data["status"] = "exhausted"
         return
+    if spec["method"] != "astar":
+        raise ValueError(f"Unsupported batch method: {spec['method']}")
     profile = PROFILES_BY_NAME[spec["profile"]["name"]]
     heuristic, priority, tie = configured(record.task.graph, profile)
     search = _Search(
@@ -185,89 +171,6 @@ def deterministic(record: Recorder) -> None:
     record.data["status"] = record.stats.stop_reason
 
 
-def decision_event(
-    record: Recorder, session: SearchSession, step: int, event: dict[str, Any]
-) -> None:
-    record.data.update(asdict(session.decision_stats))
-    record.event("decisions.jsonl", {"step": step, **event})
-    if event["event"] in ("decision_retry", "incomplete_response"):
-        record.event("retries.jsonl", {"step": step, **event})
-        record.log(f"Decision {step}: {event['event']}: {event['error']}")
-    elif event["event"] == "request":
-        record.log(
-            f"Decision {step}, attempt {event['attempt']}: "
-            f"{event['prompt_chars']} prompt characters"
-        )
-    elif event["event"] == "automatic":
-        record.log(f"Decision {step}: forced selection; no model request")
-    record.save()
-
-
-def agentic(record: Recorder) -> None:
-    spec = record.case["strategy"]
-    kwargs = {"costs": COSTS, "prompt_version": spec["prompt_version"]}
-    session = (
-        BeamSession(record.task, beam_width=spec["width"], **kwargs)
-        if spec["method"] == "beam"
-        else DepthFirstSession(
-            record.task, option_seed=record.case["repeat"], **kwargs
-        )
-    )
-    record.archive = session.archive
-    if session.prompt_template.sha256 != spec["prompt_sha256"]:
-        raise ValueError("Prompt differs from the planned hash")
-    (record.out / "prompt.txt").write_text(
-        session.prompt_template.instructions, encoding="utf-8"
-    )
-    for filename in ("decisions.jsonl", "retries.jsonl"):
-        (record.out / filename).touch()
-    step = 0
-
-    def retry(event: dict[str, Any]) -> None:
-        record.event("retries.jsonl", {"step": step, **event})
-        record.log(f"API decision {step}: {event}")
-        if event["event"] == "retry":
-            record.data["api_attempt_retries"] += 1
-
-    client = Fireworks(
-        spec["model"],
-        timeout=spec["api_timeout"],
-        max_retries=spec["max_retries"],
-        reasoning_effort=spec["reasoning_effort"],
-        on_retry=retry,
-    )
-    cap = spec["max_layers"] if spec["method"] == "beam" else spec["max_steps"]
-    try:
-        for step in range(1, cap + 1):
-            if session.exhausted:
-                break
-            entry = advance(
-                session,
-                client,
-                steps_remaining=cap - step + 1,
-                max_decision_retries=spec["decision_retries"],
-                on_event=partial(decision_event, record, session, step),
-            )
-            record.event("decisions.jsonl", {"step": step, "applied": entry})
-            record.data["completed_actions"] = step
-            record.data.update(asdict(session.decision_stats))
-            record.collect()
-            record.log(
-                f"{'Layer' if spec['method'] == 'beam' else 'Step'} {step}: "
-                f"{len(record.archive.classes)} classes"
-            )
-            selected = entry.get("selected", [entry])
-            for move in selected:
-                record.log(f"  {move['rule']}: {move['resulting_equation']}")
-            record.save()
-        record.data["status"] = (
-            "exhausted" if session.exhausted else "step_limit"
-        )
-    finally:
-        record.data.update(asdict(session.decision_stats))
-        record.data["pruned"] = session.pruned
-
-
 def execute(out: Path, case_id: int) -> int:
     cases = read_json(out / "cases.json")
     if not 0 <= case_id < len(cases):
@@ -290,10 +193,7 @@ def execute(out: Path, case_id: int) -> int:
         )
         record.log(json.dumps(case, indent=2))
         record.save()
-        if case["strategy"]["method"] in ("derivation", "astar"):
-            deterministic(record)
-        else:
-            agentic(record)
+        deterministic(record)
     except Interrupted as exc:
         record.data.update(status="interrupted", error=str(exc))
     except Exception as exc:

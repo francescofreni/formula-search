@@ -9,7 +9,7 @@ Profiling harnesses and their configs live here, alongside all Slurm files:
 Keep experimental runners, benchmark configs, generated results, and Slurm
 scripts under `experiments/`. Keep reusable library code under `src/`.
 
-Use one runner for a single experiment or a comparison. Each invocation
+The batch runner supports bounded derivation and A*. Each invocation
 creates a new named result folder; earlier results stay in place.
 Run commands from the repository root using the installed `.venv`.
 
@@ -46,6 +46,10 @@ To reproduce this comparison from the two local reports, run
 
 ## Choose what to run
 
+Run the agents through the [one-step CLI](../src/formula_search/agentic/one_step/README.md)
+or the [best-first CLI](../src/formula_search/agentic/best_first/README.md).
+Use the following commands for deterministic baseline experiments.
+
 ```bash
 # Show available experiment definitions; inspect cases without running them.
 .venv/bin/python experiments/run.py list
@@ -59,23 +63,19 @@ To reproduce this comparison from the two local reports, run
 
 # Submit just one method, graph, and repeat from that same definition.
 .venv/bin/python experiments/run.py submit comparison \
-  --task napkin --strategy beam --repeat 1 --name napkin-beam
+  --task napkin --strategy astar --repeat 1 --name napkin-astar
 ```
 
 `--task` and `--strategy` can each be repeated. Strategy selection accepts
-a configured variant's name or its method (`derivation`, `astar`,
-`depth-first`, `beam`). `--repeat` is a one-based independent run number,
+a configured variant's name or its method (`derivation` or `astar`). `--repeat` is a one-based independent run number,
 not a search step. `--account` and `--partition` are available on `submit`.
 `run` executes selected cases sequentially; `submit` uses the configured
 Slurm concurrency, defaulting to two workers **per submission**.
-Agentic runs call Fireworks using your existing credentials.
 
 | Definition | Contents |
 | --- | --- |
 | `single` | One adjustment graph, A*, 200 queue pops |
-| `comparison` | Four graphs, all four methods; three repeats per agentic method |
-| `agentic` | Four graphs, depth-first and beam, three repeats each |
-| `prompt-comparison` | Two graphs, both agentic methods, two prompt versions |
+| `comparison` | Four graphs, bounded derivation and A* |
 | `astar-fleet` | Four graphs, twelve queue orderings, 200 and 1000 pops |
 
 Copy a file from [configs/](configs/) to define another experiment. Pass
@@ -105,12 +105,8 @@ experiments/results/2026-10-31_120000Z__baseline-october__a1b2c3/
         run.log             progress and errors
 ```
 
-Agentic cases also save `prompt.txt`, `decisions.jsonl` (every exact prompt,
-response, and applied decision), and `retries.jsonl`. The prompt's version
-and hash identify manual edits as well as named versions. `prompt_layout`
-separately identifies the presentation of decision context. Beam histories
-are stored once per parent, with options referring to their parent IDs. API keys are not
-written to these artifacts. Each repeat has its own archive.
+Completed DFS and beam experiments retain their prompts, decisions, and
+frozen source. Use their saved replay commands to reproduce those runs.
 
 ```bash
 # Refresh the table while a run is in progress.
@@ -123,7 +119,7 @@ written to these artifacts. Each repeat has its own archive.
 .venv/bin/python experiments/run.py replay experiments/results/RUN_FOLDER
 ```
 
-Workers save partial results after discoveries/decisions, and refresh the
+Workers save partial results after discoveries, and refresh the
 aggregate table when they finish. A hard kill can leave the last saved
 status as `running`: check Slurm before interpreting it. Pending or
 interrupted bounded derivation has an unavailable count until its batch
@@ -147,22 +143,6 @@ Budgets measure different work:
 
 - Derivation: maximum derivation cost; search returns a batch.
 - A*: maximum priority-queue pops, including completed proof candidates.
-- Depth-first: maximum applied moves, including forced moves.
-- Beam: maximum layers, including forced selections, retaining up to `width` candidates.
-
-If every candidate fits, beam retains all candidates without an API call.
-Depth-first also skips the call for a sole option. These automatic steps still
-consume the move/layer budget. `decision_retries` (default 2) allows up to two
-corrective retries for invalid selections or exhausted response budgets on
-the same state. It does not change reasoning effort or token limits. Failed
-attempts do not consume moves/layers. Tables and CSVs separate model calls,
-automatic steps, and corrective retries; HTTP retries have their own counter.
-
-These are controlled comparisons with explicit budgets, not equal-compute
-comparisons. A beam layer can expand several proofs. Lookahead and changing
-queue scores also cost work beyond a pop. Exhaustion can occur before a
-cap. Slurm still imposes its configured allocation time limit; an API
-request timeout and retries limit individual requests, not search depth.
 
 A* profiles record both ordering fields and their rationale. In profile
 notation, `g` is cost so far, `h` is a depth-two lookahead lower bound on

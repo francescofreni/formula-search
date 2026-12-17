@@ -126,17 +126,8 @@ def plan(spec: dict[str, Any], cases: list[dict[str, Any]]) -> str:
         "",
     ]
     for c in cases:
-        s = c["strategy"]
-        prompt = (
-            f"; prompt={s['prompt_version']}" if "prompt_version" in s else ""
-        )
-        lines.append(f"{c['id']:3}: {c['path']} — {budget(c)}{prompt}")
-    agents = sum(
-        c["strategy"]["method"] in ("depth-first", "beam") for c in cases
-    )
-    lines.append(
-        f"\nModel/API cases: {agents}. Slurm concurrency: {spec['slurm']['concurrency']}."
-    )
+        lines.append(f"{c['id']:3}: {c['path']} — {budget(c)}")
+    lines.append(f"\nSlurm concurrency: {spec['slurm']['concurrency']}.")
     return "\n".join(lines)
 
 

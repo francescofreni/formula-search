@@ -9,7 +9,11 @@ written in the grammar of, and checked with,
 
 ## Experiments
 
-Run individual searches or cross-strategy comparisons with the shared
+For LLM experiments, run [one-step](src/formula_search/agentic/one_step/README.md)
+to propose formulas in one call or [best-first](src/formula_search/agentic/best_first/README.md)
+to choose legal moves across open branches.
+
+Run bounded derivation or A* with the shared
 [experiment runner](experiments/README.md). Each run saves its settings,
 source snapshot, equations, and a readable comparison table in a fresh folder.
 Profiling harnesses and all Slurm scripts belong under `experiments/`; see
