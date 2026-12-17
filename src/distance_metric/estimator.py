@@ -5,8 +5,10 @@ from __future__ import annotations
 import random
 import re
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from itertools import combinations
 from math import fsum
 from time import perf_counter
@@ -72,11 +74,11 @@ def _print_chain(chain: int, total: int, graph: str, order: list[str]) -> None:
         print(f"  G{position}: + {edge}", file=sys.stderr)
 
 
-def _chain_distance(
+def _boundaries(
     config: DistanceConfig,
     order: list[str],
     valid: Callable[[str, str], bool],
-) -> float:
+) -> list[int]:
     def boundary(index: int, formula: str) -> int:
         if config.verbose:
             print(f"  Formula {index}: {formula}", file=sys.stderr)
@@ -103,12 +105,25 @@ def _chain_distance(
             )
         return first_invalid
 
-    boundaries = [
-        boundary(index, formula) for index, formula in enumerate(config.formulas, 1)
+    return [
+        boundary(index, formula)
+        for index, formula in enumerate(config.formulas, 1)
     ]
+
+
+def _prefix_distance(first: int, second: int) -> float:
+    return abs(first - second) / max(first, second)
+
+
+def _chain_distance(
+    config: DistanceConfig,
+    order: list[str],
+    valid: Callable[[str, str], bool],
+) -> float:
+    boundaries = _boundaries(config, order, valid)
     distance = (
         fsum(
-            abs(first - second) / max(first, second)
+            _prefix_distance(first, second)
             for first, second in combinations(boundaries, 2)
         )
         / config.n_pairs
@@ -125,14 +140,91 @@ def _chain_distance(
     return distance
 
 
-def _estimate(config: DistanceConfig) -> DistanceResult:
-    start = perf_counter()
+def _fixed_family(config: DistanceConfig) -> EdgeFamily | None:
+    if config.optional_edges is None and config.topological_order is None:
+        return None
+    return resolve_edges(config)
+
+
+def _chains(
+    config: DistanceConfig,
+    base: ADMG,
+    fixed_family: EdgeFamily | None,
+) -> Iterator[tuple[list[str], tuple[str, ...], int]]:
+    rng = random.Random(f"{config.seed}:chains")
+    topo_rng = random.Random(f"{config.seed}:topological_orders")
+    families: dict[tuple[str, ...], EdgeFamily] = {}
+    for chain in range(1, config.n_chains + 1):
+        if fixed_family is None:
+            topo_order, draws = sample_topological_order(base, topo_rng)
+            if topo_order not in families:
+                families[topo_order] = resolve_edges(
+                    replace(config, topological_order=topo_order)
+                )
+            family = families[topo_order]
+        else:
+            family = fixed_family
+            draws = 0
+        edges = family.optional_edges
+        order = rng.sample(edges, len(edges))
+        if config.verbose:
+            _print_chain(chain, config.n_chains, config.graph, order)
+        yield order, family.topological_order, draws
+
+
+@contextmanager
+def _verifier(
+    config: DistanceConfig,
+) -> Iterator[Callable[[str, str], bool]]:
     _validate_formulas(config)
+
+    def valid(graph: str, formula: str) -> bool:
+        return bool(
+            HPFalsifier(graph).check(
+                config.target, formula, target_bound=config.target_bound
+            )
+        )
+
+    state = random.getstate()
+    try:
+        random.seed(f"{config.seed}:verification")
+        for index, formula in enumerate(config.formulas):
+            if not valid(config.graph, formula):
+                raise ValueError(
+                    f"formulas[{index}] failed verification on the base graph"
+                )
+        yield valid
+    finally:
+        random.setstate(state)
+
+
+def estimate_pairwise_distances(
+    config: DistanceConfig,
+) -> dict[tuple[str, str], float]:
+    """Score each distinct pair on shared chains, reusing graph verdicts."""
     base = ADMG.parse(config.graph)
-    sampled_orders = (
-        config.optional_edges is None and config.topological_order is None
-    )
-    fixed_family = None if sampled_orders else resolve_edges(config)
+    fixed = _fixed_family(config)
+    totals = {pair: 0.0 for pair in combinations(config.formulas, 2)}
+    with _verifier(config) as check:
+        valid = lru_cache(maxsize=32768)(check)
+        for order, _, _ in _chains(config, base, fixed):
+            boundaries = _boundaries(config, order, valid)
+            lengths = dict(zip(config.formulas, boundaries, strict=True))
+            for a, b in totals:
+                totals[a, b] += _prefix_distance(lengths[a], lengths[b])
+    return {pair: total / config.n_chains for pair, total in totals.items()}
+
+
+def estimate_distance(config: DistanceConfig) -> DistanceResult:
+    """Estimate the expected pairwise Jaccard distance between valid prefixes.
+
+    All formulas must pass on the base graph. The bounds apply to the mean
+    over chains and formula pairs within HiProF's linear-Gaussian model
+    family. Run sequentially because HiProF uses Python's global RNG.
+    """
+    start = perf_counter()
+    base = ADMG.parse(config.graph)
+    fixed_family = _fixed_family(config)
     if fixed_family is None:
         # All topological orders admit the same number of edge additions.
         pairs = len(base.nodes) * (len(base.nodes) - 1) // 2
@@ -141,49 +233,27 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
             edge_count += pairs - len(base.bidirected)
     else:
         edge_count = len(fixed_family.optional_edges)
-    rng = random.Random(f"{config.seed}:chains")
-    topo_rng = random.Random(f"{config.seed}:topological_orders")
     attempts = 0
     order_counts: dict[tuple[str, ...], int] = {}
-    families: dict[tuple[str, ...], EdgeFamily] = {}
-    calls = 0
+    calls = len(config.formulas)
 
     def valid(graph: str, formula: str) -> bool:
         nonlocal calls
         calls += 1
-        return bool(
-            HPFalsifier(graph).check(
-                config.target, formula, target_bound=config.target_bound
-            )
-        )
-
-    for index, formula in enumerate(config.formulas):
-        if not valid(config.graph, formula):
-            raise ValueError(
-                f"formulas[{index}] failed verification on the base graph"
-            )
+        return check(graph, formula)
 
     total = 0.0
     n_chains = config.n_chains
-    for chain in range(1, n_chains + 1):
-        if fixed_family is None:
-            topo_order, draws = sample_topological_order(base, topo_rng)
-            attempts += draws
-            if topo_order not in families:
-                families[topo_order] = resolve_edges(
-                    replace(config, topological_order=topo_order)
-                )
-            family = families[topo_order]
-            order_counts[topo_order] = order_counts.get(topo_order, 0) + 1
-        else:
-            family = fixed_family
-        edges = family.optional_edges
-        order = rng.sample(edges, len(edges))
-        if config.verbose:
-            _print_chain(chain, n_chains, config.graph, order)
-        total += _chain_distance(config, order, valid)
+    with _verifier(config) as check:
+        for order, topo_order, draws in _chains(config, base, fixed_family):
+            if fixed_family is None:
+                attempts += draws
+                order_counts[topo_order] = order_counts.get(topo_order, 0) + 1
+            total += _chain_distance(config, order, valid)
     distance = total / n_chains
-    call_budget = len(config.formulas) * (1 + n_chains * edge_count.bit_length())
+    call_budget = len(config.formulas) * (
+        1 + n_chains * edge_count.bit_length()
+    )
     verifier_bound = min(1.0, call_budget * config.target_bound)
     return DistanceResult(
         distance=distance,
@@ -202,7 +272,7 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
         n_pairs=config.n_pairs,
         sampling_mode=(
             "uniform_topological_orders"
-            if sampled_orders
+            if fixed_family is None
             else (
                 "explicit_edges"
                 if config.optional_edges is not None
@@ -212,18 +282,3 @@ def _estimate(config: DistanceConfig) -> DistanceResult:
         topological_permutation_attempts=attempts,
         topological_order_counts=order_counts,
     )
-
-
-def estimate_distance(config: DistanceConfig) -> DistanceResult:
-    """Estimate the expected pairwise Jaccard distance between valid prefixes.
-
-    All formulas must pass on the base graph. The bounds apply to the mean
-    over chains and formula pairs within HiProF's linear-Gaussian model
-    family. Run sequentially because HiProF uses Python's global RNG.
-    """
-    state = random.getstate()
-    try:
-        random.seed(f"{config.seed}:verification")
-        return _estimate(config)
-    finally:
-        random.setstate(state)

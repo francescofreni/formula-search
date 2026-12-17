@@ -65,6 +65,38 @@ def test_switch_branches_submit_twice_and_keep_every_other_move():
     assert set(asdict(result)) == {"proposals", "verified_formulas"}
 
 
+def test_displayed_partial_formula_preserves_unresolved_interventions():
+    graph, query = parse_problem(
+        "Z -> X; Z -> Y; X -> M; M -> Y", "p(Y | do(X))"
+    )
+    route = iter(
+        [
+            ("marginalization", ["p(Y, Z | do(X))"]),
+            ("chain rule", ["p(Y | do(X))", "p(Z | do(X), Y)"]),
+        ]
+    )
+    equations = []
+
+    def complete(prompt, **kwargs):
+        rule, premises = next(route)
+        move = next(
+            option
+            for option in json.loads(prompt)["options"]
+            if option["rule"] == rule and option["premises"] == premises
+        )
+        equations.append(move["resulting_equation"])
+        return json.dumps({"move": move["id"]})
+
+    model = Mock()
+    model.complete.side_effect = complete
+    run(graph, query, 2, model=model, option_seed=0)
+    assert equations == [
+        "p(Y | do(X)) = Marginalize[Z](UNRESOLVED[p(Y, Z | do(X))])",
+        "p(Y | do(X)) = Marginalize[Z]((UNRESOLVED[p(Y | do(X))]) * "
+        "(UNRESOLVED[p(Z | do(X), Y)]))",
+    ]
+
+
 def test_seeded_menu_order_and_budget_before_submission():
     graph, query = parse_problem("X -> Y; Z -> Y", "p(Y | do(X))")
     menus = []
@@ -93,6 +125,17 @@ def test_model_cannot_select_an_unoffered_move():
         run(graph, query, 1, model=model)
 
 
+@pytest.mark.parametrize(
+    "reply", ['{"move": true}', '{"move": "1"}', '{"keep": [1]}']
+)
+def test_model_must_return_one_integer_move(reply):
+    graph, query = parse_problem("X -> Y", "p(Y | do(X))")
+    model = Mock()
+    model.complete.return_value = reply
+    with pytest.raises(ValueError):
+        run(graph, query, 1, model=model)
+
+
 def test_cli_scores_only_verified_formulas(monkeypatch, capsys):
     graph = "X -> Y; Z -> Y"
     query = "p(Y | do(X))"
@@ -114,6 +157,15 @@ def test_cli_scores_only_verified_formulas(monkeypatch, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["verified_formulas"] == [crude, adjusted]
     assert report["baseline_formula"] == adjusted
+    assert len(report["library_formulas"]) == 2
+    assert [r["formula"] for r in report["library_distances"]] == [
+        crude,
+        adjusted,
+    ]
+    assert all(
+        sorted(r["distances"].values()) == [0.0, 0.5]
+        for r in report["library_distances"]
+    )
     assert report["mean_pairwise_distance"] == 0.5
     assert report["mean_pairwise_distance_with_baseline"] == pytest.approx(
         1 / 3

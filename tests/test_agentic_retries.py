@@ -8,17 +8,20 @@ from urllib.error import HTTPError
 
 import pytest
 
-from formula_search.agentic import Fireworks
+from formula_search.agentic import ChatGPT, Fireworks
+from formula_search.agentic.best_first import run as best_first
+from formula_search.agentic.one_step.__main__ import run as one_step
+from formula_search.agentic.problem import parse_problem
 
 MODULE = "formula_search.agentic.chat_completions."
 
 
-def response():
+def response(content="ok"):
     return io.BytesIO(
         json.dumps(
             {
                 "choices": [
-                    {"finish_reason": "stop", "message": {"content": "ok"}}
+                    {"finish_reason": "stop", "message": {"content": content}}
                 ]
             }
         ).encode()
@@ -111,3 +114,104 @@ def test_retries_can_be_disabled():
 def test_invalid_configuration(kwargs):
     with pytest.raises(ValueError):
         Fireworks("test", api_key="secret", **kwargs)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        {"code": "insufficient_quota"},
+        {
+            "code": "rate_limit_exceeded",
+            "message": "Request too large for model",
+        },
+    ],
+)
+def test_permanent_openai_429_fails_on_first_attempt(error):
+    failure = HTTPError(
+        "https://example.com",
+        429,
+        "Too Many Requests",
+        Message(),
+        io.BytesIO(json.dumps({"error": error}).encode()),
+    )
+    with patch(MODULE + "urlopen", side_effect=failure) as send:
+        with pytest.raises(HTTPError):
+            ChatGPT(api_key="key", retry_rate_limits_only=True).complete("p")
+    assert send.call_count == 1
+
+
+def test_rate_limit_only_does_not_repeat_a_timeout():
+    with patch(MODULE + "urlopen", side_effect=TimeoutError) as send:
+        with pytest.raises(TimeoutError):
+            ChatGPT(api_key="key", retry_rate_limits_only=True).complete("p")
+    assert send.call_count == 1
+
+
+def test_openai_workers_share_pacing_and_retry_after(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    first = ChatGPT(api_key="key", max_retries=0, requests_per_minute=2)
+    second = ChatGPT(
+        api_key="key", retry_rate_limits_only=True, requests_per_minute=2
+    )
+    now = 100.0
+    starts = []
+    replies = iter(
+        [http_error(429, "60"), http_error(429, "40"), response(), response()]
+    )
+
+    def send(*args, **kwargs):
+        starts.append(now)
+        reply = next(replies)
+        if isinstance(reply, HTTPError):
+            raise reply
+        return reply
+
+    def advance(seconds):
+        nonlocal now
+        now += seconds
+
+    with (
+        patch(MODULE + "urlopen", side_effect=send),
+        patch(MODULE + "time.time", side_effect=lambda: now),
+        patch(MODULE + "time.sleep", side_effect=advance),
+    ):
+        with pytest.raises(HTTPError):
+            first.complete("p")
+        assert second.complete("p") == "ok"
+        assert first.complete("p") == "ok"
+    assert starts == [100, 160, 200, 230]
+
+
+@pytest.mark.parametrize("rpm, interval", [(None, 30.0), ("4", 15.0)])
+def test_only_best_first_uses_rate_limit(tmp_path, monkeypatch, rpm, interval):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    if rpm is None:
+        monkeypatch.delenv("FORMULA_SEARCH_OPENAI_RPM", raising=False)
+    else:
+        monkeypatch.setenv("FORMULA_SEARCH_OPENAI_RPM", rpm)
+    graph, query = parse_problem("X -> Y", "p(Y | do(X))")
+    with (
+        patch(MODULE + "RequestPacer.wait", autospec=True) as wait,
+        patch(MODULE + "time.sleep") as sleep,
+        patch(
+            MODULE + "urlopen",
+            side_effect=[
+                http_error(429),
+                http_error(429, "30"),
+                response('{"move":1}'),
+            ],
+        ) as send,
+    ):
+        with pytest.raises(HTTPError):
+            one_step(graph, query, "basic")
+        assert send.call_count == 1
+        assert not list(tmp_path.iterdir())
+        wait.assert_not_called()
+        sleep.assert_not_called()
+
+        best_first(graph, query, max_steps=1)
+        assert send.call_count == 3
+        assert wait.call_count == 2
+        assert wait.call_args.args[0].interval == interval
+        sleep.assert_called_once_with(30.0)

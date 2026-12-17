@@ -16,6 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .model import IncompleteResponse
+from .rate_limit import RequestPacer
 
 
 class ChatCompletionsModel:
@@ -41,6 +42,8 @@ class ChatCompletionsModel:
         api_key: str | None = None,
         timeout: float = 300,
         max_retries: int = 5,
+        retry_rate_limits_only: bool = False,
+        requests_per_minute: float | None = None,
         on_retry: Callable[[dict[str, Any]], None] | None = None,
         max_tokens: int | None = None,
         reasoning_effort: str | None = None,
@@ -63,6 +66,12 @@ class ChatCompletionsModel:
             raise ValueError("max_retries must be a nonnegative integer")
         self.timeout = timeout
         self.max_retries = max_retries
+        self.retry_rate_limits_only = retry_rate_limits_only
+        self.pacer = (
+            RequestPacer(requests_per_minute)
+            if requests_per_minute is not None
+            else None
+        )
         self.on_retry = on_retry
         if max_tokens is not None and (
             type(max_tokens) is not int or max_tokens < 1
@@ -93,12 +102,6 @@ class ChatCompletionsModel:
             )
         self._configure_payload(payload)
         return self._request(payload)
-
-    def __call__(self, prompt: str) -> str:
-        """Compatibility shorthand for selecting a search move or beam."""
-        from .search.selection import DecisionModel
-
-        return DecisionModel(self)(prompt)
 
     def _configure_payload(self, payload: dict[str, Any]) -> None:
         if self.reasoning_effort is not None:
@@ -136,8 +139,8 @@ class ChatCompletionsModel:
             )
             hint = (
                 " Reasoning can consume the budget before a final answer. "
-                "For models supporting it, try --reasoning-effort none. "
-                "Increase --max-tokens only if more reasoning is intended."
+                "Set a higher max_tokens on the model client or lower "
+                "reasoning_effort if the model supports it."
                 if reason == "length"
                 else ""
             )
@@ -166,27 +169,28 @@ class ChatCompletionsModel:
         """
         for attempt in range(self.max_retries + 1):
             retry_after = None
+            if self.pacer is not None:
+                self.pacer.wait()
             try:
                 with urlopen(request, timeout=self.timeout) as response:
                     result = json.load(response)
             except (HTTPError, URLError, TimeoutError, ConnectionError) as exc:
+                rate_limited = isinstance(exc, HTTPError) and exc.code == 429
+                if self.retry_rate_limits_only and not rate_limited:
+                    raise
                 if isinstance(exc, HTTPError):
-                    if (
-                        exc.code not in (408, 429)
-                        and not 500 <= exc.code < 600
-                    ):
-                        raise
+                    retry_after = _http_retry_after(exc)
                     reason = f"HTTP {exc.code}"
-                    retry_after = exc.headers.get("Retry-After")
-                    exc.close()
                 else:
                     reason = type(exc).__name__
+                delay = _retry_delay(attempt, retry_after)
+                if rate_limited and self.pacer is not None:
+                    self.pacer.defer(delay)
                 if attempt == self.max_retries:
                     self._retry_event(
                         event="exhausted", attempt=attempt + 1, reason=reason
                     )
                     raise
-                delay = _retry_delay(attempt, retry_after)
                 self._retry_event(
                     event="retry",
                     attempt=attempt + 1,
@@ -200,6 +204,35 @@ class ChatCompletionsModel:
                     self._retry_event(event="recovered", attempt=attempt + 1)
                 return result
         raise AssertionError("Unreachable retry loop exit")
+
+
+def _http_retry_after(exc: HTTPError) -> str | None:
+    """Raise permanent HTTP errors or read the server's retry delay."""
+    if exc.code not in (408, 429) and not 500 <= exc.code < 600:
+        raise exc
+    with exc:
+        if exc.code == 429 and _permanent_rate_limit(exc):
+            raise exc
+        return exc.headers.get("Retry-After")
+
+
+def _permanent_rate_limit(exc: HTTPError) -> bool:
+    try:
+        body = json.loads(exc.read())
+    except ValueError:
+        return False
+    error = body.get("error") if isinstance(body, dict) else None
+    if not isinstance(error, dict):
+        return False
+    message = str(error.get("message", ""))
+    if message:
+        exc.add_note(message)
+    return (
+        error.get("code")
+        in ("insufficient_quota", "billing_hard_limit_reached")
+        or error.get("type") == "insufficient_quota"
+        or "request too large" in message.lower()
+    )
 
 
 def _retry_delay(attempt: int, retry_after: str | None) -> float:

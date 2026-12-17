@@ -9,7 +9,11 @@ written in the grammar of, and checked with,
 
 ## Experiments
 
-Run individual searches or cross-strategy comparisons with the shared
+For LLM experiments, run [one-step](src/formula_search/agentic/one_step/README.md)
+to propose formulas in one call or [best-first](src/formula_search/agentic/best_first/README.md)
+to choose legal moves across open branches.
+
+Run bounded derivation or A* with the shared
 [experiment runner](experiments/README.md). Each run saves its settings,
 source snapshot, equations, and a readable comparison table in a fresh folder.
 Profiling harnesses and all Slurm scripts belong under `experiments/`; see
@@ -35,6 +39,37 @@ pip install -e ".[dev]"
 ```
 
 ## 🚀 Baselines
+
+### Agent comparisons
+
+One-step and best-first use [Yahang's causalforge library](library/README.md)
+from `yahang/formula-library` at `c06b270`. The root install includes it.
+For an older editable checkout, rerun `.venv/bin/python -m pip install -e .`.
+
+For a fully observed DAG and a query such as `p(Y | do(X))`, both agents
+compare each accepted submission against every distinct formula returned by
+the g-formula, back-door adjustment, complete adjustment, front-door adjustment
+and ID over latent projections. The library uses its default enumeration
+limits, including up to 24 topological orders per projection. Scoring adds
+only directed arrows to the original DAG.
+
+- `library_formulas` lists each formula in HiProF syntax, its stable ID and
+  all procedures that generated it.
+- `library_distances` has one row per accepted submission, including repeats.
+  Each row maps every library ID to its estimated distance and reports the
+  minimum and all tied nearest IDs. Zero means the formulas agreed on the
+  sampled chains. It does not establish functional equivalence.
+- `mean_pairwise_distance_with_library` scores the accepted submissions and
+  one copy of each library record together, including library-library pairs.
+  It is null when there are no accepted submissions or no library comparison.
+
+The original single-ID fields are unchanged. Conditional queries and queries
+with multiple treatments or outcomes keep ID/IDC scoring and return
+`library_status: "unsupported_query"` with empty library lists. If the library
+raises an enumeration limit error, the report keeps the proposals and ID
+scores and sets `library_status` to `"enumeration_limit"`.
+
+### ID and templates
 
 `identify` runs the ID algorithm of Shpitser and Pearl (2006) and returns an
 identifying formula in hiprof's grammar, or `None` if the target is not

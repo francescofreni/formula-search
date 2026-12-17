@@ -8,18 +8,13 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from formula_search.agentic.search.prompting import (
-    BEAM_LAYOUT,
-    DEPTH_FIRST_LAYOUT,
-)
-from formula_search.agentic.search.prompts import PROMPT_VERSION, get_prompt
 from formula_search.baselines.id import parse_query
 from formula_search.graph import ADMG
 
 from .profiles import COSTS, PROFILES, TASKS
 
 PROFILES_BY_NAME = {p.name: p for p in PROFILES}
-METHODS = ("derivation", "astar", "depth-first", "beam")
+METHODS = ("derivation", "astar")
 
 
 def slug(value: Any) -> str:
@@ -77,28 +72,16 @@ def strategy_spec(raw: dict[str, Any]) -> dict[str, Any]:
     allowed = {
         "derivation": {"bound"},
         "astar": {"profile", "max_pops"},
-        "depth-first": {"max_steps"},
-        "beam": {"width", "max_layers"},
     }[method]
-    agentic = method in ("depth-first", "beam")
-    if agentic:
-        allowed |= {
-            "model",
-            "prompt_version",
-            "reasoning_effort",
-            "api_timeout",
-            "max_retries",
-            "decision_retries",
-        }
     keys(raw, allowed | {"name", "method", "repeats"}, "strategy")
     spec = {
         "name": slug(raw.get("name", method)),
         "method": method,
-        "repeats": integer(raw.get("repeats", 3 if agentic else 1), "repeats"),
+        "repeats": integer(raw.get("repeats", 1), "repeats"),
     }
     if method == "derivation":
         spec["bound"] = integer(raw.get("bound", 4), "bound", 0)
-    elif method == "astar":
+    else:
         profile = raw.get("profile", "lookahead")
         if profile not in PROFILES_BY_NAME:
             raise ValueError(f"Unknown A* profile {profile}")
@@ -106,38 +89,6 @@ def strategy_spec(raw: dict[str, Any]) -> dict[str, Any]:
             profile=asdict(PROFILES_BY_NAME[profile]),
             max_pops=integer(raw.get("max_pops", 1000), "max_pops"),
         )
-    if agentic:
-        spec.update(agent_settings(raw, method))
-    return spec
-
-
-def agent_settings(raw: dict[str, Any], method: str) -> dict[str, Any]:
-    template = get_prompt(method, raw.get("prompt_version", PROMPT_VERSION))
-    spec = {
-        **template.metadata,
-        "prompt_layout": (
-            BEAM_LAYOUT if method == "beam" else DEPTH_FIRST_LAYOUT
-        ),
-        "decision_retries": integer(
-            raw.get("decision_retries", 2), "decision_retries", 0
-        ),
-        "model": raw.get("model", "accounts/fireworks/models/glm-5p3-flash"),
-        "reasoning_effort": raw.get("reasoning_effort", "low"),
-        "api_timeout": integer(raw.get("api_timeout", 300), "api_timeout"),
-        "max_retries": integer(raw.get("max_retries", 5), "max_retries", 0),
-        "max_tokens": None,
-        "temperature": 0,
-        "api_endpoint": "https://api.fireworks.ai/inference/v1/chat/completions",
-    }
-    if not isinstance(spec["model"], str) or not spec["model"].strip():
-        raise ValueError("model must be a nonempty string")
-    if method == "beam":
-        spec.update(
-            width=integer(raw.get("width", 10), "width"),
-            max_layers=integer(raw.get("max_layers", 50), "max_layers"),
-        )
-    else:
-        spec["max_steps"] = integer(raw.get("max_steps", 200), "max_steps")
     return spec
 
 

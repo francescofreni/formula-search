@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from collections.abc import Iterator
 from dataclasses import asdict
 from itertools import count
@@ -18,9 +19,9 @@ from ..chatgpt import ChatGPT
 from ..evaluation import RunResult, check_distances, verify_proposal
 from ..model import Model
 from ..problem import parse_problem
-from ..search.common import _integer, _partial, legal_moves
-from ..search.selection import DecisionModel, selected_move_id
+from .moves import legal_moves, partial_formula
 from .prompts import render_prompt
+from .selection import choose_move
 
 
 def main() -> None:
@@ -61,12 +62,16 @@ def run(
     option_seed: int | None = None,
 ) -> RunResult:
     """Apply up to max_steps legal moves and return verified submission results."""
-    _integer(max_steps, "max_steps", 1)
+    if type(max_steps) is not int or max_steps < 1:
+        raise ValueError("max_steps must be an integer >= 1")
     if graph.bidirected:
         raise ValueError("Best-first search requires a fully observed DAG")
-    choose = DecisionModel(
-        ChatGPT(max_retries=0) if model is None else model
-    )  # Ask the model to pick one of the offered move IDs.
+    if model is None:
+        rpm = os.getenv("FORMULA_SEARCH_OPENAI_RPM") or "2"
+        model = ChatGPT(
+            retry_rate_limits_only=True,
+            requests_per_minute=float(rpm),
+        )
     verifier = HPFalsifier(str(graph))  # Check proposed formulas on this DAG.
     result = RunResult()  # Collect all verdicts and the accepted formulas.
 
@@ -76,15 +81,13 @@ def run(
     frontier = _expand(search, _Plan(query), 0, ids)
     for remaining in range(max_steps, 0, -1):
         if not frontier:
-            break
+            break  # Every branch is out of moves, stop early
         options = [option for _, option in frontier.values()]
         rng.shuffle(options)
         prompt = render_prompt(
             graph, query, remaining, result.verified_formulas, options
         )
-        move_id = selected_move_id(choose(prompt))
-        if move_id not in frontier:
-            raise ValueError(f"Move {move_id} is not offered")
+        move_id = choose_move(model, prompt, [o["id"] for o in options])
         item, _ = frontier.pop(move_id)
         if isinstance(item, Derivation):
             proposal = {
@@ -103,11 +106,13 @@ def _expand(
 ) -> dict[int, tuple[_Plan | Derivation, dict[str, Any]]]:
     """Build the legal next moves from one partial formula."""
     options = {}
-    parent_equation = f"{plan.query} = {_partial(plan)}"
-    for _, child, description in legal_moves(search, plan):
+    parent_equation = f"{plan.query} = {partial_formula(plan)}"
+    for child, description in legal_moves(search, plan):
         move_id = next(ids)
         rhs = (
-            child.formula if isinstance(child, Derivation) else _partial(child)
+            child.formula
+            if isinstance(child, Derivation)
+            else partial_formula(child)
         )
         options[move_id] = child, {
             "id": move_id,

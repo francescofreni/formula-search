@@ -17,13 +17,9 @@ beam layers; bounded derivation runs remain separate reference baselines.
 
 ## Agentic search update
 
-Agentic search now exposes `DepthFirstSession` (the original `Session` API)
-and `BeamSession`. Both share deterministic legal expansion and proof replay;
-beam search asks the model to retain a global width-limited candidate subset
-at each layer. Selected completed proofs enter the archive. Beam rejection
-is permanent for that branch, so an empty beam is not exhaustive search.
-See [agentic usage and layout](src/formula_search/agentic/search/README.md).
-The earlier implementation snapshot below predates these additions.
+The current agentic methods are [one-step](src/formula_search/agentic/one_step/README.md)
+and [best-first](src/formula_search/agentic/best_first/README.md).
+The notes below describe earlier implementations, including the retired DFS and beam sessions.
 
 ## At a glance
 
@@ -519,7 +515,7 @@ I recommend using the A3 numbers below to decide 1.
    search) reuses `rules` and `_Search` from this module, ranking the edges
    of each query instead of expanding them breadth-first.
 
-## Agent-selected proof moves
+## Agent-selected proof moves (historical)
 
 `agentic.Session` now lets a model choose one deterministic legal move at
 each node, replacing the configuration-level controller. It reuses A* plan
@@ -536,8 +532,7 @@ IDs, backtracking, and mocked provider requests; they make no paid API calls.
 
 Moves still bundle do-calculus paths with probability rules, inheriting the
 current A* search-space limits. No independent transport composition, disk
-checkpoints, option-count limit, or wall-time budget is added. See
-`src/formula_search/agentic/search/README.md` for usage and limitations.
+checkpoints, option-count limit, or wall-time budget was added in that version.
 
 The agentic traversal now prunes duplicate partial equations at equal or
 higher cost, retaining cheaper routes. Keys preserve unresolved query types,

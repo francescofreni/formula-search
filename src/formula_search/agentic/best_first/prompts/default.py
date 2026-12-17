@@ -15,12 +15,17 @@ We average over chains and then over pairs of accepted submissions. Repeating
 a formula or renaming a summation variable gives zero distance to the original.
 Adding a similar formula can increase the count while lowering the mean.
 
-You control one search across all open branches. Each option shows which
-partial formula you would expand (from_equation), how (rule), and what you
-would get (resulting_equation). UNRESOLVED marks a term still to derive.
-Every selection costs one move. Choose submit to send a completed formula to
-HiProF. An accepted submission joins known_formulas, and the other options
-stay available. You can return to an earlier branch on any turn.
+Each option is a legal move on this DAG. In an expansion, query is the term
+being derived. do_calculus_path shows how the engine reached equivalent_query.
+The rule names the operation. For example, base uses an observational probability
+directly. Compare from_equation with resulting_equation to see the change.
+premises lists the subqueries this rule introduces. pending lists all terms
+still marked UNRESOLVED. An empty pending list means the formula is ready
+to submit. Choosing submit on a later move sends it to HiProF.
+
+You control one search across all open branches. Every selection costs one
+move. Accepted submissions join known_formulas. Unchosen options stay
+available, so you can return to an earlier branch on any turn.
 
 Given what you have already found and the moves you have left, where should
 you search next? The options are shuffled. Return only a JSON object with

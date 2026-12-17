@@ -54,26 +54,11 @@ def result(out, index=0):
     return folder, storage.read_json(folder / "result.json")
 
 
-def choice(prompt):
-    state = json.loads(prompt)
-    options = sorted(
-        state["options"],
-        key=lambda m: (m["rule"] not in ("base", "submit"), m["id"]),
-    )
-    if "selection_count" in state:
-        return json.dumps(
-            {"keep": [m["id"] for m in options[: state["selection_count"]]]}
-        )
-    return json.dumps({"move": options[0]["id"]})
-
-
 @pytest.mark.parametrize(
     "name,count",
     [
         ("single", 1),
-        ("comparison", 32),
-        ("agentic", 24),
-        ("prompt-comparison", 24),
+        ("comparison", 8),
         ("astar-fleet", 96),
     ],
 )
@@ -91,25 +76,25 @@ def test_filter_resolves_one_case_and_renumbers():
             "--task",
             "napkin",
             "--strategy",
-            "beam",
+            "astar",
             "--repeat",
-            "2",
+            "1",
         ]
     )
     _, cases = cli.selected(args)
     assert len(cases) == 1
     assert cases[0]["id"] == 0
-    assert cases[0]["path"] == "napkin/beam/repeat-02"
+    assert cases[0]["path"] == "napkin/astar/repeat-01"
 
 
 @pytest.mark.parametrize(
     "strategy",
     [
-        {"method": "beam", "bound": 3},
+        {"method": "beam"},
         {"method": "astar", "max_pops": 0},
-        {"method": "depth-first", "max_steps": True},
+        {"method": "depth-first"},
         {"method": "astar", "name": "../outside"},
-        {"method": "depth-first", "prompt_version": "missing"},
+        {"method": "derivation", "bound": True},
     ],
 )
 def test_invalid_settings_rejected(tmp_path, strategy):
@@ -154,76 +139,6 @@ def test_frozen_workers_and_replay(tmp_path):
     (out / "source/experiments/run.py").write_text("# edited")
     with pytest.raises(ValueError, match="Saved source has changed"):
         storage.verify_source(out)
-
-
-@pytest.mark.parametrize("method", ["depth-first", "beam"])
-def test_agents_save_exact_decisions_and_obey_budget(
-    tmp_path, monkeypatch, method
-):
-    settings = {"method": method, "repeats": 1}
-    settings.update(
-        {"width": 1, "max_layers": 2} if method == "beam" else {"max_steps": 2}
-    )
-    out = prepared(tmp_path, [settings])
-    seen = []
-
-    def fake_client(model, **kwargs):
-        assert kwargs["timeout"] == 300
-        assert kwargs["max_retries"] == 5
-
-        def complete(prompt):
-            seen.append(prompt)
-            return choice(prompt)
-
-        return complete
-
-    monkeypatch.setattr(execution, "Fireworks", fake_client)
-    assert execution.execute(out, 0) == 0
-    folder, data = result(out)
-    assert data["completed_actions"] == 2
-    assert data["classes"] == ["p(Y | X)"]
-    entries = [
-        json.loads(line)
-        for line in (folder / "decisions.jsonl").read_text().splitlines()
-    ]
-    assert [e["prompt"] for e in entries if "prompt" in e] == seen
-    assert (folder / "prompt.txt").read_text() == json.loads(seen[0])[
-        "instructions"
-    ]
-    row = report.rows(out)[0]
-    assert row["method"] == method
-    assert row["prompt_sha256"]
-
-
-def test_failure_preserves_discoveries_and_retries(tmp_path, monkeypatch):
-    out = prepared(
-        tmp_path, [{"method": "depth-first", "repeats": 1, "max_steps": 5}]
-    )
-    count = 0
-
-    def fake_client(model, **kwargs):
-        def complete(prompt):
-            nonlocal count
-            count += 1
-            if count == 3:
-                kwargs["on_retry"]({"event": "retry", "reason": "timeout"})
-                raise TimeoutError("offline simulated timeout")
-            return choice(prompt)
-
-        return complete
-
-    monkeypatch.setattr(execution, "Fireworks", fake_client)
-    assert execution.execute(out, 0) == 1
-    folder, data = result(out)
-    assert data["status"] == "error"
-    assert data["classes"] == ["p(Y | X)", "sum_{Z} { p(Z) p(Y | X, Z) }"]
-    assert data["completed_actions"] == 4
-    assert data["automatic_steps"] == 2
-    assert data["model_calls"] == 3
-    assert data["api_attempt_retries"] == 1
-    assert "timeout" in data["error"]
-    assert "timeout" in (folder / "retries.jsonl").read_text()
-    assert report.rows(out)[0]["classes"] == 2
 
 
 def test_failed_batch_is_unavailable_not_zero(tmp_path, monkeypatch):
@@ -434,79 +349,3 @@ def test_duplicate_slurm_worker_preserves_owner_artifacts(tmp_path, status):
     assert process.returncode == 75
     assert "Case already started" in process.stderr
     assert {p: p.read_bytes() for p in artifacts} == before
-
-
-def test_recovery_logged_with_actual_calls_and_forced_steps(
-    tmp_path, monkeypatch
-):
-    out = prepared(
-        tmp_path, [{"method": "depth-first", "repeats": 1, "max_steps": 3}]
-    )
-    calls = 0
-
-    def fake_client(model, **kwargs):
-        def complete(prompt):
-            nonlocal calls
-            calls += 1
-            return '{"move":-1}' if calls == 2 else choice(prompt)
-
-        return complete
-
-    monkeypatch.setattr(execution, "Fireworks", fake_client)
-    assert execution.execute(out, 0) == 0
-    folder, data = result(out)
-    assert data["completed_actions"] == 3
-    assert data["model_calls"] == 3
-    assert data["decision_retries"] == 1
-    assert data["automatic_steps"] == 1
-    assert data["api_attempt_retries"] == 0
-    events = [
-        json.loads(s)
-        for s in (folder / "decisions.jsonl").read_text().splitlines()
-    ]
-    requests = [e for e in events if e.get("event") == "request"]
-    assert [(e["step"], e["attempt"]) for e in requests] == [
-        (1, 1),
-        (3, 1),
-        (3, 2),
-    ]
-    first, original, retry = (json.loads(e["prompt"]) for e in requests)
-    assert first["move_budget"].startswith("You have 3 moves left")
-    assert original["move_budget"].startswith("You have 1 move left")
-    assert retry["move_budget"] == original["move_budget"]
-    assert original["known_formulas"] == ["p(Y | X)"]
-    assert "correction" in retry
-    assert retry["options"] == original["options"]
-    assert any(
-        e.get("event") == "automatic" and e["step"] == 2 for e in events
-    )
-    assert (
-        '"event": "decision_retry"' in (folder / "retries.jsonl").read_text()
-    )
-    row = report.rows(out)[0]
-    assert row["model_calls"] == 3
-    assert row["automatic_steps"] == 1
-    assert row["decision_retries"] == 1
-    assert row["prompt_layout"] == "depth-first-v2"
-
-
-def test_beam_forced_layer_is_logged_without_model_calls(
-    tmp_path, monkeypatch
-):
-    out = prepared(
-        tmp_path,
-        [{"method": "beam", "width": 100, "max_layers": 1, "repeats": 1}],
-    )
-
-    def fake_client(model, **kwargs):
-        return lambda _: pytest.fail("No model call needed for this layer")
-
-    monkeypatch.setattr(execution, "Fireworks", fake_client)
-    assert execution.execute(out, 0) == 0
-    folder, data = result(out)
-    assert data["completed_actions"] == 1
-    assert data["automatic_steps"] == 1
-    assert data["model_calls"] == 0
-    assert data["status"] == "step_limit"
-    assert '"event": "automatic"' in (folder / "decisions.jsonl").read_text()
-    assert report.rows(out)[0]["prompt_layout"] == "beam-parents-v1"

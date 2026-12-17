@@ -14,3 +14,7 @@ pairwise distances for the accepted proposals alone and with the baseline.
 `farthest_from_baseline` gives the accepted formula with the largest estimated
 distance to the ID baseline and its distance. Ties use the first accepted
 proposal at that distance. If none were accepted, the field is `null`.
+
+For a single treatment and outcome without conditioning, `library_distances`
+also compares each accepted formula to every entry in `library_formulas`.
+See [Agent comparisons](../../../../README.md#agent-comparisons) for the fields.

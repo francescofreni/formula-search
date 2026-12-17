@@ -17,13 +17,9 @@ from formula_search.agentic import (
     OpenRouter,
     create_model,
 )
-from formula_search.agentic.search import (
-    BeamSession,
-    DecisionModel,
-    DepthFirstSession,
-)
-from formula_search.evaluator import Task
-from formula_search.graph import ADMG
+from formula_search.agentic.best_first import run
+from formula_search.agentic.best_first.selection import choose_move
+from formula_search.agentic.problem import parse_problem
 
 TRANSPORT = "formula_search.agentic.chat_completions."
 PROVIDERS = [ChatGPT, Fireworks, OpenRouter]
@@ -145,44 +141,30 @@ def test_openrouter_supports_json_object_format():
     }
 
 
-@pytest.mark.parametrize("session_class", [BeamSession, DepthFirstSession])
 @pytest.mark.parametrize("provider", PROVIDERS)
-def test_providers_select_and_archive_verified_proofs(provider, session_class):
-    task = Task("Z -> X; X -> Y", "X", "Y")
-    session = (
-        session_class(task, beam_width=1)
-        if session_class is BeamSession
-        else session_class(task)
-    )
+def test_providers_select_and_verify_best_first_moves(provider):
+    graph, query = parse_problem("Z -> X; X -> Y", "p(Y | do(X))")
 
     def send(request, **kwargs):
         payload = json.loads(request.data)
-        state = json.loads(payload["messages"][0]["content"])
-        base = next(
-            o
-            for o in state["options"]
-            if o["rule"] == "base" and o["equivalent_query"] == "p(Y | X)"
-        )
-        field = "keep" if session_class is BeamSession else "move"
+        options = json.loads(payload["messages"][0]["content"])["options"]
         schema = payload["response_format"]["json_schema"]["schema"]
-        choices = schema["properties"][field]
-        if field == "keep":
-            assert choices["minItems"] == choices["maxItems"] == 1
-            assert choices["uniqueItems"]
-            choices = choices["items"]
-        assert choices["enum"] == [o["id"] for o in state["options"]]
-        return response(
-            json.dumps(
-                {field: [base["id"]] if field == "keep" else base["id"]}
-            )
+        assert schema["properties"]["move"]["enum"] == [
+            o["id"] for o in options
+        ]
+        chosen = next(
+            o
+            for o in options
+            if o.get("formula") == "p(Y | X)"
+            or (o["rule"] == "base" and o["equivalent_query"] == "p(Y | X)")
         )
+        return response(json.dumps({"move": chosen["id"]}))
 
-    model: Model = provider("test", api_key="key")
+    model = provider("test", api_key="key")
     with patch(TRANSPORT + "urlopen", side_effect=send) as http:
-        session.run(DecisionModel(model), max_steps=2)
-    assert http.call_count == 1  # Completed proof submission is automatic.
-    assert session.archive.classes[0].formula == "p(Y | X)"
-    assert session.archive.log[0].source.verify(ADMG.parse(task.graph))
+        result = run(graph, query, max_steps=2, model=model)
+    assert http.call_count == 2
+    assert result.verified_formulas == ["p(Y | X)"]
 
 
 def test_custom_model_needs_no_provider_inheritance():
@@ -192,7 +174,7 @@ def test_custom_model_needs_no_provider_inheritance():
             return '{"move":7}'
 
     model: Model = LocalModel()
-    assert DecisionModel(model)('{"options":[{"id":7}]}') == '{"move":7}'
+    assert choose_move(model, "Choose a move.", [7]) == 7
 
 
 @pytest.mark.parametrize("provider", PROVIDERS)
@@ -291,3 +273,39 @@ def test_plain_cli_selects_provider(
         main()
     assert capsys.readouterr().out.strip() == "Hello!"
     assert send.call_args.args[0].full_url == endpoint
+
+
+def test_reasoning_budget_and_length_diagnostics() -> None:
+    data = {
+        "choices": [
+            {
+                "finish_reason": "length",
+                "message": {
+                    "content": None,
+                    "reasoning_content": "private reasoning",
+                },
+            }
+        ],
+        "usage": {"completion_tokens": 8192},
+    }
+    with (
+        patch(
+            "formula_search.agentic.chat_completions.urlopen",
+            return_value=io.BytesIO(json.dumps(data).encode()),
+        ) as send,
+        pytest.raises(ValueError) as error,
+    ):
+        Fireworks(
+            "test-model",
+            api_key="secret",
+            max_tokens=8192,
+            reasoning_effort="low",
+        ).complete("Hello")
+    payload = json.loads(send.call_args.args[0].data)
+    assert payload["max_tokens"] == 8192
+    assert payload["reasoning_effort"] == "low"
+    assert "finish_reason='length'" in str(error.value)
+    assert "completion_tokens=8192" in str(error.value)
+    assert "Set a higher max_tokens on the model client" in str(error.value)
+    assert "private reasoning" not in str(error.value)
+    assert "secret" not in str(error.value)
