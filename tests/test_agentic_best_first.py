@@ -114,6 +114,15 @@ def test_cli_scores_only_verified_formulas(monkeypatch, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["verified_formulas"] == [crude, adjusted]
     assert report["baseline_formula"] == adjusted
+    assert len(report["library_formulas"]) == 2
+    assert [r["formula"] for r in report["library_distances"]] == [
+        crude,
+        adjusted,
+    ]
+    assert all(
+        sorted(r["distances"].values()) == [0.0, 0.5]
+        for r in report["library_distances"]
+    )
     assert report["mean_pairwise_distance"] == 0.5
     assert report["mean_pairwise_distance_with_baseline"] == pytest.approx(
         1 / 3

@@ -109,6 +109,15 @@ def test_cli_compares_only_accepted_formulas(
         "accepted",
     ]
     assert report["verified_formulas"] == [crude, adjusted]
+    assert report["library_status"] == "ok"
+    assert len(report["library_formulas"]) == 2
+    assert [r["formula"] for r in report["library_distances"]] == [
+        crude,
+        adjusted,
+    ]
+    assert report["mean_pairwise_distance_with_library"] == pytest.approx(
+        1 / 3
+    )
     assert report["baseline_formula"] == adjusted
     # Either direction of the missing X-Z arrow invalidates exactly one formula.
     assert report["pairwise_distances"] == [
@@ -133,6 +142,9 @@ def test_distances_to_conditional_baseline(count: int) -> None:
     baseline = "p(Y | X, Z)"
     graph, query = parse_problem("X -> Y; Z -> Y", "p(Y | do(X), Z)")
     report = check_distances(graph, query, [baseline] * count)
+    assert report["library_status"] == "unsupported_query"
+    assert report["library_formulas"] == report["library_distances"] == []
+    assert report["mean_pairwise_distance_with_library"] is None
     assert report["baseline_formula"] == baseline
     assert report["mean_pairwise_distance"] == 0.0
     assert report["mean_pairwise_distance_with_baseline"] == 0.0
