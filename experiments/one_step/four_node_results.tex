@@ -1,0 +1,151 @@
+% Overleaf excerpt. Uses \searchillustration, \OneStepSearchDiagram and
+% \fsFourNodeDAG from the paper, plus amsmath, amssymb, booktabs, float and longtable.
+% Run folder: four_node_library_5x_20261217T232535Z_iqcz4v4l
+\subsubsection{One-Step Derivation}
+
+\searchillustration{%
+We give the agent a DAG and a target effect. In one call, it proposes
+several identifying formulas and their derivations. We ran
+\texttt{gpt-6.2-astra} five times with the validity domain prompt.
+HiProF accepted all 53 proposals.%
+}{\OneStepSearchDiagram}
+
+\paragraph{ID baseline.}
+On the four-node DAG below, ID adjusts for \(Z\) to identify the effect
+of \(X\) on \(Y\).
+\begin{center}
+\begin{tabular}{@{}l@{\qquad}l@{}}
+\fsFourNodeDAG &
+\(p(y\mid\operatorname{do}(x))=F_{\mathrm{ID}}
+  =\displaystyle\sum_z p(z)\,p(y\mid x,z)\)
+\end{tabular}
+\end{center}
+
+\paragraph{Formulas found.}
+We found 15 distinct formulas across five runs. We group equivalent
+orderings of terms and arguments, nested versions of the same sums,
+and chain-rule rewrites such as \(p(z)p(x'\mid z)=p(x',z)\).
+
+For each formula \(F\), we report its estimated distance to ID and
+its minimum estimated distance to the four formulas returned by the library,
+\[
+  \widehat d_{\mathsf L}(F)
+  =\min_{F'\in\mathcal F_{\mathsf L}(G;X,Y)}\widehat d(F,F').
+\]
+We also checked each formula on the original DAG, with \(Z\to M\)
+added, with \(X\to Y\) added, and with both added.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\oneStepHeading}{%
+\toprule
+& & & & \multicolumn{3}{c}{\textbf{ID library comparison}} \\
+\cmidrule(l){5-7}
+\# & Accepted formula & Runs & \(\widehat d_{\mathrm{ID}}\)
+& \(\widehat d_{\mathsf L}\)
+& \shortstack{Contained\\in library}
+& \shortstack{Identifies the\\effect on the\\same graphs?} \\
+\midrule}
+\begin{longtable}{@{}rlrrrcc@{}}
+\caption{One-step formulas ranked by minimum distance to the library.
+The Runs column counts the runs in which each formula appeared.
+A \(\checkmark\) in the last column means a library formula identifies
+the effect on exactly the same subset of the four graphs.}
+\label{tab:one-four-formulas}\\
+\oneStepHeading
+\endfirsthead
+\multicolumn{7}{@{}l}{\tablename~\thetable\ (continued)}\\
+\oneStepHeading
+\endhead
+\bottomrule
+\endlastfoot
+1 & \(\sum_{m,x',z}p(x',z)\,p(m\mid x,z)\,p(y\mid m,x',z)\)
+  & 5 & 0.4997 & 0.2505 & \(\times\) & \(\times\) \\
+2 & \(\sum_{m,z}p(z)\,p(m\mid x,z)\,p(y\mid m,z)\)
+  & 5 & 0.4997 & 0.2505 & \(\times\) & \(\times\) \\
+3 & \(\sum_{m,x',z}p(z)\,p(m\mid x,z)\,p(x'\mid m)\,p(y\mid m,x',z)\)
+  & 4 & 0.4997 & 0.2505 & \(\times\) & \(\times\) \\
+4 & \(\sum_{m,x',z}p(z)\,p(m\mid x,z)\,p(x')\,p(y\mid m,x',z)\)
+  & 3 & 0.4997 & 0.2505 & \(\times\) & \(\times\) \\
+\midrule
+5 & \(\sum_{m,z}p(z)\,p(m\mid x)\,p(y\mid x,m,z)\)
+  & 5 & 0.5003 & 0.2495 & \(\times\) & \(\times\) \\
+6 & \(\sum_{m,z,z'}p(z)\,p(z')\,p(m\mid x,z')\,p(y\mid x,m,z)\)
+  & 4 & 0.5003 & 0.2495 & \(\times\) & \(\times\) \\
+7 & \(\sum_{m,x',z}p(m\mid x)\,p(x')\,p(z\mid x',m)\,p(y\mid x,m,z)\)
+  & 3 & 0.5003 & 0.2495 & \(\times\) & \(\times\) \\
+8 & \(\sum_{m,x',z,z'}p(x',z)\,p(z'\mid x')\,p(m\mid x,z')\,p(y\mid x,m,z)\)
+  & 2 & 0.5003 & 0.2495 & \(\times\) & \(\times\) \\
+9 & \(\sum_{m',x',z}p(x')\,p(m'\mid x)\,p(z\mid x',m')\,p(y\mid x,z)\)
+  & 1 & 0.5003 & 0.2495 & \(\times\) & \(\times\) \\
+\midrule
+10 & \(\sum_z p(z)\,p(y\mid x,z)\)
+   & 5 & 0.0000 & 0.0000 & \(\checkmark\) & \(\checkmark\) \\
+11 & \(\sum_{m,x'}p(m\mid x)\,p(x')\,p(y\mid m,x')\)
+   & 5 & 0.6667 & 0.0000 & \(\checkmark\) & \(\checkmark\) \\
+12 & \(\sum_{m,z}p(z)\,p(m\mid x)\,p(y\mid m,z)\)
+   & 5 & 0.6667 & 0.0000 & \(\checkmark\) & \(\checkmark\) \\
+13 & \(\sum_{m,x',z}p(x',z)\,p(m\mid x)\,p(y\mid m,x',z)\)
+   & 4 & 0.6667 & 0.0000 & \(\times\) & \(\checkmark\) \\
+14 & \(\sum_{m,x',z}p(z)\,p(m\mid x,z)\,p(x')\,p(y\mid m,x')\)
+   & 1 & 0.6667 & 0.0000 & \(\times\) & \(\checkmark\) \\
+15 & \(\sum_{m,z,z'}p(z)\,p(z')\,p(m\mid x,z')\,p(y\mid m,z)\)
+   & 1 & 0.6667 & 0.0000 & \(\times\) & \(\checkmark\) \\
+\end{longtable}
+\endgroup
+
+\paragraph{Results.}
+Of the 53 accepted proposals, 38 were absent from the library and 32
+had positive distance to every library formula. The final column of
+Table~\ref{tab:one-step-prompts} gives each run equal weight.
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Metric} & Run 1 & Run 2 & Run 3 & Run 4 & Run 5 & \textbf{Mean} \\
+\midrule
+Accepted formulas & 10 & 12 & 9 & 10 & 12 & 10.6 \\
+Formulas absent from the library & 7 & 9 & 6 & 7 & 9 & 7.6 \\
+Formulas with \(\widehat d_{\mathsf L}>0\) & 6 & 7 & 6 & 6 & 7 & 6.4 \\
+Distinct new validity domains & 2 & 2 & 2 & 2 & 2 & 2.0 \\
+\midrule
+Mean distance to ID & 0.5000 & 0.5139 & 0.4815 & 0.5000 & 0.5139 & 0.5018 \\
+Mean minimum distance to the library & 0.1500 & 0.1459 & 0.1667 & 0.1500 & 0.1459 & 0.1517 \\
+Mean pairwise distance & 0.3111 & 0.2904 & 0.3287 & 0.3111 & 0.2904 & 0.3064 \\
+Mean pairwise distance with ID & 0.3455 & 0.3248 & 0.3593 & 0.3455 & 0.3248 & 0.3400 \\
+Mean pairwise distance with the library & 0.3407 & 0.3250 & 0.3526 & 0.3407 & 0.3250 & 0.3368 \\
+\bottomrule
+\end{tabular}
+\caption{One-step results over five runs. For the last two rows, we add
+one copy of the ID formula or one copy of each library formula before
+averaging over all pairs, even if the agent already found them.}
+\label{tab:one-step-prompts}
+\end{table}
+
+Of the 15 distinct formulas, 12 were absent from the library.
+Three of these (rows 13--15) identify the effect on the same graphs as
+a library formula. The other nine fall into two new validity domains
+on the four graphs we checked. Every run found both.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Formulas & Original DAG & Add \(Z\to M\) & Add \(X\to Y\) & Add both \\
+\midrule
+1--4 & \(\checkmark\) & \(\checkmark\) & \(\times\) & \(\times\) \\
+5--9 & \(\checkmark\) & \(\times\) & \(\checkmark\) & \(\times\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The small difference between \(0.2505\) and \(0.2495\) comes from sampling
+chains. Averaging the two possible edge orders equally gives \(0.25\)
+for both formulas.
+
+The front-door formula (row~11) illustrates why we compare against
+the full library. Its distance to ID was \(0.6667\), yet the library
+already returns it.

@@ -42,6 +42,11 @@ AGENTS.md
 !/experiments/configs/
 !/experiments/tests/
 
+# Track the paper section while keeping model replies and run logs local.
+!/experiments/one_step/
+/experiments/one_step/*
+!/experiments/one_step/four_node_results.tex
+
 # Job output logs
 *.err
 *.out
