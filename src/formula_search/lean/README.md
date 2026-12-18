@@ -83,6 +83,30 @@ The fallback uses the providers of `formula_search.agentic`:
 python -m formula_search.lean ... --provider openrouter --model <model>
 ```
 
+## Coverage
+
+`experiments/lean_proofs/coverage.py` runs the deterministic search on three
+sets of formulas, with HiProF as the reference, and lets Lean check every
+proof (December 2026):
+
+| formulas | valid | proved, and accepted by Lean | proofs of invalid formulas |
+| --- | ---: | ---: | ---: |
+| ID, equivalent queries, templates, derivation search, and library, on the curated tasks and 15 random ones | 2221 | 2219 | 0 of 706 |
+| logged by the post-training runs, on 49 graphs | 165 | 165 | none invalid |
+| the 15 one-step formulas, on the four variants of the four-node DAG | 27 | 25 | 0 of 33 |
+
+The two template formulas without a proof need a derivation that does not
+follow the formula. The two one-step cases are one formula that is
+`unsupported` (see the limits). A search takes milliseconds on small graphs
+and at most a few seconds; Lean takes 2 to 10 seconds a proof, and up to a
+minute on graphs of eleven or twelve vertices, latents included.
+
+The fallback was tried by hand on three formulas, with a language model
+given the prompt of `llm.py` and no access to Lean: the front-door formula, a
+formula with an extra conditioning variable, and the first of the two
+template formulas above. Lean accepted all three proofs at the first
+attempt.
+
 ## What is trusted
 
 - Lean's kernel, Mathlib, and PearlDoCalculus with its soundness theorem
