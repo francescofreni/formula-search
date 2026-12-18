@@ -14,9 +14,16 @@ becomes ``E / sum_{A} { E }`` for the other outputs ``A`` of ``E``. A summed
 copy such as ``T'`` becomes ``T`` bound by its sum. The one change of shape
 serves such copies: a sum whose scope reads two versions of a variable is
 moved inside the product, onto the factors that read the summed version.
-A formula with a factor that reads two versions has no term and is rejected.
 :func:`to_hiprof` writes a term back in hiprof's syntax, so that the two
 formulas can be compared.
+
+Where no sum can move, as in ``sum_{X', Z, Z'} { p(X', Z) p(Z' | X') ... }``,
+whose two terms need both ``Z`` and ``Z'``, the formula has no term of
+``DoCalc.Expr``. It is then translated with *versions*: each copy keeps its
+name, ``Z'`` is version 1 of ``Z``, and the Lean term is a ``VExpr`` of
+``versions.lean``, whose terms say which version of each variable they
+read. :func:`lowered` returns to names alone once every scope reads one
+version of each variable.
 """
 
 from __future__ import annotations
@@ -43,7 +50,22 @@ from ..expression import Sum as ExpressionSum
 
 
 class UnsupportedFormula(ValueError):
-    """The formula has no literal translation into ``DoCalc.Expr``."""
+    """The formula has no literal translation into a Lean term."""
+
+
+class VersionClash(UnsupportedFormula):
+    """A scope reads two versions of a variable, so the formula needs them."""
+
+
+def base(name: str) -> str:
+    """Return the variable that ``name`` is a version of."""
+    return name.partition("'")[0]
+
+
+def version(name: str) -> int:
+    """Return 0 for a variable, 1 for ``X'``, and ``k + 1`` for ``X'k``."""
+    _, prime, index = name.partition("'")
+    return int(index or 0) + 1 if prime else 0
 
 
 @dataclass(frozen=True)
@@ -245,15 +267,142 @@ def from_expression(expression: Expression) -> LeanExpr:
     raise TypeError(f"Unknown expression: {type(expression).__name__}")
 
 
-def from_hiprof(source: str) -> LeanExpr:
+def from_hiprof(source: str, *, versions: bool = False) -> LeanExpr:
     """Translate an observational formula in hiprof's syntax.
 
+    A formula whose scopes each read one version of every variable becomes
+    a term over the names of the variables. Any other formula keeps its
+    copies as versions (:func:`has_versions`).
+
+    :param versions: Keep every copy as a version, even where a sum could
+        move inside a product instead.
     :raises ValueError: If hiprof rejects the formula.
-    :raises UnsupportedFormula: If it has an intervention, a free copy, a
-        variable and its copy read in one scope, or a conditional division
-        whose denominator conditions on outputs that it keeps.
+    :raises UnsupportedFormula: If it has an intervention, a free copy, or
+        a conditional division whose denominator conditions on outputs that
+        it keeps.
     """
-    return _from_hiprof(parse_and_validate(source).formula, {})
+    formula = parse_and_validate(source).formula
+    try:
+        if not versions:
+            return _from_hiprof(formula, {})
+    except VersionClash:
+        pass
+    expr = _versioned(formula)
+    loose = sorted(name for name in free(expr) if version(name))
+    if loose:
+        raise UnsupportedFormula(
+            f"The copies {', '.join(loose)} are not summed."
+        )
+    return expr
+
+
+def _versioned(node: Formula) -> LeanExpr:
+    """Translate a formula with each copy kept as a version."""
+    if isinstance(node, BaseKernel):
+        if node.treatments:
+            raise UnsupportedFormula(
+                "The formula has an intervention, so it is not observational."
+            )
+        # hiprof rejects a term that reads two versions of a variable.
+        return Prob(
+            frozenset(map(_versioned_name, node.outputs)),
+            frozenset(map(_versioned_name, node.inputs)),
+        )
+    if isinstance(node, HiprofProduct):
+        return product(map(_versioned, node.factors))
+    if isinstance(node, Marginalisation):
+        bound = map(_versioned_name, node.variables)
+        return _sums(bound, _versioned(node.body))
+    if isinstance(node, InternalConditionalDivision):
+        body = _versioned(node.body)
+        rest = _divided(
+            body,
+            map(_versioned_name, node.denominator_outputs),
+            map(_versioned_name, node.denominator_inputs),
+        )
+        return Div(body, _sums(rest, body))
+    raise TypeError(f"Unknown formula node: {type(node).__name__}")
+
+
+def _versioned_name(variable: Variable) -> str:
+    if variable.copy_index is None:
+        return str(variable.name)
+    return f"{variable.name}'{variable.copy_index or ''}"
+
+
+def _sums(names: Iterable[str], body: LeanExpr) -> LeanExpr:
+    """Sum ``body`` over ``names``, the variables first and then each copy.
+
+    Each sum of a formula with versions binds one version, so the copies
+    have a sum each, in the order of their names.
+    """
+    names = sorted(names)
+    plain = frozenset(name for name in names if not version(name))
+    for name in reversed([name for name in names if version(name)]):
+        body = Sum(frozenset({name}), body)
+    return Sum(plain, body) if plain else body
+
+
+def _divided(
+    body: LeanExpr, given: Iterable[str], inputs: Iterable[str]
+) -> frozenset[str]:
+    """Return the outputs of ``body`` that a conditional division sums."""
+    kernel = signature(body)
+    if kernel is None or frozenset(inputs) != kernel.inputs:
+        raise UnsupportedFormula(
+            "A conditional division whose denominator conditions on "
+            "outputs that it keeps is not supported."
+        )
+    rest = kernel.outputs - frozenset(given)
+    if not rest:
+        raise UnsupportedFormula("A conditional division leaves no output.")
+    return rest
+
+
+def has_versions(expr: LeanExpr) -> bool:
+    """Return whether ``expr`` names a copy of a variable."""
+    return any(version(name) for name in variables(expr))
+
+
+def lowered(expr: LeanExpr) -> LeanExpr | None:
+    """Return ``expr`` over the names of the variables, without versions.
+
+    Each sum then rebinds its variables by name, as in ``DoCalc.Expr``.
+
+    :returns: ``None`` if a term reads a version other than the one that its
+        scope gives: version 0 outside every sum, and the version that an
+        enclosing sum binds.
+    """
+    return _lowered(expr, {})
+
+
+def _lowered(expr: LeanExpr, scope: Mapping[str, int]) -> LeanExpr | None:
+    if isinstance(expr, Prob):
+        if any(
+            scope.get(base(name), 0) != version(name)
+            for name in expr.outputs | expr.inputs
+        ):
+            return None
+        return Prob(
+            frozenset(map(base, expr.outputs)),
+            frozenset(map(base, expr.inputs)),
+        )
+    if isinstance(expr, One):
+        return expr
+    if isinstance(expr, Sum):
+        inner = {**scope, **{base(v): version(v) for v in expr.variables}}
+        body = _lowered(expr.body, inner)
+        if body is None:
+            return None
+        return Sum(frozenset(map(base, expr.variables)), body)
+    if isinstance(expr, Mul):
+        left, right = expr.left, expr.right
+    else:
+        left, right = expr.numerator, expr.denominator
+    low, high = _lowered(left, scope), _lowered(right, scope)
+    if low is None or high is None:
+        return None
+    return Mul(low, high) if isinstance(expr, Mul) else Div(low, high)
 
 
 def _from_hiprof(node: Formula, names: Mapping[Variable, str]) -> LeanExpr:
@@ -283,12 +432,12 @@ def _from_marginalisation(
         return _from_hiprof(nested, names)
     bound = {v: v.name for v in node.variables}
     if len(set(bound.values())) < len(bound):
-        raise UnsupportedFormula("A sum binds two copies of one variable.")
+        raise VersionClash("A sum binds two copies of one variable.")
     captured = sorted(
         str(v) for v in _free(node) if names.get(v, v.name) in bound.values()
     )
     if captured:
-        raise UnsupportedFormula(
+        raise VersionClash(
             "A sum reads a variable and its summed copy in one scope: "
             + ", ".join(captured)
         )
@@ -300,17 +449,11 @@ def _from_division(
     node: InternalConditionalDivision, names: Mapping[Variable, str]
 ) -> LeanExpr:
     body = _from_hiprof(node.body, names)
-    kernel = signature(body)
-    given = frozenset(_name(v, names) for v in node.denominator_outputs)
-    inputs = frozenset(_name(v, names) for v in node.denominator_inputs)
-    if kernel is None or inputs != kernel.inputs:
-        raise UnsupportedFormula(
-            "A conditional division whose denominator conditions on "
-            "outputs that it keeps is not supported."
-        )
-    rest = kernel.outputs - given
-    if not rest:
-        raise UnsupportedFormula("A conditional division leaves no output.")
+    rest = _divided(
+        body,
+        (_name(v, names) for v in node.denominator_outputs),
+        (_name(v, names) for v in node.denominator_inputs),
+    )
     return Div(body, Sum(rest, body))
 
 
@@ -487,3 +630,34 @@ def to_lean(expr: LeanExpr, index: Mapping[str, int]) -> str:
         expr.denominator, index
     )
     return f"(.div {top} {bottom})"
+
+
+def lean_versions(names: Iterable[str], index: Mapping[str, int]) -> str:
+    """Write the versions of ``names`` as a Lean list, without version 0."""
+    pairs = sorted((index[base(n)], version(n)) for n in names if version(n))
+    return "[" + ", ".join(f"({v}, {k})" for v, k in pairs) + "]"
+
+
+def to_lean_versions(expr: LeanExpr, index: Mapping[str, int]) -> str:
+    """Write ``expr`` as a parenthesised Lean term of type ``VExpr (Fin n)``.
+
+    Each sum of ``expr`` binds one version.
+    """
+    if isinstance(expr, Prob):
+        term = lean_prob(
+            map(base, expr.outputs), map(base, expr.inputs), (), index
+        )
+        versions = lean_versions(expr.outputs | expr.inputs, index)
+        return f"(.atom {term} {versions})"
+    if isinstance(expr, One):
+        return "(.atom .one [])"
+    if isinstance(expr, Sum):
+        (copy,) = {version(name) for name in expr.variables}
+        bound = lean_set(map(base, expr.variables), index)
+        return f"(.sum {bound} {copy} {to_lean_versions(expr.body, index)})"
+    if isinstance(expr, Mul):
+        rule, left, right = "mul", expr.left, expr.right
+    else:
+        rule, left, right = "div", expr.numerator, expr.denominator
+    sides = (to_lean_versions(side, index) for side in (left, right))
+    return f"(.{rule} {' '.join(sides)})"

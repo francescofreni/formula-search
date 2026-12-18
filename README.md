@@ -349,11 +349,13 @@ src/formula_search/
 └── lean/
     ├── ir.py                    formulas as terms of PearlDoCalculus
     ├── search.py                deterministic search for a derivation
+    ├── simplify.py              rewriting a formula into a simpler one
     ├── emit.py                  derivations as Lean files
     ├── checker.py               the verdict of Lean on a file
     ├── llm.py                   proofs by a language model, as a fallback
     ├── certify.py               the whole pipeline
-    └── support.lean             lemmas included in every file
+    ├── support.lean             lemmas included in every file
+    └── versions.lean            formulas that read copies of a variable
 tests/
 ```
 

@@ -36,17 +36,72 @@ python -m formula_search.lean \
    a quotient or `icd` conditioning, and a sum with a weight an average. Only
    the steps of do-calculus between them are searched, breadth first, in a
    fixed order.
-3. **Write** (`emit.py`). The derivation becomes one `have` line per step,
+3. **Simplify** (`simplify.py`, no model), only if the search finds nothing.
+   The formula is rewritten into a simpler one that equals it, and the
+   search runs on the result. See [below](#simplifying-first).
+4. **Write** (`emit.py`). The derivation becomes one `have` line per step,
    whose side conditions (d-separation, disjointness) Lean decides.
-4. **Check** (`checker.py`). Lean compiles the file. It is accepted only if
+5. **Check** (`checker.py`). Lean compiles the file. It is accepted only if
    Lean reports no error and `formula_identifies` depends on no axiom beyond
    Lean's three standard ones.
-5. **Fall back** (`llm.py`, optional). If the search finds nothing, a language
+6. **Fall back** (`llm.py`, optional). If the search finds nothing, a language
    model writes the tactic proof, sees Lean's errors, and tries again. It
    fills in a fixed statement and may not declare anything.
 
 Lean is the only judge. A mistake in the search or by the model can lose a
 proof, but cannot certify a wrong formula.
+
+## Simplifying first
+
+The search needs every part of the formula to equal a causal query. In
+
+```
+sum_{B}{p(B) icd_{T|B}{sum_{A}{p(A) p(T,Y|A,B)}}}      A -> Y; B -> A; B -> T; T -> Y
+```
+
+the inner sum equals none: it is `p(T | B)` times a back-door formula, and
+the division cancels `p(T | B)`. The simplifier removes such detours with a
+fixed list of rewritings, applied innermost first until nothing changes:
+
+- Rule 1 drops a conditioning variable that the graph separates from the
+  outputs of its term, `p(T | A, B) = p(T | B)`;
+- the chain rule splits a joint term, `p(T, Y | A, B) = p(Y | A, B, T)
+  p(T | A, B)`, in a topological order of the graph;
+- a summed variable that one term alone outputs is summed out,
+  `sum_{W}{p(A, W | C)} = p(A | C)`;
+- a sum moves inside another sum, and a factor out of a sum that it does
+  not depend on;
+- a divisor cancels, `(a b) / b = a`.
+
+Here the formula becomes `sum_{A}{p(A) p(Y|A,T)}`, which the search proves.
+The Lean file then has two parts: `derives_simple`, the derivation of the
+simpler formula, and the proof that the two formulas are equal, one line
+per rewriting.
+
+## Copies in one scope
+
+`sum_{M,X',Z,Z'}{p(X',Z) p(Z'|X') p(M|X,Z') p(Y|X,M,Z)}` reads `Z` and its
+copy `Z'` in one scope, wherever the sums are placed, and `DoCalc.Expr`
+has one value for each variable. `versions.lean` adds formulas whose terms
+say which *version* of each variable they read: version 0 is the variable
+and version `k` its `k`-th copy. They are the type `VExpr`, with the value
+`veval`, and every derivation of the library holds at any choice of
+versions (`veval_lift`).
+
+A formula that needs versions is stated as a `VExpr`, and the theorem reads
+the query at version 0:
+
+```lean
+theorem formula_identifies (M : G.CausalModel α) (hpos : ∀ a, M.marginal Uᶜ a ≠ 0)
+    (σ : ∀ p : Fin 4 × ℕ, α p.1) :
+    CausalLean.veval M formula σ = eval M query (fun v => σ (v, 0))
+```
+
+Its proof is the simplifier's: in `Z -> X; Z -> Y; X -> M; M -> Y`, Rule 1
+turns `p(M | X, Z')` into `p(M | X)`, then `Z'` and `X'` are summed out, and
+what is left, `sum_{M,Z}{p(M|X) p(Y|M,Z) p(Z)}`, has no copy.
+`from_hiprof(formula, versions=True)` states any formula with copies in
+this way.
 
 ## Outcomes
 
@@ -91,15 +146,24 @@ proof (December 2026):
 
 | formulas | valid | proved, and accepted by Lean | proofs of invalid formulas |
 | --- | ---: | ---: | ---: |
-| ID, equivalent queries, templates, derivation search, and library, on the curated tasks and 15 random ones | 2221 | 2219 | 0 of 706 |
+| ID, equivalent queries, templates, derivation search, and library, on the curated tasks and 15 random ones | 2221 | 2221 | 0 of 706 |
 | logged by the post-training runs, on 49 graphs | 165 | 165 | none invalid |
-| the 15 one-step formulas, on the four variants of the four-node DAG | 27 | 25 | 0 of 33 |
+| the 15 one-step formulas, on the four variants of the four-node DAG | 27 | 27 | 0 of 33 |
 
-The two template formulas without a proof need a derivation that does not
-follow the formula. The two one-step cases are one formula that is
-`unsupported` (see the limits). A search takes milliseconds on small graphs
-and at most a few seconds; Lean takes 2 to 10 seconds a proof, and up to a
-minute on graphs of eleven or twelve vertices, latents included.
+Four of these proofs come from the simplifier: two template formulas with a
+detour through a quotient, and the one-step formula with two versions of
+`Z` in one scope, on two graphs. All the others follow the formula as
+written. A search takes milliseconds on small graphs and at most a few
+seconds; Lean takes 2 to 10 seconds a proof, and up to a minute on graphs
+of eleven or twelve vertices, latents included.
+
+The simplifier and the versions are needed by four formulas only, so they
+were also tried alone, on 327 formulas from the same sets
+(`--route simplify` and `--route versions` do this on all of them). Through
+the simplifier alone, 162 of the 211 valid formulas get a proof, and the
+other 49 have no simpler form. Stated with versions, all 75 valid formulas
+with a copy get a proof. These proofs use fifteen different sets of
+rewritings, and Lean accepted one proof of each.
 
 The fallback was tried by hand on three formulas, with a language model
 given the prompt of `llm.py` and no access to Lean: the front-door formula, a
@@ -113,12 +177,15 @@ attempt.
   `derives_sound`.
 - `support.lean`, a few lemmas proved from the library and included in
   every file, so Lean checks them each time.
+- `versions.lean`, included in the files that use it and proved in the same
+  way. For a formula stated with versions, the meaning of the statement
+  rests on its definitions of `VExpr` and `veval`, about twenty lines.
 - The statement: that `G`, `query`, and `formula` in the file are the graph,
   the query, and the formula that were meant. They are a few lines at the
   top of the file, with the names of the variables in a comment.
 
-Nothing else is trusted: not the search, not the model, not this package's
-do-calculus.
+Nothing else is trusted: not the search, not the simplifier, not the model,
+not this package's do-calculus.
 
 ## Limits
 
@@ -126,16 +193,14 @@ do-calculus.
   a positive observed law, not about the linear Gaussian models of HiProF.
 - **No refutation.** An invalid formula gets no proof, and no proof of
   invalidity either.
-- **Two versions of a variable in one scope.** `sum` in `DoCalc.Expr`
-  rebinds a variable by name. A flat sum such as
-  `sum_{M,X'}{p(M|X) p(X') p(Y|M,X')}` is stated in the equal nested form
-  `sum_{M}{p(M|X) sum_{X'}{p(X') p(Y|M,X')}}`, written in a comment in the
-  file. A formula whose factors force two versions into one scope, such as
-  `sum_{X',Z,Z'}{p(X',Z) p(Z'|X') ...}`, is `unsupported`.
+- **Copies.** `sum` in `DoCalc.Expr` rebinds a variable by name. A flat sum
+  such as `sum_{M,X'}{p(M|X) p(X') p(Y|M,X')}` is stated in the equal nested
+  form `sum_{M}{p(M|X) sum_{X'}{p(X') p(Y|M,X')}}`, written in a comment in
+  the file; that step of the translation is not checked by Lean. Only a
+  formula that has no such form is stated with versions, and the fallback
+  does not cover it.
 - **Observational formulas only**, with `int` read as `sum`.
-- **Derivations that follow the formula.** The search rewrites the formula
-  in two ways only: it moves out of a sum what does not depend on its
-  variables, and it nests a sum over two or three variables. A valid formula
-  that needs another rearrangement, such as
-  `sum_{B}{p(B) icd_{T|B}{sum_{A}{p(A) p(T,Y|A,B)}}}` in
-  `A -> Y; B -> A; B -> T; T -> Y`, is left to the fallback.
+- **Not complete.** The search follows the shape of the formula, and the
+  simplifier has a fixed list of rewritings, so a valid formula can still
+  be left without a proof, and to the fallback. None of the formulas above
+  is, but all of them come from this repository's own generators and runs.

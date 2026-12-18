@@ -22,6 +22,12 @@ lost the factors that do not depend on its variables, and then on its
 :func:`~formula_search.lean.ir.nestings`, in which a sum over several
 variables is a sum over each in turn.
 
+Last, the formula is rewritten into a simpler one that equals it
+(:mod:`formula_search.lean.simplify`) and the search runs on the result.
+This covers a formula with a part that equals no causal query, and a
+formula whose terms read two versions of a variable in one scope, which is
+searched only in this way.
+
 Before each rule of probability the goal may move to any query in its
 do-calculus class. The search tries the classes, the orders, and the
 weights in a fixed order and returns the first proof found, so it is
@@ -47,12 +53,17 @@ from .ir import (
     One,
     Prob,
     Sum,
+    base,
     factors,
+    has_versions,
+    lowered,
     nestings,
     product,
     pulled,
     signature,
+    variables,
 )
+from .simplify import Rewrite, refl, simplifications
 
 Path: TypeAlias = tuple[Query, ...]
 
@@ -150,6 +161,21 @@ class Nested:
 Proof: TypeAlias = (
     Base | Marginal | Chain | Conditional | Average | Pulled | Nested
 )
+
+
+@dataclass(frozen=True)
+class Simplified:
+    """A derivation of a simpler formula that equals ``expr``.
+
+    ``rewrite`` leads from ``expr`` to the simpler formula, without
+    do-calculus except for Rule 1 inside a term, and ``premise`` derives
+    that formula, :func:`~formula_search.lean.ir.lowered`, from the query.
+    """
+
+    query: Query
+    expr: LeanExpr
+    rewrite: Rewrite
+    premise: Proof
 
 
 class BudgetExceeded(RuntimeError):
@@ -345,15 +371,56 @@ def find_proof(
     expr: LeanExpr,
     *,
     budget: int = DEFAULT_BUDGET,
-) -> Proof | None:
+) -> Proof | Simplified | None:
     """Search for a derivation of ``query = expr`` in ``graph``.
 
+    :param budget: The largest number of goals and queries to visit for the
+        formula as written, and again for its simpler forms.
     :returns: The first derivation found, or ``None`` if there is none of
         the shapes searched or the budget runs out.
     """
+    if not {base(name) for name in variables(expr)} <= graph.nodes:
+        return None
+    if not has_versions(expr):
+        proof = _search(Prover(graph, budget), query, expr)
+        if proof is not None:
+            return proof
+    return find_simplified(graph, query, expr, budget=budget)
+
+
+def find_simplified(
+    graph: ADMG,
+    query: Query,
+    expr: LeanExpr,
+    *,
+    budget: int = DEFAULT_BUDGET,
+) -> Simplified | None:
+    """Search for a derivation of a simpler formula that equals ``expr``.
+
+    The simpler forms are those of
+    :func:`~formula_search.lean.simplify.simplifications`, and for a formula
+    with versions also the formula itself, which is then only lowered.
+    """
+    if not {base(name) for name in variables(expr)} <= graph.nodes:
+        return None
+    rewrites = simplifications(graph, expr)
+    if has_versions(expr):
+        rewrites.insert(0, refl(expr))
+    prover = Prover(graph, budget)
+    for rewrite in rewrites:
+        simple = lowered(rewrite.after)
+        if simple is None:
+            continue
+        premise = _search(prover, query, simple)
+        if premise is not None:
+            return Simplified(query, expr, rewrite, premise)
+    return None
+
+
+def _search(prover: Prover, query: Query, expr: LeanExpr) -> Proof | None:
+    """Derive ``expr`` as written, pulled, or nested, within the budget."""
     if isinstance(expr, One) or signature(expr) is None:
         return None
-    prover = Prover(graph, budget)
     try:
         proof = _direct(prover, query, expr)
         if proof is not None:

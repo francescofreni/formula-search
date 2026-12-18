@@ -27,13 +27,17 @@ from formula_search.lean.checker import Check
 from formula_search.lean.ir import (
     Div,
     Mul,
+    One,
     Prob,
     Sum,
+    has_versions,
+    lowered,
     nestings,
     pulled,
     signature,
     to_hiprof,
     to_lean,
+    to_lean_versions,
 )
 from formula_search.lean.search import (
     Average,
@@ -42,7 +46,9 @@ from formula_search.lean.search import (
     Marginal,
     Nested,
     Pulled,
+    Simplified,
 )
+from formula_search.lean.simplify import Rewrite, simplifications
 
 PROJECT = LeanProject.find()
 needs_lean = pytest.mark.skipif(
@@ -56,8 +62,12 @@ F1 = "sum_{Z,M}{p(Z) p(M|X) p(Y|X,M,Z)}"
 FOUR_NODES = "Z -> X; Z -> Y; X -> M; M -> Y"
 COLLIDER = "A -> B; A -> Y; X -> B; X -> Y"
 JOINT_COPY = "sum_{M,X',Z}{p(X',Z) p(M|X,Z) p(Y|M,X',Z)}"
-# Its innermost scope would read two versions of Z.
+# Its first two terms need Z and its copy at once, wherever the sums are.
 TWO_VERSIONS = "sum_{M,X',Z,Z'}{p(X',Z) p(Z'|X') p(M|X,Z') p(Y|X,M,Z)}"
+# The summand of the inner sum equals no causal query: it is p(X | B) times
+# a back-door formula, and the division cancels p(X | B).
+DETOUR = "sum_{B}{p(B) icd_{X|B}{sum_{A}{p(A) p(X,Y|A,B)}}}"
+DETOUR_GRAPH = "A -> Y; B -> A; B -> X; X -> Y"
 
 # Valid formulas, each with the graph in which it identifies p(Y | do(X)).
 VALID = {
@@ -100,6 +110,17 @@ VALID = {
     ),
     "joint weight": (COLLIDER, "sum_{A,B}{p(A,B) p(Y|A,B,X)}"),
     "weight of an inner sum": (COLLIDER, "sum_{A,B}{p(A) p(B|A) p(Y|A,B,X)}"),
+    "detour through a quotient": (DETOUR_GRAPH, DETOUR),
+    # The divisor that cancels is itself a sum over B.
+    "divisor with a sum": (
+        COLLIDER,
+        "sum_{A}{p(A) icd_{X|A}{sum_{B}{p(B) p(X,Y|A,B)}}}",
+    ),
+    "two versions in one scope": (FOUR_NODES, TWO_VERSIONS),
+    "two versions in one scope, with X -> Y": (
+        f"{FOUR_NODES}; X -> Y",
+        TWO_VERSIONS,
+    ),
 }
 
 # Formulas that are not valid in their graph.
@@ -111,6 +132,8 @@ INVALID = {
     "F1 with Z -> M": (f"{MEDIATOR}; Z -> M", F1),
     "no adjustment": (BACK_DOOR, "p(Y|X)"),
     "bow arc": ("X -> Y; X <-> Y", "p(Y|X)"),
+    "two versions with Z -> M": (f"{FOUR_NODES}; Z -> M", TWO_VERSIONS),
+    "detour with B -> Y": (f"{DETOUR_GRAPH}; B -> Y", DETOUR),
 }
 
 
@@ -140,8 +163,8 @@ def test_quotient_divides_by_its_own_marginal() -> None:
     "formula",
     [
         "p(Y | do(X))",
-        TWO_VERSIONS,
         "p(Y|X')",
+        "sum_{Z'}{p(Z'|X') p(X',Z)}",
     ],
 )
 def test_untranslatable_formulas_are_rejected(formula: str) -> None:
@@ -156,6 +179,35 @@ def test_sum_over_a_copy_moves_inside() -> None:
     flat = "sum_{M,Z,Z'}{p(Z) p(Z') p(M|X,Z') p(Y|M,Z)}"
     nested = "sum_{M,Z}{p(Z) sum_{Z'}{p(Z') p(M|X,Z')} p(Y|M,Z)}"
     assert from_hiprof(flat) == from_hiprof(nested)
+
+
+def test_two_versions_in_one_scope_stay_copies() -> None:
+    expr = from_hiprof(TWO_VERSIONS)
+    assert has_versions(expr) and lowered(expr) is None
+    assert isinstance(expr, Sum) and expr.variables == frozenset("MZ")
+    copies = expr.body
+    assert isinstance(copies, Sum) and copies.variables == {"X'"}
+    assert isinstance(copies.body, Sum) and copies.body.variables == {"Z'"}
+    index = {"Z": 0, "X": 1, "M": 2, "Y": 3}
+    assert to_lean_versions(from_hiprof("sum_{X'}{p(X',Z)}"), index) == (
+        "(.sum {1} 0 (.atom (.prob {0, 1} ∅ ∅) []))"
+    )
+    assert to_lean_versions(
+        from_hiprof("sum_{X',Z'}{p(X',Z) p(Z'|X')}", versions=True), index
+    ) == (
+        "(.sum {1} 1 (.sum {0} 1 (.mul (.atom (.prob {0, 1} ∅ ∅) [(1, 1)]) "
+        "(.atom (.prob {0} {1} ∅) [(0, 1), (1, 1)]))))"
+    )
+
+
+def test_versions_are_kept_on_request() -> None:
+    flat = "sum_{M,X'}{p(M|X) p(X') p(Y|M,X')}"
+    assert not has_versions(from_hiprof(flat))
+    expr = from_hiprof(flat, versions=True)
+    assert has_versions(expr) and lowered(expr) is None
+    nested = from_hiprof("sum_{M}{p(M|X) sum_{X'}{p(X') p(Y|M,X')}}")
+    assert lowered(from_hiprof(to_hiprof(nested), versions=True)) == nested
+    assert lowered(nested) == nested
 
 
 @pytest.mark.parametrize("name", VALID)
@@ -232,6 +284,59 @@ def test_shapes_follow_the_formula() -> None:
     assert proof.variant == from_hiprof("sum_{A}{sum_{B}{p(A,B) p(Y|A,B,X)}}")
 
 
+def _steps(rewrite: Rewrite) -> list[str]:
+    """Return the rules of a rewriting, in order, without congruences."""
+    if rewrite.parts:
+        return [rule for part in rewrite.parts for rule in _steps(part)]
+    return [rewrite.rule]
+
+
+def test_simplification_removes_a_detour() -> None:
+    graph, expr = ADMG.parse(DETOUR_GRAPH), from_hiprof(DETOUR)
+    back_door = from_hiprof("sum_{A}{p(A) p(Y|A,X)}")
+    whole, split = simplifications(graph, expr)
+    assert whole.before == split.before == expr
+    assert split.after == back_door and "Div(" in repr(whole.after)
+    assert {"chain", "rule1", "marg", "cancel"} <= set(_steps(split))
+    proof = find_proof(graph, QUERY, expr)
+    assert isinstance(proof, Simplified) and proof.rewrite == split
+    assert proof.premise.expr == back_door
+
+
+def test_simplification_follows_the_graph() -> None:
+    graph = ADMG.parse(FOUR_NODES)
+    term = from_hiprof("p(M|X,Z)")
+    (dropped,) = simplifications(graph, term)
+    assert _steps(dropped) == ["rule1"]
+    assert dropped.after == from_hiprof("p(M|X)")
+    assert not simplifications(ADMG.parse(f"{FOUR_NODES}; Z -> M"), term)
+
+    summed = from_hiprof("sum_{M}{p(Z) p(M|X)}")
+    (gone,) = simplifications(graph, summed)
+    assert gone.after == from_hiprof("p(Z)") and "marg" in _steps(gone)
+    one = from_hiprof("sum_{M}{p(M|X)}")
+    assert simplifications(graph, one)[0].after == One()
+
+
+def test_two_versions_are_summed_out() -> None:
+    graph, expr = ADMG.parse(FOUR_NODES), from_hiprof(TWO_VERSIONS)
+    proof = find_proof(graph, QUERY, expr)
+    assert isinstance(proof, Simplified)
+    assert not has_versions(proof.rewrite.after)
+    assert proof.premise.expr == lowered(proof.rewrite.after)
+    simple = proof.premise.expr
+    assert isinstance(simple, Sum) and simple.variables == frozenset("MZ")
+    assert signature(simple) == signature(from_hiprof("p(Y|X)"))
+    source = lean_file(Problem.of(graph, QUERY, expr), proof)
+    assert "def formula : CausalLean.VExpr (Fin 4) := (.sum {0, 2} 0" in source
+    assert "(.atom (.prob {0, 1} ∅ ∅) [(1, 1)])" in source
+    assert (
+        "CausalLean.veval M formula σ = eval M query (fun v => σ (v, 0))"
+        in source
+    )
+    assert "sorry" not in source
+
+
 def test_nestings_take_every_order() -> None:
     expr = from_hiprof("sum_{A,B}{p(A,B) p(Y|A,B,X)}")
     body = from_hiprof("p(A,B) p(Y|A,B,X)")
@@ -275,6 +380,18 @@ def test_certify_reports_unsupported_and_unproved() -> None:
     )
     assert certify(BACK_DOOR, "p(Y | do(X))", "p(Y|W)").status == "unsupported"
     assert certify(BACK_DOOR, "p(Y | do(X))", "p(Y|X)").status == "unproved"
+
+
+def test_fallback_leaves_versions_alone() -> None:
+    graph, formula = INVALID["two versions with Z -> M"]
+    result = certify(
+        graph,
+        "p(Y | do(X))",
+        formula,
+        project=LeanProject(Path(), ""),
+        model=Scripted(),
+    )
+    assert result.status == "unproved" and not result.attempts
 
 
 class Scripted:
@@ -377,6 +494,35 @@ def test_lean_rejects_a_derivation_in_the_wrong_graph() -> None:
     assert proof is not None
     wrong = Problem.of(ADMG.parse(f"{MEDIATOR}; Z -> M"), QUERY, expr)
     assert not check(lean_file(wrong, proof), PROJECT).accepted
+
+
+@needs_lean
+def test_lean_rejects_versions_in_the_wrong_graph() -> None:
+    assert PROJECT is not None
+    expr = from_hiprof(TWO_VERSIONS)
+    proof = find_proof(ADMG.parse(FOUR_NODES), QUERY, expr)
+    assert proof is not None
+    wrong = Problem.of(ADMG.parse(f"{FOUR_NODES}; Z -> M"), QUERY, expr)
+    assert not check(lean_file(wrong, proof), PROJECT).accepted
+
+
+@needs_lean
+@pytest.mark.parametrize(
+    "formula",
+    [
+        "sum_{M,X'}{p(M|X) p(X') p(Y|M,X')}",
+        # The sum over M and Z is split in two.
+        "sum_{M,X',Z}{p(Z) p(M|X,Z) p(X') p(Y|M,X')}",
+    ],
+)
+def test_lean_accepts_kept_versions(formula: str) -> None:
+    assert PROJECT is not None
+    graph = ADMG.parse(FOUR_NODES)
+    expr = from_hiprof(formula, versions=True)
+    proof = find_proof(graph, QUERY, expr)
+    assert isinstance(proof, Simplified)
+    source = lean_file(Problem.of(graph, QUERY, expr), proof)
+    assert check(source, PROJECT).accepted
 
 
 @needs_lean

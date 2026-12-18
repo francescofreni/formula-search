@@ -13,7 +13,7 @@ from .ir import (
     from_hiprof,
     to_hiprof,
 )
-from .search import Proof, find_proof
+from .search import Proof, Simplified, find_proof, find_simplified
 
 __all__ = [
     "Certificate",
@@ -21,10 +21,12 @@ __all__ = [
     "LeanProject",
     "Problem",
     "Proof",
+    "Simplified",
     "UnsupportedFormula",
     "certify",
     "check",
     "find_proof",
+    "find_simplified",
     "from_expression",
     "from_hiprof",
     "lean_file",

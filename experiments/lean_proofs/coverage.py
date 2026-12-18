@@ -17,6 +17,11 @@ Run from the repository root::
 
 ``--lean N`` checks at most ``N`` proofs of each set, chosen at random with
 a fixed seed, and needs ``PEARL_DOCALCULUS_DIR``.
+
+``--route`` tests one part of the search on every formula. With ``simplify``
+the formula as written is not searched, only its simpler forms. With
+``versions`` every copy is kept as a version, so no sum moves during the
+translation; the formulas without a copy are left out.
 """
 
 from __future__ import annotations
@@ -48,9 +53,11 @@ from formula_search.lean import (
     UnsupportedFormula,
     check,
     find_proof,
+    find_simplified,
     from_hiprof,
     lean_file,
 )
+from formula_search.lean.ir import has_versions
 from formula_search.suite import CURATED, Task, random_tasks
 
 T = TypeVar("T")
@@ -149,9 +156,15 @@ def one_step() -> Iterator[Case]:
             yield ONE_STEP_GRAPH + extra, "X", "Y", formula
 
 
-def judge(case: Case) -> dict[str, Any] | None:
+def judge(case: Case, route: str = "search") -> dict[str, Any] | None:
     """Return HiProF's verdict on a case, and the proof found, if any."""
     graph, treatment, outcome, formula = case
+    try:
+        expr = from_hiprof(formula, versions=route == "versions")
+    except UnsupportedFormula:
+        expr = None
+    if route == "versions" and (expr is None or not has_versions(expr)):
+        return None
     target = f"p({outcome} | do({treatment}))"
     try:
         valid = limited(
@@ -164,11 +177,10 @@ def judge(case: Case) -> dict[str, Any] | None:
     row: dict[str, Any] = {"case": case, "valid": valid}
     admg = ADMG.parse(graph)
     query = Query(frozenset({outcome}), frozenset({treatment}))
-    try:
-        expr = from_hiprof(formula)
-    except UnsupportedFormula:
+    if expr is None:
         return row | {"status": "unsupported"}
-    proof = find_proof(admg, query, expr)
+    find = find_simplified if route == "simplify" else find_proof
+    proof = find(admg, query, expr)
     if proof is None:
         return row | {"status": "no proof"}
     source = lean_file(Problem.of(admg, query, expr), proof)
@@ -179,6 +191,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--lean", type=int, default=0, metavar="N")
     parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument(
+        "--route",
+        choices=["search", "simplify", "versions"],
+        default="search",
+    )
     args = parser.parse_args()
     project = LeanProject.find() if args.lean else None
     if args.lean and project is None:
@@ -190,7 +207,11 @@ def main() -> None:
         "one-step": one_step,
     }
     for name, cases in sets.items():
-        rows = [row for case in dict.fromkeys(cases()) if (row := judge(case))]
+        rows = [
+            row
+            for case in dict.fromkeys(cases())
+            if (row := judge(case, args.route))
+        ]
         counts = Counter((row["valid"], row["status"]) for row in rows)
         print(f"{name}: {len(rows)} formulas")
         for (valid, status), count in sorted(counts.items(), reverse=True):

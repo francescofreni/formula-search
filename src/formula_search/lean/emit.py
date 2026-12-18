@@ -12,6 +12,13 @@ observed variables follow in a topological order, so every edge goes up and
 the identity is a rank. Each step is a ``have`` with its statement written
 out, so that side conditions and equalities of sets are closed by
 ``decide``.
+
+A formula that the search first rewrites (:class:`~formula_search.lean.
+search.Simplified`) has a second part: the file derives the simpler formula
+from the query, and proves that the two formulas are equal by the steps of
+the rewriting, stated about ``CausalLean.veval`` of ``versions.lean``. A
+formula with versions is itself a ``VExpr``, and the theorem then reads the
+query at version 0 of every variable.
 """
 
 from __future__ import annotations
@@ -27,17 +34,23 @@ from .ir import (
     Div,
     LeanExpr,
     Mul,
+    One,
     Prob,
     Sum,
     UnsupportedFormula,
+    base,
     factors,
+    has_versions,
     lean_prob,
     lean_set,
+    lean_versions,
     product,
     pulled,
     separate,
     to_hiprof,
     to_lean,
+    to_lean_versions,
+    version,
 )
 from .search import (
     Average,
@@ -48,8 +61,10 @@ from .search import (
     Nested,
     Proof,
     Pulled,
+    Simplified,
     averaged,
 )
+from .simplify import Rewrite
 
 IMPORTS = (
     "import PearlDoCalculus.Formula.Simplify\n"
@@ -104,6 +119,14 @@ class Problem:
     def term(self, expr: LeanExpr) -> str:
         return to_lean(expr, self.index)
 
+    @property
+    def versioned(self) -> bool:
+        """Whether the formula is a ``VExpr``, with copies as versions."""
+        return has_versions(self.formula)
+
+    def vterm(self, expr: LeanExpr) -> str:
+        return to_lean_versions(expr, self.index)
+
 
 def definitions(problem: Problem) -> str:
     """Return the definitions of the graph, the query, and the formula."""
@@ -132,6 +155,18 @@ def definitions(problem: Problem) -> str:
         if problem.latents
         else "∅"
     )
+    if problem.versioned:
+        kind = f"CausalLean.VExpr ({fin})"
+        formula = problem.vterm(problem.formula)
+        note = (
+            " A copy is a version of its\nvariable: a term reads version `k` "
+            "of each variable `v` that its list names by\n`(v, k)`, and "
+            "version 0 of the others, and `.sum S k` sums over version `k` "
+            "of `S`."
+        )
+    else:
+        kind, formula = f"Expr ({fin})", problem.term(problem.formula)
+        note = ""
     return f"""
 /-- The graph `{problem.graph}`. Numbering: {names}. -/
 def G : DAG ({fin}) where
@@ -146,8 +181,8 @@ def U : Finset ({fin}) := {latents}
 /-- The query `{problem.query}`. -/
 def query : Expr ({fin}) := {problem.prob(problem.query)}
 
-/-- The formula `{_written(problem.formula)}`. -/
-def formula : Expr ({fin}) := {problem.term(problem.formula)}
+/-- The formula `{_written(problem.formula)}`.{note} -/
+def formula : {kind} := {formula}
 
 """
 
@@ -159,12 +194,18 @@ def _written(formula: LeanExpr) -> str:
         return "formula"
 
 
-def header(problem: Problem) -> str:
+def header(problem: Problem, *, versions: bool = False) -> str:
     """Return the file up to the statement of ``derives_formula``.
 
     It holds the imports, the support lemmas, and the :func:`definitions`.
+
+    :param versions: Whether to include ``versions.lean``, which a formula
+        with versions or a rewriting needs.
     """
-    support = resources.files(__package__).joinpath("support.lean").read_text()
+    package = resources.files(__package__)
+    support = package.joinpath("support.lean").read_text()
+    if versions:
+        support += "\n" + package.joinpath("versions.lean").read_text()
     return (
         f"{IMPORTS}\n{support}\n"
         "open PearlDoCalculus DAG DoCalculus DoCalc Formula\n\n"
@@ -188,12 +229,273 @@ end {NAMESPACE}
 """
 
 
-def lean_file(problem: Problem, proof: Proof) -> str:
+def lean_file(problem: Problem, proof: Proof | Simplified) -> str:
     """Return a Lean file that proves the formula of ``problem`` by ``proof``."""
+    if isinstance(proof, Simplified):
+        return _simplified_file(problem, proof)
     writer = _Writer(problem)
     final = writer.derive(proof)
     body = "\n".join(f"  {line}" for line in [*writer.lines, f"exact {final}"])
     return f"{header(problem)}{STATEMENT}\n{body}\n{footer(problem)}"
+
+
+def _simplified_file(problem: Problem, proof: Simplified) -> str:
+    """Return the file for a formula that is rewritten and then derived."""
+    fin = f"Fin {problem.size}"
+    simple = proof.premise.expr
+    writer = _Writer(problem)
+    derived = writer.derive(proof.premise)
+    derivation = _indented([*writer.lines, f"exact {derived}"])
+    rewriter = _Rewriter(problem)
+    equal = rewriter.equal(proof.rewrite, simple)
+    if problem.versioned:
+        binder = f"\n    (σ : ∀ p : {fin} × ℕ, α p.1)"
+        claim = (
+            "CausalLean.veval M formula σ = eval M query (fun v => σ (v, 0))"
+        )
+        last = f"exact CausalLean.identifies hpos {equal} derives_simple σ"
+        reading = ", which is read at version 0 of every variable,"
+    else:
+        binder, claim = "", "eval M formula = eval M query"
+        last = (
+            f"exact (CausalLean.eval_of_veval {equal}).trans "
+            "(derives_sound derives_simple M hpos).symm"
+        )
+        reading = ""
+    return f"""{header(problem, versions=True)}\
+/-- A simpler formula, `{_written(simple)}`, which equals the formula. -/
+def simple : Expr ({fin}) := {problem.term(simple)}
+
+theorem derives_simple : Derives G U query simple := by
+{derivation}
+
+/-- The formula equals the query{reading} in every causal model
+on the graph with a positive observed law. -/
+theorem formula_identifies {{α : {fin} → Type*}} (M : G.CausalModel α)
+    (hpos : ∀ a, M.marginal Uᶜ a ≠ 0){binder} :
+    {claim} := by
+{_indented([*rewriter.lines, last])}
+
+#print axioms formula_identifies
+
+end {NAMESPACE}
+"""
+
+
+def _indented(lines: Iterable[str]) -> str:
+    return "\n".join(f"  {line}" for line in lines)
+
+
+def _bare(term: Prob) -> Prob:
+    """Return a term over the names of its variables, without versions."""
+    return Prob(
+        frozenset(map(base, term.outputs)), frozenset(map(base, term.inputs))
+    )
+
+
+class _Rewriter:
+    """The steps of a rewriting, as ``have`` lines about ``veval M``.
+
+    Each line states the two formulas in full, as ``VExpr`` terms, so that
+    Lean decides the side conditions and the equalities of sets.
+    """
+
+    def __init__(self, problem: Problem) -> None:
+        self.problem = problem
+        self.lines: list[str] = []
+        self._names: dict[Rewrite, str] = {}
+
+    def have(self, before: str, after: str, term: str) -> str:
+        """Add ``have s : veval M before = veval M after``; return ``s``."""
+        name = f"s{len(self.lines)}"
+        self.lines.append(
+            f"have {name} : CausalLean.veval M {before} = "
+            f"CausalLean.veval M {after} := {term}"
+        )
+        return name
+
+    def equal(self, rewrite: Rewrite, simple: LeanExpr) -> str:
+        """Add the steps from the formula to ``simple``, an expression.
+
+        :returns: The name of the conclusion. It is about the formula as a
+            ``VExpr`` if the formula has versions, and as an expression read
+            at version 0 otherwise.
+        """
+        p = self.problem
+        steps = []
+        start = p.vterm(rewrite.before)
+        if not p.versioned:
+            start = f"(.atom {p.term(rewrite.before)} [])"
+            steps.append(
+                self.have(
+                    start,
+                    p.vterm(rewrite.before),
+                    f"(CausalLean.veval_collapse {p.vterm(rewrite.before)} "
+                    f"[] {_DECIDE}).symm",
+                )
+            )
+        if not rewrite.trivial:
+            steps.append(self.write(rewrite))
+        end = f"(.atom {p.term(simple)} [])"
+        steps.append(
+            self.have(
+                p.vterm(rewrite.after),
+                end,
+                f"CausalLean.veval_collapse {p.vterm(rewrite.after)} [] "
+                f"{_DECIDE}",
+            )
+        )
+        return self.have(start, end, _trans(steps))
+
+    def write(self, rewrite: Rewrite) -> str:
+        """Add the steps of ``rewrite``; return the name of its conclusion."""
+        if rewrite.trivial:
+            return "rfl"
+        if rewrite not in self._names:
+            p = self.problem
+            self._names[rewrite] = self.have(
+                p.vterm(rewrite.before),
+                p.vterm(rewrite.after),
+                self._term(rewrite),
+            )
+        return self._names[rewrite]
+
+    def _term(self, rewrite: Rewrite) -> str:
+        p = self.problem
+        before, rule = rewrite.before, rewrite.rule
+        if rule == "trans":
+            return _trans([self.write(part) for part in rewrite.parts])
+        if rule in ("mul", "div"):
+            left, right = (self.write(part) for part in rewrite.parts)
+            return f"CausalLean.veval_{rule} {left} {right}"
+        if rule == "perm":
+            return f"CausalLean.veval_of_perm {_DECIDE}"
+        if rule in ("cancel", "div_self"):
+            assert isinstance(before, Div)
+            divisor = p.vterm(before.denominator)
+            if rule == "div_self":
+                return f"CausalLean.veval_div_self hpos {divisor} {_DECIDE}"
+            return (
+                f"CausalLean.veval_mul_div_cancel hpos "
+                f"{p.vterm(rewrite.after)} {divisor} {_DECIDE}"
+            )
+        if rule in ("rule1", "chain"):
+            assert isinstance(before, Prob)
+            return self._within(before, rewrite)
+        assert isinstance(before, Sum)
+        return self._sum(before, rewrite)
+
+    def _bound(self, expr: Sum) -> str:
+        """Write the variables and the version that a sum binds."""
+        (copy,) = {version(name) for name in expr.variables}
+        return f"{self.problem.set(map(base, expr.variables))} {copy}"
+
+    def _derives(self, term: str, source: str, target: str) -> str:
+        """Write a step of the library, restated between two expressions."""
+        return (
+            f"(CausalLean.cast ({term}) {_DECIDE} {_DECIDE} : "
+            f"Derives G U {source} {target})"
+        )
+
+    def _within(self, before: Prob, rewrite: Rewrite) -> str:
+        """Write Rule 1 or the chain rule inside one term."""
+        p = self.problem
+        after = rewrite.after
+        names = before.outputs | before.inputs
+        versions = lean_versions(names, p.index)
+        source = p.term(_bare(before))
+        if rewrite.rule == "rule1":
+            assert isinstance(after, Prob)
+            (dropped,) = before.inputs - after.inputs
+            step = self._derives(
+                f"Derives.rule1 (G := G) (U := U) ∅ "
+                f"{p.set(map(base, before.outputs))} "
+                f"{p.set(map(base, after.inputs))} {p.set([base(dropped)])} "
+                + " ".join([_DECIDE] * 4),
+                source,
+                p.term(_bare(after)),
+            )
+            kept = lean_versions(after.outputs | after.inputs, p.index)
+            return (
+                f"CausalLean.veval_lift hpos {step} {versions} {kept} "
+                f"{_DECIDE}"
+            )
+        assert isinstance(after, Mul)
+        head, tail = after.left, after.right
+        assert isinstance(head, Prob) and isinstance(tail, Prob)
+        step = self._derives(
+            f"Derives.chain (G := G) (U := U) "
+            f"{p.set(map(base, head.outputs))} "
+            f"{p.set(map(base, tail.outputs))} "
+            f"{p.set(map(base, tail.inputs))} ∅",
+            source,
+            f"(.mul {p.term(_bare(head))} {p.term(_bare(tail))})",
+        )
+        return (
+            f"(CausalLean.veval_lift hpos {step} {versions} {versions} "
+            f"{_DECIDE}).trans (CausalLean.veval_collapse {p.vterm(after)} "
+            f"{versions} {_DECIDE}).symm"
+        )
+
+    def _sum(self, before: Sum, rewrite: Rewrite) -> str:
+        """Write a step at a sum."""
+        p = self.problem
+        after, rule, body = rewrite.after, rewrite.rule, before.body
+        bound = self._bound(before)
+        if rule == "sum":
+            return (
+                f"CausalLean.veval_sum {bound} {self.write(rewrite.parts[0])}"
+            )
+        if rule == "sum_mul":
+            assert isinstance(body, Mul)
+            return (
+                f"CausalLean.veval_sum_mul {bound} {p.vterm(body.left)} "
+                f"{p.vterm(body.right)} {_DECIDE}"
+            )
+        if rule == "sum_comm":
+            assert isinstance(body, Sum)
+            return (
+                f"CausalLean.veval_sum_comm {bound} {self._bound(body)} "
+                f"{p.vterm(body.body)} {_DECIDE}"
+            )
+        if rule == "sum_union":
+            assert isinstance(after, Sum) and isinstance(after.body, Sum)
+            outer = p.set(map(base, after.variables))
+            inner = p.set(map(base, after.body.variables))
+            whole, copy = bound.rsplit(" ", 1)
+            return (
+                f"CausalLean.veval_sum_union {outer} {inner} {whole} {copy} "
+                f"{p.vterm(body)} {_DECIDE} {_DECIDE}"
+            )
+        assert rule == "marg" and isinstance(body, Prob)
+        versions = lean_versions(body.outputs | body.inputs, p.index)
+        summed = p.set(map(base, before.variables))
+        inputs = p.set(map(base, body.inputs))
+        whole = f"(.sum {summed} {p.term(_bare(body))})"
+        if isinstance(after, One):
+            step = self._derives(
+                f"CausalLean.sum_prob_one (G := G) (U := U) {summed} "
+                f"{inputs} ∅ {_DECIDE} {_DECIDE}",
+                whole,
+                ".one",
+            )
+            kept = "[]"
+        else:
+            assert isinstance(after, Prob)
+            step = self._derives(
+                f"Derives.marg (G := G) (U := U) "
+                f"{p.set(map(base, after.outputs))} {inputs} ∅ {summed} "
+                f"{_DECIDE}",
+                p.term(_bare(after)),
+                whole,
+            )
+            step = f"{step}.symm"
+            kept = lean_versions(after.outputs | after.inputs, p.index)
+        return (
+            f"(CausalLean.veval_collapse {p.vterm(before)} {versions} "
+            f"{_DECIDE}).trans (CausalLean.veval_lift hpos {step} {versions} "
+            f"{kept} {_DECIDE})"
+        )
 
 
 class _Writer:

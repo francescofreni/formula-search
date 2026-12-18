@@ -25,6 +25,7 @@ from .emit import Problem, lean_file
 from .ir import (
     LeanExpr,
     UnsupportedFormula,
+    base,
     from_expression,
     from_hiprof,
     variables,
@@ -91,7 +92,7 @@ def certify(
         expr = _translate(formula)
     except (UnsupportedFormula, ValueError) as error:
         return Certificate("unsupported", detail=str(error))
-    unknown = sorted(variables(expr) - admg.nodes)
+    unknown = sorted({base(name) for name in variables(expr)} - admg.nodes)
     if unknown:
         return Certificate(
             "unsupported",
@@ -117,6 +118,12 @@ def certify(
 
     if model is None or project is None:
         return Certificate("unproved", detail=detail)
+    if problem.versioned:
+        return Certificate(
+            "unproved",
+            detail=f"{detail} The fallback does not cover a formula whose "
+            "terms read two versions of a variable in one scope.",
+        )
     made = prove_with_model(problem, model, project, attempts=attempts)
     if made and made[-1].check.accepted:
         return Certificate("verified", "model", made[-1].source, "", made)
