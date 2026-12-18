@@ -65,6 +65,11 @@ AGENTS.md
 !/experiments/hiprof_profiling/*.slurm
 !/experiments/hiprof_profiling/*.md
 
+# Coverage of the Lean proof search; generated proofs remain local.
+!/experiments/lean_proofs/
+/experiments/lean_proofs/*
+!/experiments/lean_proofs/*.py
+
 # Post-training examples are tracked; checkpoints and generated data are not.
 !/experiments/post_training/
 /experiments/post_training/*

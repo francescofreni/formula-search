@@ -292,6 +292,27 @@ follow. Custom priorities refresh before each pop and **do not promise minimum
 proof cost**. Leaving `priority=None` retains ordinary A* behavior. The CPU-only
 fleet in `experiments/tree_search/astar/FLEET.md` compares these alternatives.
 
+## Lean proofs
+
+[`formula_search.lean`](src/formula_search/lean/README.md) turns a formula
+that HiProF accepts into a Lean 4 theorem over
+[PearlDoCalculus](https://github.com/Johaan70/PearlDoCalculus): the formula
+equals the query in every finite causal model on the graph with a positive
+observed law. A deterministic search writes the proof, a language model is
+an optional fallback, and in both cases only Lean decides.
+
+```python
+from formula_search.lean import LeanProject, certify
+
+certify(
+    "Z -> X; Z -> Y; X -> M; M -> Y; X -> Y",
+    "p(Y | do(X))",
+    "sum_{Z,M}{p(Z) p(M|X) p(Y|X,M,Z)}",
+    project=LeanProject.find(),  # a built PearlDoCalculus checkout
+).status
+# 'verified'
+```
+
 ## Post-training
 
 The optional [`post_training` package](src/post_training/README.md) provides
@@ -321,10 +342,18 @@ src/formula_search/
 ├── derivation.py                derivation search
 ├── astar.py                     A* over unfinished derivations
 ├── heuristics.py                cost bounds and expression tie-breakers
-└── baselines/
-    ├── id.py                    the ID and IDC algorithms
-    ├── equivalent_queries.py    ID applied to equivalent queries
-    └── templates.py             formulas from templates
+├── baselines/
+│   ├── id.py                    the ID and IDC algorithms
+│   ├── equivalent_queries.py    ID applied to equivalent queries
+│   └── templates.py             formulas from templates
+└── lean/
+    ├── ir.py                    formulas as terms of PearlDoCalculus
+    ├── search.py                deterministic search for a derivation
+    ├── emit.py                  derivations as Lean files
+    ├── checker.py               the verdict of Lean on a file
+    ├── llm.py                   proofs by a language model, as a fallback
+    ├── certify.py               the whole pipeline
+    └── support.lean             lemmas included in every file
 tests/
 ```
 

@@ -85,3 +85,6 @@ preview = true
 
 [tool.setuptools.packages.find]
 where = ["src", "library/src"]
+
+[tool.setuptools.package-data]
+"formula_search.lean" = ["*.lean"]
