@@ -91,6 +91,13 @@ VALID = {
         "sum_{M,Z,Z'}{p(Z) p(Z') p(M|X,Z') p(Y|M,Z)}",
     ),
     "joint term of a copy": (f"{FOUR_NODES}; Z -> M", JOINT_COPY),
+    # Five variables and four latents: too many for the default limits of
+    # ``decide``.
+    "nine vertices": (
+        "B -> X; B -> Y; C -> Y; X -> A; X -> C; Y -> A; "
+        "A <-> B; A <-> X; B <-> X; X <-> Y",
+        "sum_{C}{p(C|X) sum_{X'}{p(X') p(Y|C,X')}}",
+    ),
     "joint weight": (COLLIDER, "sum_{A,B}{p(A,B) p(Y|A,B,X)}"),
     "weight of an inner sum": (COLLIDER, "sum_{A,B}{p(A) p(B|A) p(Y|A,B,X)}"),
 }

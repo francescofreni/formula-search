@@ -201,14 +201,18 @@ def main() -> None:
                     f"  {row['status']}: {row['case'][0]} | {row['case'][3]}"
                 )
         if project is not None:
-            proofs = [row["lean"] for row in rows if "lean" in row]
-            random.Random(0).shuffle(proofs)
+            proved = [row for row in rows if "lean" in row]
+            random.Random(0).shuffle(proved)
+            proved = proved[: args.lean]
             with ThreadPoolExecutor(args.workers) as pool:
                 verdicts = list(
-                    pool.map(lambda s: check(s, project), proofs[: args.lean])
+                    pool.map(lambda row: check(row["lean"], project), proved)
                 )
             accepted = sum(verdict.accepted for verdict in verdicts)
             print(f"  Lean accepted {accepted} of {len(verdicts)} proofs")
+            for row, verdict in zip(proved, verdicts, strict=True):
+                if not verdict.accepted:
+                    print(f"  rejected: {row['case'][0]} | {row['case'][3]}")
 
 
 if __name__ == "__main__":

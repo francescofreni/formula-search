@@ -57,7 +57,10 @@ IMPORTS = (
 )
 NAMESPACE = "CausalLean.Problem"
 STATEMENT = "theorem derives_formula : Derives G U query formula := by"
-_DECIDE = "(by decide)"
+# Deciding d-separation in a graph of nine vertices exceeds the default
+# limits of the elaborator, so the kernel evaluates, without those limits.
+OPTIONS = "set_option maxRecDepth 100000\nset_option maxHeartbeats 0\n"
+_DECIDE = "(by decide +kernel)"
 _REFL = "Derives.refl _"
 
 
@@ -165,7 +168,7 @@ def header(problem: Problem) -> str:
     return (
         f"{IMPORTS}\n{support}\n"
         "open PearlDoCalculus DAG DoCalculus DoCalc Formula\n\n"
-        f"namespace {NAMESPACE}\n{definitions(problem)}"
+        f"namespace {NAMESPACE}\n\n{OPTIONS}{definitions(problem)}"
     )
 
 

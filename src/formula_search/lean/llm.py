@@ -68,6 +68,7 @@ Helpers in namespace `CausalLean`:
 - `sum_prob_one S C X hS hO : Derives G U (.sum S (.prob S C X)) .one`.
 
 Every side condition (disjointness, `⊆ Uᶜ`, d-separation) is closed by `(by decide)`.
+In a graph of nine or more vertices write `(by decide +kernel)` instead, which is faster.
 An expression `sum S e` rebinds the variables of `S` inside `e`.
 """
 
