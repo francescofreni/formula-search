@@ -158,12 +158,18 @@ seconds; Lean takes 2 to 10 seconds a proof, and up to a minute on graphs
 of eleven or twelve vertices, latents included.
 
 The simplifier and the versions are needed by four formulas only, so they
-were also tried alone, on 327 formulas from the same sets
-(`--route simplify` and `--route versions` do this on all of them). Through
-the simplifier alone, 162 of the 211 valid formulas get a proof, and the
-other 49 have no simpler form. Stated with versions, all 75 valid formulas
-with a copy get a proof. These proofs use fifteen different sets of
-rewritings, and Lean accepted one proof of each.
+were also tried alone on the same three sets, and Lean checked every proof
+(`--route simplify` and `--route versions --lean 100000`):
+
+| route | valid formulas | proved, and accepted by Lean | proofs of invalid formulas |
+| --- | ---: | ---: | ---: |
+| simplified forms only | 2413 | 2324 | 0 of 739 |
+| every copy kept as a version | 1496 | 1496 | 0 of 361 |
+
+The 89 valid formulas without a proof on the first route have no simpler
+form, so only the formula as written could be searched, and the normal
+search proves them. Lean took 13 seconds a proof on average on the first
+route, and 6 on the second.
 
 The fallback was tried by hand on three formulas, with a language model
 given the prompt of `llm.py` and no access to Lean: the front-door formula, a
