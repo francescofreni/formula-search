@@ -1,0 +1,9 @@
+{
+  "name": "Backdoor",
+  "term": {"summed": ["A"], "factors": [["A", []], ["Y", ["A", "T"]]]},
+  "criterion": {"op": "and", "args": [
+    {"op": "dsep", "bar": ["t"], "under": [], "x": ["a"], "z": ["t"], "s": []},
+    {"op": "dsep", "bar": [], "under": ["t"], "x": ["y"], "z": ["t"], "s": ["a"]}
+  ]},
+  "direction": "sufficient"
+}

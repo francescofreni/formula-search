@@ -1,0 +1,624 @@
+"""The discovery loop with Codex as the reasoning model.
+
+Subcommands (one per step; each writes JSON under ``--out``):
+
+select      List the shapes of the gap classes found in Step I
+            (``linear_id_nontrivial candidates``) and what remains to do
+            for each; copy the conjectures and proofs of earlier iterations.
+conjecture  For one shape, ask Codex for a graphical criterion and its
+            derivation, falsified on every labeled ADMG over the roles.
+prove       For a conjecture, ask Codex for a Lean proof of sufficiency or
+            necessity and check it independently.
+augment     Write the library records of the shapes whose criterion is
+            exact and proved both sufficient and necessary.
+
+Usage, from ``code/``::
+
+    python -m experiments.discovery_loop select --tables DIR \
+        --candidates DIR --kinds K [K ...] [--proved DIR ...] --out DIR
+    python -m experiments.discovery_loop conjecture --tables DIR \
+        --shape I --candidates DIR --out DIR --log DIR
+    python -m experiments.discovery_loop prove --conjecture FILE \
+        --direction D --out DIR --log DIR
+    python -m experiments.discovery_loop augment --out DIR --library DIR
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import pickle
+import re
+import shutil
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from discovery.codex import CodexClient, CodexError, Reply
+from discovery.loop import criterion_lang, lean
+from experiments.discovery_loop.checks import Table
+from experiments.linear_id_nontrivial.terms import Term
+
+HERE = Path(__file__).parent
+CODE = HERE.parent.parent
+MODEL = "gpt-6.2-sol"
+EFFORT = "xhigh"
+# Codex service tier ("priority" is fast mode); set by --service-tier.
+SERVICE_TIER: str | None = None
+FORBIDDEN = ("lean/reference", "linear_id_nontrivial/criteria.py", "results/")
+AUDITED = ("command_execution", "file_change", "mcp_tool_call", "file_read")
+
+
+def render_prompt(role: str, **values: object) -> str:
+    from string import Template
+
+    text = (HERE / "prompts" / "preamble.md").read_text()
+    text += "\n" + (HERE / "prompts" / f"{role}.md").read_text()
+    return Template(text).substitute({k: str(v) for k, v in values.items()})
+
+
+def client(log: Path, context: Path) -> CodexClient:
+    return CodexClient(
+        log,
+        [
+            sys.executable,
+            "-m",
+            "experiments.discovery_loop.tools",
+            "--context",
+            str(context),
+        ],
+        model=MODEL,
+        reasoning_effort=EFFORT,
+        service_tier=SERVICE_TIER,
+        timeout=3600.0,
+        retries=1,
+        schemas=HERE / "schemas",
+        mcp_env={"PYTHONPATH": f"{CODE / 'src'}:{CODE}"},
+    )
+
+
+def _exclusions(command: str) -> str:
+    """``command`` without exclusion globs (``-g '!x'``, ``--exclude=x``)."""
+    return re.sub(r"""(['"]?!\S+|--exclude(-dir)?=\S+)""", " ", command)
+
+
+def _touched(item: dict[str, Any]) -> list[str]:
+    """Forbidden paths an event item opened. A command touches a path when
+    it names it (outside an exclusion glob) or prints a line of one of its
+    files (``path:...``, as ``grep`` does); a bare listing of file names
+    does not count."""
+    if item.get("type") != "command_execution":
+        text = json.dumps(item)
+        return [f for f in FORBIDDEN if f in text]
+    command = _exclusions(str(item.get("command", "")))
+    found = [f for f in FORBIDDEN if f in command]
+    for line in str(item.get("aggregated_output", "")).splitlines():
+        found += [
+            f for f in FORBIDDEN if re.search(re.escape(f) + r"\S*:", line)
+        ]
+    return found
+
+
+def audit(log: Path, reply: Reply) -> list[str]:
+    """Forbidden paths opened by the call's commands and tool calls."""
+    found: list[str] = []
+    for events in sorted((log / reply.call_id).glob("events_*.jsonl")):
+        for line in events.read_text().splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            item = event.get("item") if isinstance(event, dict) else None
+            if not isinstance(item, dict) or item.get("type") not in AUDITED:
+                continue
+            found += _touched(item)
+    return sorted(set(found))
+
+
+def ask(
+    log: Path, context: dict[str, Any], role: str, prompt: str
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    """One Codex call; the answer is ``None`` when the call failed or read
+    a forbidden file."""
+    log.mkdir(parents=True, exist_ok=True)
+    path = log / f"context_{time.time_ns()}.pkl"
+    with path.open("wb") as stream:
+        pickle.dump(context, stream)
+    codex = client(log, path)
+    try:
+        reply = codex.run(role, prompt)
+    except CodexError as error:
+        return None, {"error": str(error)}
+    record = reply.record()
+    touched = audit(log, reply)
+    if touched:
+        record["forbidden"] = touched
+        return None, record
+    return reply.output, record
+
+
+# --- Selection -------------------------------------------------------------
+
+
+def graph_nodes(data: dict[str, Any]) -> list[str]:
+    """The nodes of a candidates file's graph: its ``nodes`` when listed,
+    else the endpoints of its edges, ``T``, ``Y``, and every variable of its
+    class members' terms (a node without edges appears only there)."""
+    if "nodes" in data:
+        return list(data["nodes"])
+    nodes = {v for e in data["edges"] for v in e} | {"T", "Y"}
+    for record in data["classes"]:
+        for member in record["members"]:
+            term = member["term"]
+            nodes |= set(term["summed"])
+            for child, parents in term["factors"]:
+                nodes |= {child, *parents}
+    return sorted(nodes)
+
+
+def _candidates(directory: Path) -> list[dict[str, Any]]:
+    return [
+        json.loads(path.read_text())
+        for path in sorted(directory.glob("candidates_*.json"))
+    ]
+
+
+def _proved(directories: list[Path], index: int, shape: str) -> list[Path]:
+    """The conjecture and proved theorems of shape ``index`` in the first
+    of ``directories`` that has a conjecture for it (none if none does)."""
+    for directory in directories:
+        conjecture = directory / f"conjecture_{index:02d}.json"
+        if not conjecture.exists():
+            continue
+        if json.loads(conjecture.read_text())["shape"] != shape:
+            raise ValueError(f"{conjecture} is not the shape {shape}.")
+        found = [conjecture]
+        for direction in lean.DIRECTIONS:
+            proof = directory / f"prove_{index:02d}_{direction}.json"
+            if (
+                proof.exists()
+                and json.loads(proof.read_text())["status"] == "proved"
+            ):
+                found.append(proof)
+                found += sorted(
+                    (directory / "proofs").glob(
+                        f"{_name(index)}_{direction}_*.lean"
+                    )
+                )
+        return found
+    return []
+
+
+def select_shapes(args: argparse.Namespace) -> None:
+    """The shapes of the gap classes on ``args.kinds`` and what remains to
+    do for each: ``conjecture`` (nothing proved), ``prove necessary``
+    (sufficiency proved earlier) or ``reuse`` (both directions proved
+    earlier). The earlier files of a shape are copied into ``args.out``."""
+    shapes = json.loads((args.tables / "shapes.json").read_text())
+    index = {entry["shape"]: i for i, entry in enumerate(shapes)}
+    classes: dict[int, dict[str, int]] = {}
+    for data in _candidates(args.candidates):
+        if data["kind"] not in args.kinds:
+            continue
+        for record in data["classes"]:
+            for shape in {m["shape"] for m in record["members"]}:
+                counts = classes.setdefault(index[shape], {})
+                counts[data["kind"]] = counts.get(data["kind"], 0) + 1
+    args.out.mkdir(parents=True, exist_ok=True)
+    selection = []
+    for i in sorted(classes):
+        shape = shapes[i]["shape"]
+        earlier = _proved(args.proved, i, shape)
+        proved = {p.name for p in earlier}
+        if all(f"prove_{i:02d}_{d}.json" in proved for d in lean.DIRECTIONS):
+            status = "reuse"
+        elif f"prove_{i:02d}_sufficient.json" in proved:
+            status = "prove necessary"
+        else:
+            status = "conjecture"
+            earlier = []
+        for path in earlier:
+            target = args.out / (
+                "proofs" if path.parent.name == "proofs" else ""
+            )
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target / path.name)
+        selection.append(
+            {
+                "index": i,
+                "shape": shape,
+                "classes": classes[i],
+                "status": status,
+            }
+        )
+        print(f"{i:02d}", status, shape, classes[i], flush=True)
+    (args.out / "selection.json").write_text(
+        json.dumps(selection, indent=2) + "\n"
+    )
+    todo = [str(e["index"]) for e in selection if e["status"] != "reuse"]
+    print("SHAPES=" + " ".join(todo))
+
+
+# --- Conjecture ------------------------------------------------------------
+
+
+def _evidence(
+    candidates_dir: Path | None, shape: str, limit: int = 12
+) -> list[dict[str, Any]]:
+    """Step I graphs on which a formula of the shape is in the gap (valid,
+    and not returned by the library), with the summed roles renamed to
+    ``A, B``; one entry per graph and binding."""
+    if candidates_dir is None:
+        return []
+    out: list[dict[str, Any]] = []
+    for data in _candidates(candidates_dir):
+        seen: set[str] = set()
+        for record in data["classes"]:
+            for member in record["members"]:
+                key = json.dumps(member["binding"], sort_keys=True)
+                if member["shape"] != shape or key in seen:
+                    continue
+                seen.add(key)
+                rename = {v: r for r, v in member["binding"].items()}
+                out.append(
+                    {
+                        "nodes": [rename.get(v, v) for v in graph_nodes(data)],
+                        "edges": [
+                            [rename.get(p, p), rename.get(c, c)]
+                            for p, c in data["edges"]
+                        ],
+                        "bidirected": [
+                            [rename.get(x, x), rename.get(y, y)]
+                            for x, y in data.get("bidirected", [])
+                        ],
+                        "valid": True,
+                    }
+                )
+                if len(out) >= limit:
+                    return out
+    return out
+
+
+def conjecture(args: argparse.Namespace) -> None:
+    table = Table(args.tables / f"table_{args.shape:02d}.json")
+    term = Term.from_json(table.term)
+    k = len(table.nodes)
+    roles = ", ".join(
+        f"{criterion_lang.ROLES[i]} = {v}" for i, v in enumerate(table.nodes)
+    )
+    evidence = _evidence(args.candidates, table.shape)
+    history: list[dict[str, Any]] = []
+    rounds: list[dict[str, Any]] = []
+    best: dict[str, Any] | None = None
+    exact: dict[str, Any] | None = None
+    for _ in range(args.rounds):
+        prompt = render_prompt(
+            "conjecture",
+            shape=table.shape,
+            roles=roles,
+            evidence=(
+                json.dumps(evidence, indent=1) if evidence else "(none yet)"
+            ),
+            history=json.dumps(history, indent=1) if history else "(none)",
+        )
+        answer, call = ask(
+            args.log, {"term": table.term}, "conjecture", prompt
+        )
+        entry: dict[str, Any] = {"call": call, "answer": answer}
+        rounds.append(entry)
+        if answer is None:
+            continue
+        try:
+            crit = json.loads(answer["criterion"])
+            criterion_lang.check(crit, k)
+        except (ValueError, criterion_lang.CriterionError) as error:
+            history.append(
+                {"criterion": answer["criterion"], "error": str(error)}
+            )
+            continue
+        result = table.falsify(crit)
+        entry["falsification"] = result.summary()
+        entry["criterion"] = crit
+        if result.exact:
+            exact = entry
+            break
+        if result.sufficient and (
+            best is None
+            or result.summary()["false_negative"]
+            < best["falsification"]["false_negative"]
+        ):
+            best = entry
+        history.append(
+            {
+                "criterion": answer["criterion"],
+                "claimed": answer["kind"],
+                "mismatches": result.summary(),
+                "counterexamples": result.counterexamples(),
+            }
+        )
+    chosen = exact or best
+    status = "exact" if exact else ("sufficient" if best else "open")
+    out = {
+        "shape": table.shape,
+        "index": args.shape,
+        "term": table.term,
+        "nodes": table.nodes,
+        "status": status,
+        "criterion": None if chosen is None else chosen["criterion"],
+        "rendered": (
+            None
+            if chosen is None
+            else criterion_lang.render(chosen["criterion"])
+        ),
+        "answer": None if chosen is None else chosen["answer"],
+        "falsification": None if chosen is None else chosen["falsification"],
+        "rounds": rounds,
+    }
+    del term
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / f"conjecture_{args.shape:02d}.json").write_text(
+        json.dumps(out, indent=2) + "\n"
+    )
+    print(args.shape, status, out["falsification"], flush=True)
+
+
+# --- Prove -----------------------------------------------------------------
+
+
+def _name(index: int) -> str:
+    return f"Shape{index:02d}"
+
+
+BODY_FILE = "proof_body.lean"
+
+
+def _body(log: Path, call: dict[str, Any], answer: dict[str, Any]) -> str:
+    """The proof body: ``BODY_FILE`` in the call's working directory when
+    the model wrote one (long proofs exceed the answer size), else the
+    answer's ``body``."""
+    path = log / str(call.get("call_id")) / "workdir" / BODY_FILE
+    if path.is_file():
+        return path.read_text()
+    return str(answer["body"])
+
+
+START_FILE = "start_body.lean"
+
+
+def _resume(args: argparse.Namespace) -> tuple[list[dict[str, Any]], str]:
+    """The history and the starting point of a proof that continues an
+    earlier one: the attempts of ``args.resume`` and the partial proof
+    ``args.start_body``, copied to ``args.log``."""
+    history = []
+    if args.resume is not None:
+        data = json.loads(args.resume.read_text())
+        if data["direction"] != args.direction:
+            raise ValueError(f"{args.resume} is not about {args.direction}.")
+        for attempt in data["attempts"]:
+            result = attempt.get("result")
+            if result is not None:
+                history.append(_attempt_history(result, attempt["notes"]))
+    if args.start_body is None:
+        return history, "(none)"
+    path = (args.log / START_FILE).resolve()
+    path.write_text(args.start_body.read_text())
+    return history, (
+        f"`{path}` is the partial proof body of the last earlier attempt. "
+        "Read it and continue from it: copy it and reuse its lemmas, and "
+        "prove the missing cases. File paths in the earlier notes no "
+        "longer exist. If you cannot finish, write the extended partial "
+        "body to `proof_body.lean`, so that the next attempt continues "
+        "from it."
+    )
+
+
+def _attempt_history(result: dict[str, Any], notes: str) -> dict[str, Any]:
+    return {
+        "status": result["status"],
+        "problems": result["problems"],
+        "log": result["log"][-4000:],
+        "notes": notes,
+    }
+
+
+def prove(args: argparse.Namespace) -> None:
+    data = json.loads(args.conjecture.read_text())
+    if data["criterion"] is None:
+        print("no criterion", flush=True)
+        return
+    if args.direction == "necessary" and data["status"] != "exact":
+        print("necessity is attempted only for an exact criterion", flush=True)
+        return
+    name = _name(data["index"])
+    term = lean.Shape.from_json(data["term"])
+    crit = data["criterion"]
+    args.log.mkdir(parents=True, exist_ok=True)
+    spec = args.log / f"spec_{name}_{args.direction}.json"
+    spec.write_text(
+        json.dumps(
+            {
+                "name": name,
+                "term": data["term"],
+                "criterion": crit,
+                "direction": args.direction,
+            }
+        )
+    )
+    check_command = (
+        f"cd {CODE} && PYTHONPATH=src:. {sys.executable} -m discovery.loop.lean "
+        f"{spec} <body-file> <scratch-dir-in-your-workdir>"
+    )
+    statement = lean.STATEMENTS[args.direction]
+    criterion_text = (
+        CODE / "lean" / "IdTheory" / "Criterion.lean"
+    ).read_text()
+    doc = criterion_text[criterion_text.index(f"def {statement}") - 400 :]
+    doc = doc[
+        doc.index("/--") : doc.index(":=", doc.index(f"def {statement}")) + 2
+    ]
+    history, start = _resume(args)
+    resuming = args.resume is not None or args.start_body is not None
+    attempts: list[dict[str, Any]] = []
+    status = "open"
+    result: lean.CheckResult | None = None
+    for _ in range(args.rounds):
+        prompt = render_prompt(
+            "prove",
+            direction=args.direction,
+            header=lean.header(name, term, crit),
+            footer=lean.footer(name, args.direction),
+            statement=statement,
+            statement_doc="```lean\n" + doc + " ...\n```",
+            conjecture=json.dumps(
+                {
+                    "criterion": data["rendered"],
+                    "derivations": (data["answer"] or {}).get("derivations"),
+                    "counterexamples": (data["answer"] or {}).get(
+                        "counterexamples"
+                    ),
+                },
+                indent=1,
+            ),
+            history=json.dumps(history, indent=1) if history else "(none)",
+            check_command=check_command,
+            start=start,
+        )
+        answer, call = ask(args.log, {"term": data["term"]}, "prove", prompt)
+        attempt: dict[str, Any] = {"call": call}
+        attempts.append(attempt)
+        if answer is None:
+            continue
+        body = _body(args.log, call, answer)
+        result = lean.check(
+            name,
+            term,
+            crit,
+            args.direction,
+            body,
+            args.log / f"check_{len(attempts):02d}",
+            imports=answer["imports"],
+        )
+        attempt["result"] = result.to_json()
+        attempt["notes"] = answer["notes"]
+        (args.out / "proofs").mkdir(parents=True, exist_ok=True)
+        (
+            args.out
+            / "proofs"
+            / f"{name}_{args.direction}_{len(attempts):02d}.lean"
+        ).write_text(
+            lean.assemble(
+                name, term, crit, args.direction, body, answer["imports"]
+            )
+        )
+        if result.status in ("proved", "flagged"):
+            status = result.status
+            break
+        entry = _attempt_history(result.to_json(), answer["notes"])
+        if resuming:
+            entry["workdir"] = str(
+                (args.log / str(call.get("call_id")) / "workdir").resolve()
+            )
+        history.append(entry)
+    out = {
+        "shape": data["shape"],
+        "index": data["index"],
+        "direction": args.direction,
+        "theorem": f"{lean.namespace(name)}.{args.direction}",
+        "status": status,
+        "axioms": None if result is None else result.axioms,
+        "attempts": attempts,
+    }
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / f"prove_{data['index']:02d}_{args.direction}.json").write_text(
+        json.dumps(out, indent=2) + "\n"
+    )
+    print(name, args.direction, status, flush=True)
+
+
+# --- Augment ---------------------------------------------------------------
+
+
+def augment(args: argparse.Namespace) -> None:
+    """Add every shape whose criterion is exact and proved both sufficient
+    and necessary to the library directory ``args.library``."""
+    args.library.mkdir(parents=True, exist_ok=True)
+    for path in sorted(args.out.glob("conjecture_*.json")):
+        data = json.loads(path.read_text())
+        if data["criterion"] is None:
+            continue
+        theorems = {}
+        for direction in lean.DIRECTIONS:
+            proof = args.out / f"prove_{data['index']:02d}_{direction}.json"
+            theorems[direction] = (
+                json.loads(proof.read_text())["status"]
+                if proof.exists()
+                else "open"
+            )
+        if (
+            any(status != "proved" for status in theorems.values())
+            or data["falsification"]["false_positive"]
+            or data["falsification"]["false_negative"]
+        ):
+            print(data["index"], "not added", theorems, flush=True)
+            continue
+        record = {
+            "id": f"discovered_shape{data['index']:02d}",
+            "name": data["shape"],
+            "term": data["term"],
+            "criterion": data["criterion"],
+            "rendered": data["rendered"],
+            "kind": data["status"],
+            "theorems": theorems,
+        }
+        (args.library / f"{record['id']}.json").write_text(
+            json.dumps(record, indent=2) + "\n"
+        )
+        print(data["index"], "added", theorems, flush=True)
+
+
+def main() -> None:
+    global SERVICE_TIER
+    parser = argparse.ArgumentParser(prog="discovery_loop")
+    parser.add_argument(
+        "--service-tier",
+        default=None,
+        help='Codex service tier, such as "priority" (fast mode)',
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("select")
+    p.add_argument("--tables", type=Path, required=True)
+    p.add_argument("--candidates", type=Path, required=True)
+    p.add_argument("--kinds", nargs="+", required=True)
+    p.add_argument("--proved", type=Path, nargs="*", default=[])
+    p.add_argument("--out", type=Path, required=True)
+    p = sub.add_parser("conjecture")
+    p.add_argument("--tables", type=Path, required=True)
+    p.add_argument("--shape", type=int, required=True)
+    p.add_argument("--candidates", type=Path)
+    p.add_argument("--rounds", type=int, default=8)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--log", type=Path, required=True)
+    p = sub.add_parser("prove")
+    p.add_argument("--conjecture", type=Path, required=True)
+    p.add_argument("--direction", choices=lean.DIRECTIONS, required=True)
+    p.add_argument("--resume", type=Path, help="earlier prove_*.json")
+    p.add_argument("--start-body", type=Path, help="partial proof body")
+    p.add_argument("--rounds", type=int, default=6)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--log", type=Path, required=True)
+    p = sub.add_parser("augment")
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--library", type=Path, required=True)
+    args = parser.parse_args()
+    SERVICE_TIER = args.service_tier
+    {
+        "select": select_shapes,
+        "conjecture": conjecture,
+        "prove": prove,
+        "augment": augment,
+    }[args.command](args)
+
+
+if __name__ == "__main__":
+    main()

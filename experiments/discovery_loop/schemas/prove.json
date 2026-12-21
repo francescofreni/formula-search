@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["imports", "body", "notes"],
+  "properties": {
+    "imports": {"type": "array", "items": {"type": "string"}},
+    "body": {"type": "string"},
+    "notes": {"type": "string"}
+  }
+}

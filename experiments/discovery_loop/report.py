@@ -1,0 +1,125 @@
+"""Summarize discovery-loop iterations as ``loop.json`` and ``report.md``.
+
+Usage, from ``code/``::
+
+    python -m experiments.discovery_loop.report --out DIR \
+        --iteration NAME=RESULTS_DIR [--iteration ...]
+
+Each ``RESULTS_DIR`` is one iteration's results folder, holding
+``shapes/`` and ``library/`` (either may be missing).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+USAGE = ("input_tokens", "output_tokens", "reasoning_output_tokens")
+
+
+def _usage(calls: list[dict[str, Any]]) -> dict[str, float]:
+    total = dict.fromkeys(USAGE, 0.0) | {"calls": 0.0, "seconds": 0.0}
+    for call in calls:
+        if "usage" not in call:
+            continue
+        total["calls"] += 1
+        total["seconds"] += call.get("seconds", 0.0)
+        for key in USAGE:
+            total[key] += call["usage"].get(key, 0)
+    return total
+
+
+def iteration(path: Path) -> dict[str, Any]:
+    out: dict[str, Any] = {"shapes": {}, "library": []}
+    calls: list[dict[str, Any]] = []
+    for file in sorted((path / "shapes").glob("conjecture_*.json")):
+        data = json.loads(file.read_text())
+        shape = {
+            "shape": data["shape"],
+            "status": data["status"],
+            "criterion": data["rendered"],
+            "falsification": data["falsification"],
+            "rounds": len(data["rounds"]),
+            "derivations": (data["answer"] or {}).get("derivations"),
+            "counterexamples": (data["answer"] or {}).get("counterexamples"),
+            "proofs": {},
+        }
+        calls += [r["call"] for r in data["rounds"]]
+        for direction in ("sufficient", "necessary"):
+            proof = (
+                path / "shapes" / f"prove_{data['index']:02d}_{direction}.json"
+            )
+            if proof.exists():
+                p = json.loads(proof.read_text())
+                shape["proofs"][direction] = {
+                    "status": p["status"],
+                    "theorem": p["theorem"],
+                    "axioms": p["axioms"],
+                    "attempts": len(p["attempts"]),
+                }
+                calls += [a["call"] for a in p["attempts"]]
+        out["shapes"][str(data["index"])] = shape
+    for file in sorted((path / "library").glob("discovered_*.json")):
+        out["library"].append(json.loads(file.read_text()))
+    out["usage"] = _usage(calls)
+    return out
+
+
+def _markdown(data: dict[str, Any]) -> str:
+    lines = ["# Discovery loop", ""]
+    for name, it in data.items():
+        lines += [f"## Iteration {name}", ""]
+        u = it["usage"]
+        lines.append(
+            f"Codex: {u['calls']:.0f} calls, {u['seconds'] / 3600:.1f} h, "
+            f"{u['output_tokens']:.0f} output tokens."
+        )
+        for index, s in it["shapes"].items():
+            lines += [
+                "",
+                f"### Shape {index}: {s['shape']}",
+                "",
+                f"- Criterion ({s['status']}, {s['rounds']} rounds): "
+                f"{s['criterion']}",
+                f"- Falsification: {s['falsification']}",
+            ]
+            for direction, p in s["proofs"].items():
+                lines.append(
+                    f"- {direction}: {p['status']} (`{p['theorem']}`, "
+                    f"axioms {p['axioms']}, {p['attempts']} attempts)"
+                )
+            for d in s["derivations"] or []:
+                lines.append(f"- Derivation, case {d['case']}:")
+                lines += [
+                    f"  - {st['rule']}: {st['result']} ({st['condition']})"
+                    for st in d["steps"]
+                ]
+        if it["library"]:
+            lines += ["", "Added to the library:", ""]
+            lines += [
+                f"- `{r['id']}`: {r['name']} when {r['rendered']} "
+                f"({r['theorems']})"
+                for r in it["library"]
+            ]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="report")
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--iteration", action="append", default=[])
+    args = parser.parse_args()
+    data = {}
+    for spec in args.iteration:
+        name, path = spec.split("=", 1)
+        data[name] = iteration(Path(path))
+    args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "loop.json").write_text(json.dumps(data, indent=2) + "\n")
+    (args.out / "report.md").write_text(_markdown(data))
+
+
+if __name__ == "__main__":
+    main()

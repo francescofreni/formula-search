@@ -1,0 +1,2 @@
+{"prompt":[{"role":"system","content":"Put your final answer inside <answer>...</answer>."},{"role":"user","content":"What is 2 + 3?"}],"answer":"5"}
+{"prompt":[{"role":"system","content":"Put your final answer inside <answer>...</answer>."},{"role":"user","content":"What is 4 * 3?"}],"answer":"12"}

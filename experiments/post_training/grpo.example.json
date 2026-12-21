@@ -1,0 +1,30 @@
+{
+  "model": {
+    "name_or_path": "/absolute/path/to/downloaded-huggingface-model",
+    "local_files_only": true,
+    "max_seq_length": 2048,
+    "load_in_4bit": true,
+    "fast_inference": true,
+    "gpu_memory_utilization": 0.6,
+    "lora_rank": 16,
+    "lora_alpha": 16
+  },
+  "train_file": "train.example.jsonl",
+  "output_dir": "results/grpo-example",
+  "max_steps": 100,
+  "batch_size": 1,
+  "gradient_accumulation_steps": 4,
+  "learning_rate": 0.000005,
+  "warmup_steps": 0,
+  "num_generations": 4,
+  "max_prompt_length": 1024,
+  "max_completion_length": 1024,
+  "beta": 0.04,
+  "temperature": 0.8,
+  "reward_functions": [
+    "post_training.rewards:exact_answer",
+    "post_training.rewards:answer_format"
+  ],
+  "save_steps": 25,
+  "seed": 0
+}
