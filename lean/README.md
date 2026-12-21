@@ -56,6 +56,7 @@ distinct variables. Shapes with only one direction proved are not included.
 | 09 | `Σ_{a, b} P(a \| t) P(b \| t) P(y \| a, b)` | [Sufficient](Proofs/Shape09/Sufficient.lean) | [Necessary](Proofs/Shape09/Necessary.lean) |
 | 10 | `Σ_{a, b} P(a \| t) P(b \| t) P(y \| a, b, t)` | [Sufficient](Proofs/Shape10/Sufficient.lean) | [Necessary](Proofs/Shape10/Necessary.lean) |
 | 12 | `Σ_{a, b} P(a \| t) P(b) P(y \| a, b, t)` | [Sufficient](Proofs/Shape12/Sufficient.lean) | [Necessary](Proofs/Shape12/Necessary.lean) |
+| 13 | `Σ_{a, b} P(a) P(b) P(y \| a, b, t)` | [Sufficient](Proofs/Shape13/Sufficient.lean) | [Necessary](Proofs/Shape13/Necessary.lean) |
 | 14 | `Σ_{a} P(a \| t) P(y \| a)` | [Sufficient](Proofs/Shape14/Sufficient.lean) | [Necessary](Proofs/Shape14/Necessary.lean) |
 
 Each file states the formula `F` and the criterion `C`, followed by the proof
@@ -142,6 +143,13 @@ d-separation (on an ADMG, in its hidden-variable DAG).
 1. `({T} ⊥ {Y} | {} in G[under T]) ∧ ({Y} ⊥ {B} | {A, T} in G)`
 2. `¬(T ∈ An(B) in G) ∧ ({T} ⊥ {Y} | {B} in G[under T]) ∧ ({A} ⊥ {B} | {T} in G)`
 3. `¬(T ∈ An(B) in G) ∧ ({T} ⊥ {Y} | {B} in G[under T]) ∧ ({Y} ⊥ {A} | {B, T} in G)`
+
+**Shape 13:** `Σ_{a, b} P(a) P(b) P(y | a, b, t)` is valid if and only if any of these clauses holds:
+
+1. `({Y} ⊥ {A, B} | {T} in G) ∧ ({Y} ⊥ {T} | {} in G[under T])`
+2. `({Y} ⊥ {B} | {T, A} in G) ∧ ¬(T ∈ An(A) in G) ∧ ({Y} ⊥ {T} | {A} in G[under T])`
+3. `({Y} ⊥ {A} | {T, B} in G) ∧ ¬(T ∈ An(B) in G) ∧ ({Y} ⊥ {T} | {B} in G[under T])`
+4. `({A} ⊥ {B} | {} in G) ∧ ¬(T ∈ An(A) in G) ∧ ¬(T ∈ An(B) in G) ∧ ({Y} ⊥ {T} | {A, B} in G[under T])`
 
 **Shape 14:** `Σ_{a} P(a | t) P(y | a)` is valid if and only if any of these clauses holds:
 
