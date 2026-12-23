@@ -61,6 +61,7 @@ distinct variables. Shapes with only one direction proved are not included.
 | 08 | `Σ_{a, b} P(a \| b, t) P(b) P(y \| a, t)` | [Sufficient](Proofs/Shape08/Sufficient.lean) | [Necessary](Proofs/Shape08/Necessary.lean) |
 | 09 | `Σ_{a, b} P(a \| t) P(b \| t) P(y \| a, b)` | [Sufficient](Proofs/Shape09/Sufficient.lean) | [Necessary](Proofs/Shape09/Necessary.lean) |
 | 10 | `Σ_{a, b} P(a \| t) P(b \| t) P(y \| a, b, t)` | [Sufficient](Proofs/Shape10/Sufficient.lean) | [Necessary](Proofs/Shape10/Necessary.lean) |
+| 11 | `Σ_{a, b} P(a \| t) P(b) P(y \| a, b)` | [Sufficient](Proofs/Shape11/Sufficient.lean) | [Necessary](Proofs/Shape11/Necessary.lean) |
 | 12 | `Σ_{a, b} P(a \| t) P(b) P(y \| a, b, t)` | [Sufficient](Proofs/Shape12/Sufficient.lean) | [Necessary](Proofs/Shape12/Necessary.lean) |
 | 13 | `Σ_{a, b} P(a) P(b) P(y \| a, b, t)` | [Sufficient](Proofs/Shape13/Sufficient.lean) | [Necessary](Proofs/Shape13/Necessary.lean) |
 | 14 | `Σ_{a} P(a \| t) P(y \| a)` | [Sufficient](Proofs/Shape14/Sufficient.lean) | [Necessary](Proofs/Shape14/Necessary.lean) |
@@ -201,6 +202,15 @@ d-separation (on an ADMG, in its hidden-variable DAG).
 **Shape 10:** `Σ_{a, b} P(a | t) P(b | t) P(y | a, b, t)` is valid if and only if this holds:
 
 1. `({Y} ⊥ {T} | {} in G[under T]) ∧ (({A} ⊥ {B} | {T} in G) ∨ ({Y} ⊥ {A} | {B, T} in G) ∨ ({Y} ⊥ {B} | {A, T} in G))`
+
+**Shape 11:** `Σ_{a, b} P(a | t) P(b) P(y | a, b)` is valid if and only if any of these clauses holds:
+
+1. `¬(T ∈ An(Y) in G) ∧ ({Y} ⊥ {A} | {B} in G)`
+2. `¬(T ∈ An(Y) in G) ∧ ({A} ⊥ {T} | {} in G) ∧ ({Y} ⊥ {B} | {A} in G)`
+3. `¬(T ∈ An(Y) in G) ∧ ({A} ⊥ {T} | {} in G) ∧ ({A} ⊥ {B} | {} in G)`
+4. `({Y} ⊥ {B} | {A} in G) ∧ ({Y} ⊥ {T} | {A} in G) ∧ ({Y} ⊥ {T} | {} in G[under T])`
+5. `¬(T ∈ An(B) in G) ∧ ({Y} ⊥ {T} | {B} in G[under T]) ∧ ({Y} ⊥ {T} | {A, B} in G) ∧ ({A} ⊥ {B} | {T} in G)`
+6. `({A} ⊥ {T} | {} in G[under T]) ∧ ({Y} ⊥ {A} | {T} in G[bar T; under A]) ∧ ({Y} ⊥ {T} | {A} in G[bar T,A]) ∧ ¬(A ∈ An(B) in G) ∧ ({Y} ⊥ {A} | {B} in G[under A])`
 
 **Shape 12:** `Σ_{a, b} P(a | t) P(b) P(y | a, b, t)` is valid if and only if any of these clauses holds:
 
