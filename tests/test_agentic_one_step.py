@@ -58,6 +58,33 @@ def test_prompt_versions_differ_only_in_the_metric_instructions() -> None:
     assert "3/5 = 0.6" in informed
 
 
+def test_count_only_keeps_the_task_and_omits_distance_guidance() -> None:
+    graph, query = parse_problem("Z -> X; X -> Y", "p(Y | do(X))")
+    task = f"\n\nDAG: {graph}\nInterventional query: {query}"
+    basic = render_prompt(graph, query, variant="basic")
+    prompt = render_prompt(graph, query, variant="count-only")
+
+    assert prompt.startswith(basic.removesuffix(task) + "\n\n")
+    assert prompt.endswith(task)
+    assert "number of distinct valid formulas" in prompt
+    for term in ("validity domain", "distance", "novelty", "library"):
+        assert term not in prompt.lower()
+
+
+def test_guided_and_library_prompts_build_on_the_original() -> None:
+    graph, query = parse_problem("Z -> X; X -> Y", "p(Y | do(X))")
+    task = f"\n\nDAG: {graph}\nInterventional query: {query}"
+    original = render_prompt(graph, query, variant="validity-domain")
+    guided = render_prompt(graph, query, variant="validity-domain-guided")
+    library = render_prompt(graph, query, variant="validity-domain-library")
+
+    assert guided.startswith(original.removesuffix(task) + "\n\n")
+    assert library.startswith(guided.removesuffix(task) + "\n\n")
+    assert guided.endswith(task) and library.endswith(task)
+    assert "average distance" in guided and "library" not in guided
+    assert "library novelty" in library
+
+
 def test_unknown_prompt_version_is_rejected() -> None:
     graph, query = parse_problem("X -> Y", "p(Y | do(X))")
     with pytest.raises(ValueError, match="Unknown one-step prompt"):

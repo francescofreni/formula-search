@@ -52,11 +52,13 @@ class ADMG:
     def parse_dag(cls, text: str) -> ADMG:
         """Parse a fully observed DAG, rejecting any latent common causes."""
         graph = cls.parse(text)
-        if graph.bidirected:
-            raise ValueError(
-                "Expected a fully observed DAG; found a latent variable."
-            )
+        graph.require_dag()
         return graph
+
+    def require_dag(self) -> None:
+        """Reject hidden confounding for methods limited to DAGs."""
+        if self.bidirected:
+            raise ValueError("Expected a fully observed DAG.")
 
     def __str__(self) -> str:
         """Write the graph in hiprof's syntax, as ``"T -> Y; T <-> Y"``."""
@@ -183,7 +185,10 @@ class ADMG:
             children = {
                 child for parent, child in self.directed if parent in unplaced
             }
-            order.append(min(unplaced - children))
+            roots = unplaced - children
+            if not roots:
+                raise ValueError("The graph contains a directed cycle.")
+            order.append(min(roots))
         return tuple(order)
 
     def closure(self, nodes: Iterable[str]) -> frozenset[str]:

@@ -10,11 +10,12 @@ from typing import Any
 
 from formula_search.baselines.id import parse_query
 from formula_search.graph import ADMG
+from formula_search.problem import SearchMethod
 
 from .profiles import COSTS, PROFILES, TASKS
 
 PROFILES_BY_NAME = {p.name: p for p in PROFILES}
-METHODS = ("derivation", "astar")
+METHODS = (SearchMethod.COMPLETE.value, SearchMethod.ASTAR.value)
 
 
 def slug(value: Any) -> str:
@@ -70,8 +71,8 @@ def strategy_spec(raw: dict[str, Any]) -> dict[str, Any]:
     if method not in METHODS:
         raise ValueError(f"Unknown method {method}; choose {METHODS}")
     allowed = {
-        "derivation": {"bound"},
-        "astar": {"profile", "max_pops"},
+        SearchMethod.COMPLETE: {"bound"},
+        SearchMethod.ASTAR: {"profile", "max_pops"},
     }[method]
     keys(raw, allowed | {"name", "method", "repeats"}, "strategy")
     spec = {
@@ -79,7 +80,7 @@ def strategy_spec(raw: dict[str, Any]) -> dict[str, Any]:
         "method": method,
         "repeats": integer(raw.get("repeats", 1), "repeats"),
     }
-    if method == "derivation":
+    if method == SearchMethod.COMPLETE:
         spec["bound"] = integer(raw.get("bound", 4), "bound", 0)
     else:
         profile = raw.get("profile", "lookahead")

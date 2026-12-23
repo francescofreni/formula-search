@@ -10,6 +10,11 @@ With `OPENAI_API_KEY` configured, run this example from the repository root.
   --option-seed 42
 ```
 
+You can replace `--graph` and `--query` with a path such as
+`--json experiments/established_papers/cases/guo_2b.json`. Use `--reasoning`
+to set `low`, `medium`, `high` or `xhigh` for every move. Omitting it keeps
+the model's default effort.
+
 The agent has 12 moves across all open branches. Each move expands a partial
 formula or submits a completed formula to HiProF. The agent sees the remaining
 budget and the formulas already accepted. The optional `--option-seed`

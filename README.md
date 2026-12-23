@@ -13,6 +13,12 @@ For LLM experiments, run [one-step](src/formula_search/agentic/one_step/README.m
 to propose formulas in one call or [best-first](src/formula_search/agentic/best_first/README.md)
 to choose legal moves across open branches.
 
+To search a graph from a JSON file, use the [established papers runner](experiments/established_papers/README.md).
+
+```bash
+.venv/bin/python -m experiments.established_papers one_step --json guo_1a.json --prompt basic --reasoning xhigh
+```
+
 Run bounded derivation or A* with the shared
 [experiment runner](experiments/README.md). Each run saves its settings,
 source snapshot, equations, and a readable comparison table in a fresh folder.
@@ -38,16 +44,59 @@ pip install "hiprof @ git+https://github.com/francescofreni/hiprof-eq.git"
 pip install -e ".[dev]"
 ```
 
+## Shared search input and output
+
+Parse the problem once, then reuse it across methods.
+
+```python
+from formula_search.pipeline import PipelineInput, Problem, SearchMethod, run
+
+problem = Problem.parse("Z -> X; X -> M; M -> Y; Z -> Y", "p(Y | do(X))")
+result = run(PipelineInput(problem, SearchMethod.COMPLETE, bound=2))
+print(result.verified_formulas)
+print(result.distances["mean_pairwise_distance"])
+print(result.to_json(indent=2))
+```
+
+All four methods return a `PipelineOutput`. Use `result.config` for the input
+and `result.verified_formulas` for the formulas in discovery order, including
+repeats. Each call to `run` scores the verified formulas once. The full report
+is available in `result.distances` and under `distances` in the saved JSON.
+`result.to_dict()` returns a JSON-ready dictionary.
+
+- Complete search and A* accept DAGs and ADMGs. Supply a nonnegative proof-cost
+  `bound`. Each formula has a replayable proof in `result.derivations`.
+- One-step and best-first require a fully observed DAG. `result.proposals`
+  includes every submission and its HiProF verdict, including rejected and
+  malformed proposals. Only accepted formulas enter `verified_formulas`.
+
+Existing suite tasks expose `task.problem`. The examples below use the
+configured model API unless you pass `model=` to `run`.
+
+```python
+config = PipelineInput(
+    problem, SearchMethod.ONE_STEP, prompt="validity-domain", reasoning="medium"
+)
+result = run(config)
+
+config = PipelineInput(problem, SearchMethod.BEST_FIRST, seed=42, max_steps=10)
+result = run(config)
+```
+
+Best-first takes a move budget (`max_steps`, default 20). The seed controls
+the order of the options shown to the agent.
+The agent CLIs print the same scores as top-level JSON fields.
+
 ## 🚀 Baselines
 
 ### Agent comparisons
 
-One-step and best-first use [Yahang's causalforge library](library/README.md)
+All four pipeline methods use [Yahang's causalforge library](library/README.md)
 from `yahang/formula-library` at `c06b270`. The root install includes it.
 For an older editable checkout, rerun `.venv/bin/python -m pip install -e .`.
 
-For a fully observed DAG and a query such as `p(Y | do(X))`, both agents
-compare each accepted submission against every distinct formula returned by
+For a fully observed DAG and a query such as `p(Y | do(X))`, the pipeline
+compares each verified formula against every distinct formula returned by
 the g-formula, back-door adjustment, complete adjustment, front-door adjustment
 and ID over latent projections. The library uses its default enumeration
 limits, including up to 24 topological orders per projection. Scoring adds
@@ -63,8 +112,10 @@ only directed arrows to the original DAG.
   one copy of each library record together, including library-library pairs.
   It is null when there are no accepted submissions or no library comparison.
 
-The original single-ID fields are unchanged. Conditional queries and queries
-with multiple treatments or outcomes keep ID/IDC scoring and return
+ADMGs keep their original bidirected edges. They receive pairwise and ID/IDC
+scores with `library_status` set to `"unsupported_graph"`. If ID/IDC cannot
+identify the target, the baseline and the mean including it are `null`.
+Conditional DAG queries and queries with multiple treatments or outcomes return
 `library_status: "unsupported_query"` with empty library lists. If the library
 raises an enumeration limit error, the report keeps the proposals and ID
 scores and sets `library_status` to `"enumeration_limit"`.

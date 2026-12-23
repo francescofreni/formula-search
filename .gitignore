@@ -41,6 +41,8 @@ AGENTS.md
 !/experiments/_runner/
 !/experiments/configs/
 !/experiments/tests/
+!/experiments/established_papers/
+/experiments/established_papers/results/
 
 # Track the paper section while keeping model replies and run logs local.
 !/experiments/one_step/

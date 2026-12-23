@@ -1,0 +1,8 @@
+{
+  "graph_type": "ADMG",
+  "paper": "Gorbach et al. (2023), Fig. 1(c), adapted from SWIG",
+  "url": "https://jmlr.org/papers/volume24/21-1392/21-1392.pdf#page=6",
+  "graph": "C -> A; C -> Z; C -> Y; A -> Z; Z -> Y; A <-> Y",
+  "query": "p(Y | do(A))",
+  "paper_formula": "sum_{C, Z} { p(C) p(Z | A, C) sum_{A'} { p(A' | C) p(Y | A', Z, C) } }"
+}

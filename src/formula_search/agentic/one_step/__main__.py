@@ -2,38 +2,57 @@
 
 import argparse
 import json
-from dataclasses import asdict
 
 from hiprof import HPFalsifier
 
+from ...cli import agent_args
 from ...docalculus import Query
 from ...graph import ADMG
+from ...pipeline import run as run_pipeline
+from ...problem import PipelineInput, SearchMethod
 from ..chatgpt import ChatGPT
-from ..evaluation import RunResult, check_distances, verify_proposal
-from ..problem import parse_problem
+from ..evaluation import RunResult, verify_proposal
+from ..model import Model
 from .prompts import PROMPTS, render_prompt
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--graph", required=True, help='e.g. "Z -> X; Z -> Y; X -> Y"'
-    )
-    parser.add_argument("--query", required=True, help='e.g. "p(Y | do(X))"')
     parser.add_argument("--prompt", choices=PROMPTS, default="basic")
-    args = parser.parse_args()
+    problem, args = agent_args(parser, SearchMethod.ONE_STEP)
 
-    graph, query = parse_problem(args.graph, args.query)
-    result = run(graph, query, args.prompt)
-    distances = check_distances(graph, query, result.verified_formulas)
-    report = {**asdict(result), **distances}
+    config = PipelineInput(
+        problem,
+        SearchMethod.ONE_STEP,
+        prompt=args.prompt,
+        reasoning=args.reasoning,
+    )
+    result = run_pipeline(config)
+    report = {
+        "proposals": result.proposals,
+        "verified_formulas": result.verified_formulas,
+        **result.distances,
+    }
     print(json.dumps(report, indent=2))
 
 
-def run(graph: ADMG, query: Query, version: str) -> RunResult:
+def run(
+    graph: ADMG,
+    query: Query,
+    version: str,
+    *,
+    model: Model | None = None,
+    reasoning: str | None = None,
+) -> RunResult:
     """Return the proposals with their verdicts and the formulas accepted on the DAG."""
+    graph.require_dag()
     prompt = render_prompt(graph, query, variant=version)
-    model = ChatGPT(max_retries=0)
+    if model is None:
+        model = ChatGPT(
+            max_retries=0,
+            reasoning_effort=reasoning or "medium",
+            timeout=600 if reasoning == "xhigh" else 300,
+        )
     proposals = json.loads(model.complete(prompt))
     if not isinstance(proposals, list):
         raise ValueError(

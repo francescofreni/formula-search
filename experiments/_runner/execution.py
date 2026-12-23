@@ -15,7 +15,7 @@ from typing import Any
 from formula_search.astar import SearchStats, _Search
 from formula_search.derivation import Derivation, derive
 from formula_search.evaluator import Archive, Task
-from formula_search.graph import ADMG
+from formula_search.problem import SearchMethod
 
 from .budgets import budget
 from .config import PROFILES_BY_NAME
@@ -46,6 +46,7 @@ class Recorder:
             case["task"]["outcome"],
         )
         self.archive = Archive(self.task)
+        method = case["strategy"]["method"]
         self.start = time.perf_counter()
         self.stats = SearchStats()
         self.processed_verdicts = 0
@@ -61,7 +62,7 @@ class Recorder:
             "classes": [],
             "discoveries": [],
             "completed_actions": 0,
-            "counts_available": case["strategy"]["method"] != "derivation",
+            "counts_available": method != SearchMethod.COMPLETE,
             "budget": budget(case),
             "api_attempt_retries": 0,
         }
@@ -132,11 +133,18 @@ class Recorder:
 
 def deterministic(record: Recorder) -> None:
     spec = record.case["strategy"]
-    if spec["method"] == "derivation":
+    problem = record.archive.problem
+    if spec["method"] == SearchMethod.COMPLETE:
         record.log(
             "Bounded derivation returns a batch; archival progress follows search completion."
         )
-        proofs = derive(*record.task, bound=spec["bound"], costs=COSTS)
+        proofs = derive(
+            problem.graph,
+            problem.query.treatments,
+            problem.query.outcomes,
+            bound=spec["bound"],
+            costs=COSTS,
+        )
         record.data["counts_available"] = True
         for proof in proofs:
             record.archive.submit(proof.formula, proof)
@@ -144,19 +152,19 @@ def deterministic(record: Recorder) -> None:
             record.save()
         record.data["status"] = "exhausted"
         return
-    if spec["method"] != "astar":
+    if spec["method"] != SearchMethod.ASTAR:
         raise ValueError(f"Unsupported batch method: {spec['method']}")
     profile = PROFILES_BY_NAME[spec["profile"]["name"]]
     heuristic, priority, tie = configured(record.task.graph, profile)
     search = _Search(
-        ADMG.parse(record.task.graph),
+        problem.graph,
         costs=COSTS,
         heuristic=heuristic,
         priority=priority,
         tiebreaker=tie,
     )
     iterator = search.run(
-        record.task.query, None, max_pops=spec["max_pops"], stats=record.stats
+        problem.query, None, max_pops=spec["max_pops"], stats=record.stats
     )
     try:
         for proof in iterator:
