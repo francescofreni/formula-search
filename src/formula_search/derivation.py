@@ -150,18 +150,20 @@ class Derivation:
 
 
 def derive(
-    graph: str,
+    graph: str | ADMG,
     treatments: str | Iterable[str],
     outcomes: str | Iterable[str],
     bound: int,
     *,
+    conditions: str | Iterable[str] = (),
     costs: Mapping[str, int] | None = None,
 ) -> list[Derivation]:
-    """Derive formulas for ``p(outcomes | do(treatments))``.
+    """Derive formulas for ``p(outcomes | do(treatments), conditions)``.
 
-    :param graph: Acyclic directed mixed graph in hiprof's syntax.
+    :param graph: A parsed ADMG or a graph in HiProF syntax.
     :param treatments: Treatment variable, or variables.
     :param outcomes: Outcome variable, or variables.
+    :param conditions: Observed variables to condition on.
     :param bound: The largest total probability-rule cost in a derivation.
     :param costs: Positive integer costs for marginalization, conditioning,
         and chain rule. Omitted rules cost one. Base terms and do-calculus
@@ -172,13 +174,13 @@ def derive(
         the variables overlap or are not nodes of the graph, or rule costs
         have unknown names or are not positive integers.
     """
-    admg = ADMG.parse(graph)
-    x, y, _ = parse_query(admg, treatments, outcomes)
+    admg = ADMG.parse(graph) if isinstance(graph, str) else graph
+    x, y, w = parse_query(admg, treatments, outcomes, conditions)
     search = _Search(admg, costs=costs)
     return [
         derivation
         for cost in range(bound + 1)
-        for derivation in search.layer(Query(y, x), cost)
+        for derivation in search.layer(Query(y, x, w), cost)
     ]
 
 

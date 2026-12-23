@@ -58,6 +58,20 @@ def test_prompt_versions_differ_only_in_the_metric_instructions() -> None:
     assert "3/5 = 0.6" in informed
 
 
+def test_guided_and_library_prompts_build_on_the_original() -> None:
+    graph, query = parse_problem("Z -> X; X -> Y", "p(Y | do(X))")
+    task = f"\n\nDAG: {graph}\nInterventional query: {query}"
+    original = render_prompt(graph, query, variant="validity-domain")
+    guided = render_prompt(graph, query, variant="validity-domain-guided")
+    library = render_prompt(graph, query, variant="validity-domain-library")
+
+    assert guided.startswith(original.removesuffix(task) + "\n\n")
+    assert library.startswith(guided.removesuffix(task) + "\n\n")
+    assert guided.endswith(task) and library.endswith(task)
+    assert "average distance" in guided and "library" not in guided
+    assert "library novelty" in library
+
+
 def test_unknown_prompt_version_is_rejected() -> None:
     graph, query = parse_problem("X -> Y", "p(Y | do(X))")
     with pytest.raises(ValueError, match="Unknown one-step prompt"):

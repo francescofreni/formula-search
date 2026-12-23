@@ -9,6 +9,19 @@ With your OpenAI API key configured, run this example from the repository root.
   --prompt validity-domain
 ```
 
+Choose a prompt with `--prompt`. Each row adds to the one above it.
+
+| Prompt | What it adds |
+| --- | --- |
+| `basic` (default) | Asks for distinct valid formulas in HiProF syntax. |
+| `validity-domain` | Explains the count and mean pairwise distance objectives. |
+| `validity-domain-guided` | Asks which graph changes separate candidates and when adding one raises the mean. |
+| `validity-domain-library` | Explains robustness, redundancy, and distance to the nearest library formula. |
+
+The prompt changes only the instructions. The established papers runner
+accepts the same prompts, saves the scores under `distances` in each case's
+JSON file and checks for matches to the paper's formula separately.
+
 The JSON output includes the proposals, HiProF verdicts, ID baseline, and mean
 pairwise distances for the accepted proposals alone and with the baseline.
 `farthest_from_baseline` gives the accepted formula with the largest estimated

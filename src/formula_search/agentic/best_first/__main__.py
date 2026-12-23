@@ -4,7 +4,6 @@ import argparse
 import json
 import os
 from collections.abc import Iterator
-from dataclasses import asdict
 from itertools import count
 from random import Random
 from typing import Any
@@ -15,10 +14,11 @@ from ...astar import _Plan, _Search
 from ...derivation import Derivation
 from ...docalculus import Query
 from ...graph import ADMG
+from ...pipeline import run as run_pipeline
+from ...problem import PipelineInput, Problem, SearchMethod
 from ..chatgpt import ChatGPT
-from ..evaluation import RunResult, check_distances, verify_proposal
+from ..evaluation import RunResult, verify_proposal
 from ..model import Model
-from ..problem import parse_problem
 from .moves import legal_moves, partial_formula
 from .prompts import render_prompt
 from .selection import choose_move
@@ -40,15 +40,21 @@ def main() -> None:
     if args.max_steps < 1:
         parser.error("--max-steps must be positive")
 
-    graph, query = parse_problem(args.graph, args.query)
-    result = run(graph, query, args.max_steps, option_seed=args.option_seed)
-    distances = check_distances(graph, query, result.verified_formulas)
+    problem = Problem.parse(args.graph, args.query)
+    config = PipelineInput(
+        problem,
+        SearchMethod.BEST_FIRST,
+        seed=args.option_seed,
+        max_steps=args.max_steps,
+    )
+    result = run_pipeline(config)
     report = {
-        "graph": str(graph),
-        "query": str(query),
+        "graph": str(problem.graph),
+        "query": str(problem.query),
         "max_steps": args.max_steps,
-        **asdict(result),
-        **distances,
+        "proposals": result.proposals,
+        "verified_formulas": result.verified_formulas,
+        **result.distances,
     }
     print(json.dumps(report, indent=2))
 
@@ -64,8 +70,7 @@ def run(
     """Apply up to max_steps legal moves and return verified submission results."""
     if type(max_steps) is not int or max_steps < 1:
         raise ValueError("max_steps must be an integer >= 1")
-    if graph.bidirected:
-        raise ValueError("Best-first search requires a fully observed DAG")
+    graph.require_dag()
     if model is None:
         rpm = os.getenv("FORMULA_SEARCH_OPENAI_RPM") or "2"
         model = ChatGPT(

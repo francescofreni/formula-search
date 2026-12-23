@@ -119,11 +119,12 @@ class SearchStats:
 
 
 def derive(
-    graph: str,
+    graph: str | ADMG,
     treatments: str | Iterable[str],
     outcomes: str | Iterable[str],
     bound: int | None,
     *,
+    conditions: str | Iterable[str] = (),
     costs: Mapping[str, int] | None = None,
     heuristic: Heuristic | None = None,
     tiebreaker: Tiebreaker | Iterable[Tiebreaker] | None = None,
@@ -132,8 +133,9 @@ def derive(
     priority: Tiebreaker | None = None,
     stats: SearchStats | None = None,
 ) -> list[Derivation]:
-    """Search for formulas for ``p(outcomes | do(treatments))`` with A*.
+    """Search for formulas for ``p(outcomes | do(treatments), conditions)`` with A*.
 
+    :param conditions: Observed variables to condition on.
     :param bound: Maximum total probability-rule cost, or None for no cost
         bound. Unbounded-cost search requires max_pops.
     :param max_pops: Stop after at most this many priority-queue removals.
@@ -178,8 +180,8 @@ def derive(
         raise ValueError("Unbounded-cost search requires max_pops")
     if limit is not None and (type(limit) is not int or limit <= 0):
         raise ValueError("Limit must be a positive integer")
-    admg = ADMG.parse(graph)
-    x, y, _ = parse_query(admg, treatments, outcomes)
+    admg = ADMG.parse(graph) if isinstance(graph, str) else graph
+    x, y, w = parse_query(admg, treatments, outcomes, conditions)
     search = _Search(
         admg,
         costs=costs,
@@ -190,7 +192,7 @@ def derive(
     progress = stats if stats is not None else SearchStats()
     found = []
     iterator = search.run(
-        Query(y, x), bound, max_pops=max_pops, stats=progress
+        Query(y, x, w), bound, max_pops=max_pops, stats=progress
     )
     try:
         for derivation in iterator:

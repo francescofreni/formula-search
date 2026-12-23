@@ -1,5 +1,8 @@
 # Experiments
 
+Run the [established paper examples](established_papers/README.md) with the
+shared pipeline and export each search result for analysis.
+
 Profiling harnesses and their configs live here, alongside all Slurm files:
 
 - [HiProF profiling](hiprof_profiling/README.md): verification timings.

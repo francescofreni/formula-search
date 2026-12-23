@@ -224,7 +224,7 @@ def test_openrouter_rate_limit_retries_identical_request():
 
 def test_chatgpt_default_model(monkeypatch):
     monkeypatch.delenv("OPENAI_MODEL", raising=False)
-    assert create_model("chatgpt", api_key="key").model == "gpt-6.2-astra"
+    assert create_model("chatgpt", api_key="key").model == "gpt-6.3-astra"
 
 
 def test_factory_and_unknown_provider():

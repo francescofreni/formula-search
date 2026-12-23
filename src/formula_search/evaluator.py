@@ -31,6 +31,7 @@ import re
 from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, fields, is_dataclass
+from enum import StrEnum
 from fractions import Fraction
 from itertools import combinations, permutations
 from pathlib import Path
@@ -52,6 +53,7 @@ from .derivation import Derivation
 from .docalculus import Query
 from .fingerprints import Fingerprint, FixedModel
 from .graph import ADMG
+from .problem import Problem
 
 Source: TypeAlias = str | Derivation | None
 
@@ -66,6 +68,10 @@ class Task(NamedTuple):
     @property
     def query(self) -> Query:
         return Query(frozenset({self.outcome}), frozenset({self.treatment}))
+
+    @property
+    def problem(self) -> Problem:
+        return Problem.parse(self.graph, self.query)
 
     @property
     def target(self) -> str:
@@ -151,8 +157,8 @@ class Archive:
         self.classes: list[FormulaClass] = []
         self.log: list[Verdict] = []
         self.checks = 0
-        self._graph = ADMG.parse(task.graph)
-        self._model = FixedModel(self._graph.nodes)
+        self.problem = task.problem
+        self._model = FixedModel(self.problem.graph.nodes)
         self._groups: defaultdict[Fingerprint, list[int]] = defaultdict(list)
 
     def submit(self, formula: str, source: Source = None) -> Verdict:
@@ -162,8 +168,8 @@ class Archive:
             derive ``formula`` for the target in the task's graph.
         """
         if isinstance(source, Derivation) and not (
-            (source.query, source.formula) == (self.task.query, formula)
-            and source.verify(self._graph)
+            (source.query, source.formula) == (self.problem.query, formula)
+            and source.verify(self.problem.graph)
         ):
             raise ValueError("The derivation does not derive the formula.")
         verdict = self._judge(formula, source)
@@ -182,7 +188,7 @@ class Archive:
             "classes": self.classes,
             "log": self.log,
         }
-        Path(path).write_text(json.dumps(_json(archive), indent=2) + "\n")
+        Path(path).write_text(json.dumps(json_value(archive), indent=2) + "\n")
 
     def _judge(self, formula: str, source: Source) -> Verdict:
         task = self.task
@@ -205,7 +211,7 @@ class Archive:
         group = self._groups[
             self._model.fingerprint(formula, {task.outcome}, {task.treatment})
         ]
-        complete = str(self._graph.complete())
+        complete = str(self.problem.graph.complete())
         for index in group:
             known = self.classes[index].formula
             if known == formula or self._check(complete, known, formula):
@@ -230,7 +236,7 @@ class Archive:
 
     def _additions(self) -> Iterator[str]:
         """Yield the edges that the graph can gain and stay acyclic."""
-        graph = self._graph
+        graph = self.problem.graph
         for parent, child in permutations(sorted(graph.nodes), 2):
             cyclic = child in graph.ancestors({parent})
             if (parent, child) not in graph.directed and not cyclic:
@@ -280,26 +286,26 @@ def _nodes(formula: Formula) -> Iterator[Formula]:
         yield from _nodes(child)
 
 
-def _json(value: object) -> object:
+def json_value(value: object) -> object:
     """Convert records into JSON values.
 
-    A dataclass becomes its fields that differ from their default, a query
-    its hiprof syntax, a set a sorted list, and a fraction a float.
+    A dataclass becomes its fields that differ from their default, a graph or
+    query its HiProF syntax, a set a sorted list, and a fraction a float.
     """
-    if isinstance(value, Query):
+    if isinstance(value, ADMG | Query | StrEnum):
         return str(value)
     if is_dataclass(value):
         return {
-            field.name: _json(getattr(value, field.name))
+            field.name: json_value(getattr(value, field.name))
             for field in fields(value)
             if getattr(value, field.name) != field.default
         }
     if isinstance(value, dict):
-        return {key: _json(item) for key, item in value.items()}
+        return {key: json_value(item) for key, item in value.items()}
     if isinstance(value, frozenset):
         return sorted(value)
     if isinstance(value, list | tuple):
-        return [_json(item) for item in value]
+        return [json_value(item) for item in value]
     if isinstance(value, Fraction):
         return float(value)
     return value

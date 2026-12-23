@@ -1,0 +1,63 @@
+{
+  "guo_1a": {
+    "graph_type": "DAG",
+    "paper": "Guo et al. (2023), Fig. 1(a), Eq. (3)",
+    "url": "https://arxiv.org/pdf/2202.11994#page=3",
+    "graph": "W1 -> W2; W2 -> W4; W3 -> W4; W4 -> I1; W4 -> O1; I1 -> A; A -> Y; O1 -> Y",
+    "query": "p(Y | do(A))",
+    "paper_formula": "sum_{W2, W3, O1} { p(W2) p(W3) p(O1 | W2, W3) p(Y | A, O1) }"
+  },
+  "guo_2b": {
+    "graph_type": "DAG",
+    "paper": "Guo et al. (2023), Fig. 2(b), Eq. (11)",
+    "url": "https://arxiv.org/pdf/2202.11994#page=8",
+    "graph": "Z -> X; Z -> Y; X -> M; M -> Y",
+    "query": "p(Y | do(X))",
+    "paper_formula": "sum_{Z, M} { p(Z) p(M | X) p(Y | M, Z) }"
+  },
+  "tikka_1": {
+    "graph_type": "DAG",
+    "paper": "Tikka et al. (2021), Fig. 1, Section 6.1",
+    "url": "https://arxiv.org/pdf/1902.01073#page=3",
+    "graph": "A -> X; A -> B; E -> X; E -> Y; X -> B; X -> Y; B -> Y",
+    "query": "p(Y | do(X))",
+    "paper_formula": "sum_{A, B, E} { p(A) p(B | X, A) p(E) p(Y | X, B, E) }",
+    // Paper metadata only. The pipeline ignores this field.
+    "variables_by_dataset": {
+      "employee_survey": ["A", "B", "X"],
+      "employee_registry": ["B", "E", "X", "Y"]
+    }
+  },
+  "shpitser_1a": {
+    "graph_type": "DAG",
+    "paper": "Shpitser et al. (2010), Fig. 1(a)",
+    "url": "https://arxiv.org/pdf/1203.3515#page=3",
+    "graph": "Z -> X; Z -> Y; X -> Y",
+    "query": "p(Y | do(X))",
+    "paper_formula": "sum_{Z} { p(Z) p(Y | X, Z) }"
+  },
+  "shpitser_1b": {
+    "graph_type": "DAG",
+    "paper": "Shpitser et al. (2010), Fig. 1(b)",
+    "url": "https://arxiv.org/pdf/1203.3515#page=3",
+    "graph": "X -> Z; X -> Y",
+    "query": "p(Y | do(X))",
+    "paper_formula": "sum_{Z} { p(Z) p(Y | X, Z) }"
+  },
+  "gorbach_1c": {
+    "graph_type": "ADMG",
+    "paper": "Gorbach et al. (2023), Fig. 1(c), adapted from SWIG",
+    "url": "https://jmlr.org/papers/volume24/21-1392/21-1392.pdf#page=6",
+    "graph": "C -> A; C -> Z; C -> Y; A -> Z; Z -> Y; A <-> Y",
+    "query": "p(Y | do(A))",
+    "paper_formula": "sum_{C, Z} { p(C) p(Z | A, C) sum_{A'} { p(A' | C) p(Y | A', Z, C) } }"
+  },
+  "wu_3a": {
+    "graph_type": "ADMG",
+    "paper": "Wu & Robeva (2026), Fig. 3(a) top, Example 3.2",
+    "url": "https://arxiv.org/pdf/2604.15288#page=9",
+    "graph": "X -> Z1; Z1 -> Z2; Z1 -> Y; Z2 -> Y; Z1 <-> Z2; X <-> Y",
+    "query": "p(Y | do(X))",
+    "paper_formula": "sum_{Z1, Z2} { p(Z1, Z2 | X) sum_{X'} { p(X') p(Y | X', Z1, Z2) } }"
+  }
+}

@@ -2,15 +2,16 @@
 
 import argparse
 import json
-from dataclasses import asdict
 
 from hiprof import HPFalsifier
 
 from ...docalculus import Query
 from ...graph import ADMG
+from ...pipeline import run as run_pipeline
+from ...problem import PipelineInput, Problem, SearchMethod
 from ..chatgpt import ChatGPT
-from ..evaluation import RunResult, check_distances, verify_proposal
-from ..problem import parse_problem
+from ..evaluation import RunResult, verify_proposal
+from ..model import Model
 from .prompts import PROMPTS, render_prompt
 
 
@@ -23,17 +24,29 @@ def main() -> None:
     parser.add_argument("--prompt", choices=PROMPTS, default="basic")
     args = parser.parse_args()
 
-    graph, query = parse_problem(args.graph, args.query)
-    result = run(graph, query, args.prompt)
-    distances = check_distances(graph, query, result.verified_formulas)
-    report = {**asdict(result), **distances}
+    problem = Problem.parse(args.graph, args.query)
+    config = PipelineInput(problem, SearchMethod.ONE_STEP, prompt=args.prompt)
+    result = run_pipeline(config)
+    report = {
+        "proposals": result.proposals,
+        "verified_formulas": result.verified_formulas,
+        **result.distances,
+    }
     print(json.dumps(report, indent=2))
 
 
-def run(graph: ADMG, query: Query, version: str) -> RunResult:
+def run(
+    graph: ADMG,
+    query: Query,
+    version: str,
+    *,
+    model: Model | None = None,
+) -> RunResult:
     """Return the proposals with their verdicts and the formulas accepted on the DAG."""
+    graph.require_dag()
     prompt = render_prompt(graph, query, variant=version)
-    model = ChatGPT(max_retries=0)
+    if model is None:
+        model = ChatGPT(max_retries=0, reasoning_effort="medium")
     proposals = json.loads(model.complete(prompt))
     if not isinstance(proposals, list):
         raise ValueError(

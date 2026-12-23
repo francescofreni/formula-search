@@ -4,8 +4,15 @@ from ....docalculus import Query
 from ....graph import ADMG
 from .basic import INSTRUCTIONS as BASIC
 from .validity_domain import INSTRUCTIONS as VALIDITY_DOMAIN
+from .validity_domain_guided import INSTRUCTIONS as GUIDED
+from .validity_domain_library import INSTRUCTIONS as LIBRARY
 
-PROMPTS = {"basic": BASIC, "validity-domain": VALIDITY_DOMAIN}
+PROMPTS = {
+    "basic": BASIC,
+    "validity-domain": VALIDITY_DOMAIN,
+    "validity-domain-guided": GUIDED,
+    "validity-domain-library": LIBRARY,
+}
 
 
 def render_prompt(graph: ADMG, query: Query, *, variant: str = "basic") -> str:

@@ -1,4 +1,4 @@
-"""One-step discovery instructions shared by both prompt versions."""
+"""One-step discovery instructions shared by all prompt versions."""
 
 INSTRUCTIONS = """Derive alternative identifying formulas for the interventional query on the
 fully observed causal DAG below. Each formula must give the requested quantity

@@ -1,0 +1,184 @@
+import json
+from unittest.mock import Mock, patch
+
+import pytest
+
+from formula_search import pipeline
+from formula_search.docalculus import Query
+from formula_search.evaluator import Task
+from formula_search.graph import ADMG
+from formula_search.pipeline import (
+    PipelineInput,
+    PipelineOutput,
+    Problem,
+    SearchMethod,
+    run,
+)
+
+
+def test_task_and_typed_inputs_share_the_same_problem():
+    task = Task("X -> Y", "X", "Y")
+    problem = task.problem
+    assert problem == Problem.parse(task.graph, task.target)
+    parsed = Problem.parse(problem.graph, problem.query)
+    assert parsed.graph is problem.graph
+    assert parsed.query is problem.query
+
+
+def test_typed_graph_cannot_bypass_cycle_check():
+    graph = ADMG(frozenset("XY"), frozenset({("X", "Y"), ("Y", "X")}))
+    with pytest.raises(ValueError, match="directed cycle"):
+        Problem.parse(graph, "p(Y | do(X))")
+
+
+def test_typed_query_is_validated_against_graph():
+    with pytest.raises(ValueError, match="not nodes"):
+        Problem(ADMG.parse("X -> Y"), Query(frozenset("Y"), frozenset("Z")))
+
+
+@pytest.mark.parametrize("method", [SearchMethod.COMPLETE, SearchMethod.ASTAR])
+def test_symbolic_search_preserves_conditional_target_on_admg(method):
+    problem = Problem.parse("X -> Y; Z <-> Y", "p(Y | do(X), Z)")
+    config = PipelineInput(problem, method, bound=0)
+    result = run(config)
+    assert isinstance(result, PipelineOutput)
+    assert result.config == config
+    assert result.derivations and not result.proposals
+    assert result.verified_formulas == [p.formula for p in result.derivations]
+    for proof in result.derivations:
+        assert proof.query == problem.query and proof.verify(problem.graph)
+
+    data = json.loads(result.to_json(indent=2))
+    assert data == result.to_dict()
+    assert data["config"]["problem"] == {
+        "graph": str(problem.graph),
+        "query": str(problem.query),
+    }
+    assert data["config"]["method"] == method.value
+    assert type(result.to_dict()["config"]["method"]) is str
+    assert data["config"]["bound"] == 0
+    assert data["derivations"][0]["query"] == str(problem.query)
+    assert data["distances"] == result.distances
+    assert result.distances["library_status"] == "unsupported_graph"
+    assert result.distances["baseline_formula"] == "p(Y | X, Z)"
+    assert result.distances["mean_pairwise_distance_with_library"] is None
+
+
+@pytest.mark.parametrize("method", [SearchMethod.COMPLETE, SearchMethod.ASTAR])
+def test_admg_scores_formulas_and_id_without_the_library(method):
+    problem = Problem.parse("X -> Y; Z -> Y; Y <-> Z", "p(Y | do(X))")
+    scores = run(PipelineInput(problem, method, bound=2)).distances
+    assert scores["mean_pairwise_distance"] == 0.5
+    assert scores["mean_pairwise_distance_with_baseline"] == pytest.approx(
+        1 / 3
+    )
+    assert scores["library_distances"] == []
+
+
+def test_unique_order_still_scores_missing_edges():
+    problem = Problem.parse("X -> Z; Z -> Y", "p(Y | do(X))")
+    formulas = ["p(Y | X)", "sum_{Z} { p(Z | X) p(Y | Z) }"]
+    with patch("distance_metric.estimator.sample_topological_order") as sample:
+        scores = pipeline.check_distances(
+            problem.graph, problem.query, formulas
+        )
+    sample.assert_not_called()
+    assert scores["mean_pairwise_distance"] == 0.5
+
+
+def test_unidentifiable_admg_returns_empty_search_without_id_baseline():
+    problem = Problem.parse("X -> Y; X <-> Y", "p(Y | do(X))")
+    result = run(PipelineInput(problem, SearchMethod.COMPLETE, bound=0))
+    assert result.verified_formulas == []
+    assert result.distances["baseline_formula"] is None
+    assert result.distances["farthest_from_baseline"] is None
+    assert result.distances["mean_pairwise_distance_with_baseline"] is None
+
+
+@pytest.mark.parametrize(
+    "method", [SearchMethod.ONE_STEP, SearchMethod.BEST_FIRST]
+)
+def test_agents_reject_hidden_confounding_before_calling_model(method):
+    problem = Problem.parse("X -> M; M -> Y; X <-> Y", "p(Y | do(X))")
+    model = Mock()
+    with pytest.raises(ValueError, match="fully observed DAG"):
+        run(PipelineInput(problem, method), model=model)
+    model.complete.assert_not_called()
+
+
+def test_best_first_never_mistakes_a_cost_bound_for_a_move_budget():
+    problem = Problem.parse("X -> Y", "p(Y | do(X))")
+    model = Mock()
+    with pytest.raises(ValueError, match="max_steps"):
+        run(
+            PipelineInput(problem, SearchMethod.BEST_FIRST, bound=1),
+            model=model,
+        )
+    model.complete.assert_not_called()
+
+
+def test_reuse_problem_across_agents():
+    problem = Problem.parse("X -> Y", "p(Y | do(X))")
+    model = Mock()
+    valid = {"formula": "p(Y | X)"}
+    model.complete.return_value = json.dumps(
+        [valid, {"formula": "p(Y)"}, {"formula": 7}, valid]
+    )
+    one = PipelineInput(
+        problem, SearchMethod.ONE_STEP, prompt="validity-domain"
+    )
+    with patch.object(
+        pipeline, "check_distances", wraps=pipeline.check_distances
+    ) as score:
+        result = run(one, model=model)
+        data = json.loads(result.to_json())
+    score.assert_called_once_with(
+        problem.graph, problem.query, ["p(Y | X)", "p(Y | X)"]
+    )
+    assert data["distances"] == result.distances
+    assert len(result.distances["pairwise_distances"]) == 1
+    assert len(result.distances["library_distances"]) == 2
+    assert isinstance(result, PipelineOutput)
+    assert result.verified_formulas == ["p(Y | X)", "p(Y | X)"]
+    assert not result.derivations
+    assert data == result.to_dict()
+    assert data["verified_formulas"] == result.verified_formulas
+    assert [p["status"] for p in data["proposals"]] == [
+        "accepted",
+        "falsified",
+        "malformed",
+        "accepted",
+    ]
+    assert "validity domain" in model.complete.call_args.args[0]
+
+    model.reset_mock()
+    model.complete.return_value = '{"move": 1}'
+    best = PipelineInput(problem, SearchMethod.BEST_FIRST, max_steps=1)
+    empty = run(best, model=model)
+    assert isinstance(empty, PipelineOutput)
+    assert not empty.verified_formulas and not empty.proposals
+    assert json.loads(empty.to_json())["config"]["max_steps"] == 1
+    model.complete.assert_called_once()
+    assert json.loads(model.complete.call_args.args[0])["moves_remaining"] == 1
+
+
+def test_best_first_serializes_a_completed_submission():
+    problem = Problem.parse("X -> Y", "p(Y | do(X))")
+    config = PipelineInput(problem, SearchMethod.BEST_FIRST, max_steps=2)
+
+    def choose(prompt, **kwargs):
+        options = json.loads(prompt)["options"]
+        move = next(o for o in options if o["rule"] in ("base", "submit"))
+        return json.dumps({"move": move["id"]})
+
+    model = Mock()
+    model.complete.side_effect = choose
+    result = run(config, model=model)
+    data = json.loads(result.to_json())
+    assert data == result.to_dict()
+    assert data["verified_formulas"] == ["p(Y | X)"]
+    assert data["distances"]["baseline_formula"] == "p(Y | X)"
+    assert data["distances"]["library_status"] == "ok"
+    (proposal,) = data["proposals"]
+    assert proposal["status"] == "accepted"
+    assert proposal["formula"] in proposal["derivation"]
