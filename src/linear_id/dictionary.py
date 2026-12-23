@@ -20,7 +20,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from id_formulas.admg import ADMG
 from id_formulas.api import identify
 from id_formulas.discovered import registered
-from id_formulas.expressions import Expr, Prob, marginalize, product
+from id_formulas.expressions import Expr, Prob, Ratio, Sum, marginalize, product
 from id_formulas.graph import DAG
 
 from discovery.dag import Dag
@@ -131,6 +131,155 @@ def factorization_terms(
                 if max_terms is not None and len(terms) >= max_terms:
                     return terms, True
     return terms, False
+
+
+COPY = "T'"
+
+
+def _copy_terms(
+    summed: Sequence[str], outputs: Sequence[str], treatment: str, c_max: int
+) -> Iterator[Expr]:
+    """Yield the treatment-copy terms (G1) over one summed set.
+
+    The copy ``t'`` has its own factor ``P(t' | C)`` with ``C`` among the
+    outputs, and the conditioning structure among the outputs and the copy
+    is acyclic. A factor that conditions on the copy lies inside
+    ``sum_{t'}`` and cannot condition on the fixed ``t``, which the copy
+    shadows; any other factor may condition on ``t``. The copy must be
+    used, and every summed variable must be used in some conditioning set.
+    """
+    nodes = [*outputs, COPY]
+    for parents in _structures(nodes):
+        inner = [v for v in outputs if COPY in parents[v]]
+        if not inner:
+            continue
+        outer = [v for v in outputs if v not in inner]
+        for mask in range(2 ** len(outer)):
+            given = {v: set(parents[v]) for v in nodes}
+            for i, v in enumerate(outer):
+                if mask >> i & 1:
+                    given[v].add(treatment)
+            if any(len(c) > c_max for c in given.values()):
+                continue
+            used = set().union(*given.values())
+            if any(s not in used for s in summed):
+                continue
+
+            def prob(v: str) -> Prob:
+                target = treatment if v == COPY else v
+                return Prob(
+                    {target},
+                    {treatment if c == COPY else c for c in given[v]},
+                )
+
+            body = product(
+                [prob(v) for v in outer]
+                + [Sum({treatment}, product([prob(COPY)] + [prob(v) for v in inner]))]
+            )
+            yield marginalize(summed, body)
+
+
+def _ratio_terms(
+    outer: Sequence[str],
+    inner: Sequence[str],
+    treatment: str,
+    outcome: str,
+    c_max: int,
+) -> Iterator[Expr]:
+    """Yield the normalized-ratio terms (G2) with outer summed variables
+    ``outer`` and inner summed variables ``inner``.
+
+    ``F = sum_{outer} prod_{V in outer} P(v | C_V) * Q / sum_y Q`` with
+    ``Q = sum_{inner} prod_{V in inner + {T, Y}} P(v | C_V)``. Outer
+    factors condition on earlier outer variables and possibly on ``t``;
+    factors of ``Q`` condition on any outer variables and, acyclically, on
+    the other outputs of ``Q``. ``T``'s factor must condition on ``Y`` or
+    on an inner variable, since otherwise it cancels in the ratio; every
+    summed variable must be used in some conditioning set.
+    """
+    q_outputs = [*inner, treatment, outcome]
+    outer_structures = list(_structures(list(outer)))
+    for o_parents in outer_structures:
+        for o_mask in range(2 ** len(outer)):
+            o_given = {
+                v: o_parents[v] | ({treatment} if o_mask >> i & 1 else set())
+                for i, v in enumerate(outer)
+            }
+            for q_parents in _structures(q_outputs):
+                if not q_parents[treatment] & (set(inner) | {outcome}):
+                    continue
+                for extra in itertools.product(
+                    range(2 ** len(outer)), repeat=len(q_outputs)
+                ):
+                    q_given = {
+                        v: q_parents[v]
+                        | {o for j, o in enumerate(outer) if e >> j & 1}
+                        for v, e in zip(q_outputs, extra, strict=True)
+                    }
+                    given = o_given | q_given
+                    if any(len(c) > c_max for c in given.values()):
+                        continue
+                    used = set().union(set(), *given.values())
+                    if any(s not in used for s in (*outer, *inner)):
+                        continue
+                    q = marginalize(
+                        inner,
+                        product([Prob({v}, q_given[v]) for v in q_outputs]),
+                    )
+                    ratio = Ratio(q, Sum({outcome}, q))
+                    body = product(
+                        [Prob({v}, o_given[v]) for v in outer] + [ratio]
+                    )
+                    yield marginalize(outer, body)
+
+
+GRAMMARS = ("g0", "g1", "g2")
+
+
+def grammar_terms(
+    nodes: Sequence[str],
+    treatment: str,
+    outcome: str,
+    s_max: int,
+    c_max: int,
+    grammars: Sequence[str] = ("g0",),
+) -> list[tuple[str, Expr]]:
+    """Return the deduplicated terms of the selected grammars, each with
+    its grammar: ``g0`` the factorization family, ``g1`` with a summed
+    treatment copy, ``g2`` with a normalized ratio. At most ``s_max``
+    variables other than the treatment are summed."""
+    unknown = set(grammars) - set(GRAMMARS)
+    if unknown:
+        raise ValueError(f"Unknown grammars: {sorted(unknown)}")
+    others = [v for v in nodes if v not in (treatment, outcome)]
+    out: list[tuple[str, Expr]] = []
+    seen: set[tuple[object, ...]] = set()
+
+    def add(name: str, terms: Iterable[Expr]) -> None:
+        for term in terms:
+            key = term.canonical_key()
+            if key not in seen:
+                seen.add(key)
+                out.append((name, term))
+
+    for size in range(min(s_max, len(others)) + 1):
+        for summed in itertools.combinations(others, size):
+            outputs = [outcome, *summed]
+            if "g0" in grammars:
+                add("g0", _terms(summed, outputs, treatment, c_max))
+            if "g1" in grammars:
+                add("g1", _copy_terms(summed, outputs, treatment, c_max))
+            if "g2" in grammars:
+                for k in range(size + 1):
+                    for outer in itertools.combinations(summed, k):
+                        inner = [v for v in summed if v not in outer]
+                        add(
+                            "g2",
+                            _ratio_terms(
+                                list(outer), inner, treatment, outcome, c_max
+                            ),
+                        )
+    return out
 
 
 def unique(terms: Iterable[Expr]) -> list[Expr]:

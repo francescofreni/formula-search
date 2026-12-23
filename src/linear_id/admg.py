@@ -14,15 +14,15 @@ the oracle only on graphs all of whose one-edge deletions are valid; every
 other graph inherits invalidity from a deleted subgraph. A latent is first
 given two states: invalidity then already holds for any larger latent,
 since a latent with more states can leave the extra ones unused. Graphs
-valid with two-state latents are checked again with one more latent state
-than the formula's degree in ``p``, which decides validity for latents of
-any state space (:mod:`linear_id.latent`).
+valid with two-state latents are checked again, when two states are not
+known to decide validity, with enough latent states to decide it for
+latents of any state space (:mod:`linear_id.states`).
 """
 
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 from id_formulas.admg import ADMG as Mixed
@@ -33,6 +33,7 @@ from discovery.dag import Dag
 from linear_id.api import is_valid
 from linear_id.factored import p_degree
 from linear_id.latent import latent_model
+from linear_id.states import deciding_states, sufficient_states
 
 Pair = tuple[str, str]
 
@@ -101,10 +102,14 @@ class ADMG:
         return ADMG(
             tuple(nodes),
             frozenset(
-                tuple(e.split(">")) for e in directed.split(",") if e  # type: ignore[misc]
+                tuple(e.split(">"))
+                for e in directed.split(",")
+                if e  # type: ignore[misc]
             ),
             frozenset(
-                tuple(e.split("-")) for e in bidirected.split(",") if e  # type: ignore[misc]
+                tuple(e.split("-"))
+                for e in bidirected.split(",")
+                if e  # type: ignore[misc]
             ),
         )
 
@@ -162,7 +167,8 @@ class Entry:
     :param witness: Free CPT values of the exact counterexample, in the
         parameter order of the clique DAG's model
         (:func:`linear_id.latent.latent_model` with ``latent_states``
-        states), when checked and invalid.
+        states), when checked and invalid; ``None`` when the formula is
+        invalid because ID does not identify the effect.
     :param latent_states: Latent states used for the deciding check.
     """
 
@@ -176,11 +182,19 @@ class Entry:
 Oracle = Callable[[ADMG, int | None], tuple[bool, tuple[int, ...] | None]]
 
 
-def latent_states(formula: Expr, graph: ADMG | Mixed) -> int:
+def latent_states(
+    formula: Expr,
+    graph: ADMG | Mixed,
+    treatment: str,
+    outcome: str,
+    cards: Mapping[str, int] | None = None,
+) -> int:
     """The latent states that decide the validity of ``formula`` on
-    ``graph``: one more than its degree in ``p`` (at least two)."""
+    ``graph`` (:func:`linear_id.states.sufficient_states`), with ``cards``
+    states for the observed variables (binary by default)."""
     mixed = graph if isinstance(graph, Mixed) else graph.mixed()
-    return max(2, p_degree(formula, latent_model(mixed)) + 1)
+    degree = p_degree(formula, latent_model(mixed, cards))
+    return sufficient_states(degree, mixed, treatment, outcome, cards)
 
 
 def oracle_for(
@@ -209,7 +223,11 @@ def oracle_for(
 
 
 def validity_table(
-    graphs: Sequence[ADMG], oracle: Oracle, formula: Expr
+    graphs: Sequence[ADMG],
+    oracle: Oracle,
+    formula: Expr,
+    treatment: str = "T",
+    outcome: str = "Y",
 ) -> dict[str, Entry]:
     """Tabulate the validity of ``formula`` on ``graphs``, which must be
     closed under deletion.
@@ -233,10 +251,15 @@ def validity_table(
             continue
         valid, witness = oracle(graph, 2)
         states = 2
-        needed = latent_states(formula, graph)
-        if valid and graph.bidirected and needed > 2:
-            valid, witness = oracle(graph, needed)
-            states = needed
+        if valid and graph.bidirected:
+            if deciding_states(graph.mixed(), treatment, outcome) is None:
+                # ID is complete: no formula identifies the effect.
+                table[key] = Entry(False, True, None, None, states)
+                continue
+            needed = latent_states(formula, graph, treatment, outcome)
+            if needed > 2:
+                valid, witness = oracle(graph, needed)
+                states = needed
         table[key] = Entry(valid, True, None, witness, states)
     return table
 

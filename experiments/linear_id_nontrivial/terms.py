@@ -17,6 +17,7 @@ from id_formulas.expressions import (
     Prob,
     Product,
     Sum,
+    from_dict,
     marginalize,
     product,
     render,
@@ -119,3 +120,18 @@ def variables(term: Term) -> Sequence[str]:
     for _, c in term.factors:
         found |= set(c)
     return sorted(found | set(term.summed))
+
+
+def formula(data: Mapping[str, Any]) -> Expr:
+    """The formula of a stored shape or class member: a factorization
+    :class:`Term` (``summed``, ``factors``), or any expression as written
+    by ``Expr.to_dict`` (``type``)."""
+    if "type" in data:
+        return from_dict(dict(data))
+    return Term.from_json(data).expr()
+
+
+def summed_roles(data: Mapping[str, Any]) -> list[str]:
+    """The summed variables of a stored formula other than the treatment
+    ``T`` and the outcome ``Y``, sorted."""
+    return sorted(formula(data).bound_variables() - {"T", "Y"})

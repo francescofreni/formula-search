@@ -6,6 +6,8 @@ candidates  For one benchmark graph, find the candidate terms that are valid
             and not functionally equivalent to any library formula, group
             them into functional classes, and record each term's shape over
             ``{T, Y, A, B}``.
+exhaustive  Step I on every ADMG over a few nodes (default four) with T
+            reaching Y and an identified effect, split into shards.
 shapes      Collect the shapes of every class from the candidate files.
 table       For one shape, tabulate its validity on every labeled ADMG over
             its variables (``linear_id.admg``), with the exact witness of
@@ -34,15 +36,25 @@ Usage, from ``code/``::
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import random
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from flint import nmod_mat
 from id_formulas.admg import ADMG as Mixed
-from id_formulas.expressions import Expr, Prob, Product, Ratio, Sum, render
+from id_formulas.expressions import (
+    Expr,
+    Prob,
+    Product,
+    Ratio,
+    Sum,
+    normalize,
+    render,
+)
 
 from discovery.dag import Dag
 from experiments.linear_id_closed_form.__main__ import (
@@ -57,7 +69,9 @@ from experiments.linear_id_nontrivial.terms import (
     as_term,
     roles_term,
     shape,
-    variables,
+)
+from experiments.linear_id_nontrivial.terms import (
+    formula as stored_formula,
 )
 from linear_id import (
     DiscreteModel,
@@ -74,7 +88,12 @@ from linear_id.admg import (
     validity_table,
 )
 from linear_id.api import is_valid as is_valid_on
-from linear_id.dictionary import factorization_terms, library_terms, unique
+from linear_id.dictionary import (
+    GRAMMARS,
+    grammar_terms,
+    library_terms,
+    unique,
+)
 from linear_id.factored import (
     elimination_order,
     generic_points,
@@ -84,6 +103,7 @@ from linear_id.factored import (
 )
 from linear_id.gap import _integer_row, _rank
 from linear_id.oracle import is_valid
+from linear_id.states import deciding_states
 
 KINDS = ("chain", "random0", "random1", "random2")
 SCREEN_POINTS = 8
@@ -130,23 +150,40 @@ def _directed_part(g: Dag | Mixed) -> Dag:
 
 
 def _check(
-    model: DiscreteModel, g: Dag | Mixed, term: Expr
+    model: DiscreteModel,
+    g: Dag | Mixed,
+    term: Expr,
+    cards: dict[str, int] | None = None,
 ) -> tuple[bool, dict[str, int], bool]:
     """Whether ``term`` is valid on ``g`` (``model`` is that of its
     directed part); on an ADMG with bidirected edges, also the latent
     states that decide it (``{"latent_states": r}``, else empty) and
-    whether two-state latents already gave a witness."""
+    whether two-state latents already gave a witness. ``cards`` gives the
+    states of the observed variables (binary by default)."""
     if not is_valid(model, "T", "Y", 1, 1, term).valid:
         return False, {}, False
     if not isinstance(g, Mixed) or not g.bidirected:
         return True, {}, False
-    states = latent_states(term, g)
+    states = latent_states(term, g, "T", "Y", cards)
     screen = is_valid_on(
-        g, "T", "Y", 1, 1, term, latent_states=2, allow_small_latents=True
+        g,
+        "T",
+        "Y",
+        1,
+        1,
+        term,
+        cards=cards,
+        latent_states=2,
+        allow_small_latents=True,
     )
     if screen.witness is not None:
         return False, {"latent_states": states}, True
-    verdict = is_valid_on(g, "T", "Y", 1, 1, term, latent_states=states)
+    if states == 2:
+        # The screen already decided.
+        return screen.valid, {"latent_states": states}, False
+    verdict = is_valid_on(
+        g, "T", "Y", 1, 1, term, cards=cards, latent_states=states
+    )
     return verdict.valid, {"latent_states": states}, False
 
 
@@ -174,12 +211,59 @@ def candidates(index: int, out: Path, kind: str | None = None) -> None:
     """``kind`` (such as ``random5``) overrides the benchmark graph
     ``KINDS[index]``."""
     kind = kind or KINDS[index]
-    g = graph(kind)
-    model = DiscreteModel(_directed_part(g))
+    result = gap_record(graph(kind), kind)
+    path = out / f"candidates_{kind}.json"
+    path.write_text(json.dumps(result, indent=2) + "\n")
+    print(
+        kind,
+        "valid",
+        result["valid_terms"],
+        "library-equivalent",
+        result["equivalent_to_library"],
+        "novel classes",
+        len(result["classes"]),
+        "shapes",
+        len(result["shapes"]),
+        f"{result['seconds']:.0f}s",
+    )
+
+
+def gap_record(
+    g: Dag | Mixed,
+    kind: str,
+    states: int = 2,
+    grammars: tuple[str, ...] = ("g0",),
+) -> dict[str, Any]:
+    """The candidates record of one graph: its valid terms of the
+    ``grammars`` (:func:`linear_id.dictionary.grammar_terms`) that are not
+    functionally equivalent to a library formula, grouped into functional
+    classes. Every observed variable has ``states`` states."""
+    cards = None if states == 2 else {v: states for v in g.nodes}
+    model = DiscreteModel(_directed_part(g), cards=cards)
     start = time.perf_counter()
     library = library_terms(g, "T", "Y")
-    found, _ = factorization_terms(model.nodes, "T", "Y", S_MAX, C_MAX)
-    terms = unique(library + found)[:MAX_TERMS]
+    tagged = grammar_terms(model.nodes, "T", "Y", S_MAX, C_MAX, grammars)
+    found = [e for _, e in tagged]
+    grammar_of = {e.canonical_key(): name for name, e in tagged}
+    terms = unique(library + found)
+    if len(terms) > MAX_TERMS:
+        raise RuntimeError(f"{len(terms)} terms exceed {MAX_TERMS}.")
+    # Validity first; the span is solved over the library and the valid
+    # candidates only. Equivalence of two terms depends only on the two
+    # terms, so the classes are the same as over all candidates.
+    extras: dict[int, dict[str, int]] = {}
+    screened = 0
+    valid_candidates: list[int] = []
+    for j in range(len(library), len(terms)):
+        valid, extras[j], by_screen = _check(model, g, terms[j], cards)
+        screened += by_screen
+        if valid:
+            valid_candidates.append(j)
+    candidate_count = len(terms)
+    original = list(range(len(library))) + valid_candidates
+    terms = [terms[j] for j in original]
+    all_extras = extras
+    extras = {k: extras[j] for k, j in enumerate(original) if j in extras}
     solution = span_solve(model, "T", "Y", 1, 1, terms)
     width = len(terms)
     identities = [_integer_row(r) for r in solution.identities]
@@ -205,18 +289,22 @@ def candidates(index: int, out: Path, kind: str | None = None) -> None:
     classes: dict[tuple[int, ...], list[int]] = {}
     valid_terms = 0
     equivalent_to_library = 0
-    extras: dict[int, dict[str, int]] = {}
-    screened = 0
+    matches: list[dict[str, Any]] = []
     for j in range(len(library), width):
-        valid, extras[j], by_screen = _check(model, g, terms[j])
-        screened += by_screen
-        if not valid:
-            continue
         valid_terms += 1
         key = residue(j)
         match = library_keys.get(key)
         if match is not None and equivalent(j, match):
             equivalent_to_library += 1
+            matches.append(
+                {
+                    "formula": render(terms[j]),
+                    "grammar": grammar_of[terms[j].canonical_key()],
+                    "term": _term_json(terms[j]),
+                    "library": render(terms[match]),
+                    "library_index": match,
+                }
+            )
             continue
         classes.setdefault(key, []).append(j)
     records: list[dict[str, Any]] = []
@@ -231,14 +319,13 @@ def candidates(index: int, out: Path, kind: str | None = None) -> None:
             raise RuntimeError("Modular screen merged inequivalent terms.")
         entries = []
         for j in members:
-            term = as_term(terms[j])
-            assert term is not None
-            text, binding = shape(term)
+            text, binding = _shape(terms[j])
             entries.append(
                 {
-                    "index": j,
+                    "index": original[j],
                     "formula": render(terms[j]),
-                    "term": term.to_json(),
+                    "grammar": grammar_of[terms[j].canonical_key()],
+                    "term": _term_json(terms[j]),
                     "shape": text,
                     "binding": binding,
                     **extras[j],
@@ -250,31 +337,133 @@ def candidates(index: int, out: Path, kind: str | None = None) -> None:
         "kind": kind,
         "edges": [list(e) for e in model.dag.edges],
     }
-    result |= _admg_record(g, extras, screened)
+    result |= _admg_record(g, all_extras, screened)
     result |= {
         "library": [render(f) for f in library],
-        "terms": width,
-        "factorization_terms": width - len(library),
+        "terms": candidate_count,
+        "factorization_terms": candidate_count - len(library),
+        "spanned_terms": width,
         "valid_terms": valid_terms,
         "equivalent_to_library": equivalent_to_library,
+        "matches": matches,
         "classes": records,
         "shapes": shapes,
         "seconds": time.perf_counter() - start,
     }
-    path = out / f"candidates_{kind}.json"
-    path.write_text(json.dumps(result, indent=2) + "\n")
-    print(
-        kind,
-        "valid",
-        valid_terms,
-        "library-equivalent",
-        equivalent_to_library,
-        "novel classes",
-        len(records),
-        "shapes",
-        len(shapes),
-        f"{result['seconds']:.0f}s",
-    )
+    return result
+
+
+def _rename(expr: Expr, mapping: dict[str, str]) -> Expr:
+    """``expr`` with its variables renamed by ``mapping``."""
+
+    def names(vs: frozenset[str]) -> set[str]:
+        return {mapping.get(v, v) for v in vs}
+
+    if isinstance(expr, Prob):
+        return Prob(names(expr.target), names(expr.given))
+    if isinstance(expr, Product):
+        return Product(tuple(_rename(f, mapping) for f in expr.factors))
+    if isinstance(expr, Sum):
+        return Sum(names(expr.over), _rename(expr.body, mapping))
+    if isinstance(expr, Ratio):
+        return Ratio(
+            _rename(expr.numerator, mapping),
+            _rename(expr.denominator, mapping),
+        )
+    raise TypeError(f"Not an expression: {expr!r}")
+
+
+def _term_json(expr: Expr) -> Any:
+    """The ``Term`` JSON of a factorization term (grammar g0), else the
+    expression's dictionary."""
+    term = as_term(expr)
+    return term.to_json() if term is not None else expr.to_dict()
+
+
+def _shape(expr: Expr) -> tuple[str, dict[str, str]]:
+    """The shape of a term and its binding ``role -> variable``: for a
+    factorization term :func:`shape`; otherwise the summed variables other
+    than ``T`` and ``Y`` renamed to roles, choosing the smallest
+    rendering."""
+    term = as_term(expr)
+    if term is not None:
+        return shape(term)
+    summed = sorted(expr.bound_variables() - {"T", "Y"})
+    best: tuple[str, dict[str, str]] | None = None
+    for order in itertools.permutations(summed):
+        mapping = dict(zip(order, ("A", "B", "C", "D"), strict=False))
+        text = render(normalize(_rename(expr, mapping)))
+        if best is None or text < best[0]:
+            best = (text, {r: v for v, r in mapping.items()})
+    assert best is not None
+    return best
+
+
+def small_graphs(nodes: list[str]) -> list[Mixed]:
+    """Every labeled ADMG over ``nodes`` (which contain T and Y) on which ``Y`` is a
+    descendant of ``T`` and ID identifies the effect, the filter used for
+    the sampled graphs."""
+    from id_formulas.api import identify
+
+    graphs = []
+    for g in admgs(nodes):
+        m = Mixed(list(g.nodes), sorted(g.directed), sorted(g.bidirected))
+        if "Y" in m.descendants("T") and len(
+            identify(m, "T", "Y", procedures=["id_projection"])
+        ):
+            graphs.append(m)
+    return graphs
+
+
+def exhaustive(
+    shard: int,
+    shards: int,
+    out: Path,
+    nodes: list[str],
+    states: int = 2,
+    grammars: tuple[str, ...] = ("g0",),
+    first: int = 0,
+    last: int | None = None,
+) -> None:
+    """Step I on every ``shards``-th graph over ``nodes`` from ``shard``,
+    with ``states`` states per observed variable and candidate terms of
+    ``grammars``, one JSON line per graph. Only graph indices in
+    ``[first, last)`` are run (all by default)."""
+    graphs = small_graphs(nodes)
+    path = out / f"shard_{shard}.jsonl"
+    with path.open("w") as handle:
+        stop = len(graphs) if last is None else min(last, len(graphs))
+        for index in range(first + shard, stop, shards):
+            g = graphs[index]
+            result = gap_record(g, f"four{index}", states, grammars)
+            line = {
+                "index": index,
+                "directed": [list(e) for e in sorted(g.directed)],
+                "bidirected": [list(e) for e in sorted(g.bidirected)],
+                "library_formulas": len(result["library"]),
+                "valid_terms": result["valid_terms"],
+                "equivalent_to_library": result["equivalent_to_library"],
+                "novel_classes": len(result["classes"]),
+                "shapes": result["shapes"],
+                "representatives": [
+                    r["members"][0]["formula"] for r in result["classes"]
+                ],
+                "representative_grammars": [
+                    r["members"][0]["grammar"] for r in result["classes"]
+                ],
+                "representative_shapes": [
+                    r["members"][0]["shape"] for r in result["classes"]
+                ],
+                "representative_terms": [
+                    r["members"][0]["term"] for r in result["classes"]
+                ],
+                "terms": result["terms"],
+                "matches": result["matches"],
+                "seconds": result["seconds"],
+            }
+            handle.write(json.dumps(line) + "\n")
+            handle.flush()
+    print("shard", shard, "done")
 
 
 def shapes(
@@ -319,11 +508,10 @@ def shapes(
 
 def table(index: int, out: Path) -> None:
     entry = json.loads((out / "shapes.json").read_text())[index]
-    term = Term.from_json(entry["term"])
-    nodes = tuple(v for v in ("T", "Y", "A", "B") if v in variables(term))
+    formula = stored_formula(entry["term"])
+    nodes = tuple(v for v in ("T", "Y", "A", "B") if v in _names(formula))
     start = time.perf_counter()
     graphs = admgs(nodes)
-    formula = term.expr()
     result = validity_table(graphs, oracle_for(formula, "T", "Y"), formula)
     minimal = minimal_invalid(result)
     data = {
@@ -419,7 +607,15 @@ class _Oracle:
                 if screen.witness is not None:
                     self.cache[key] = screen
                     return screen
-                states = latent_states(formula, graph)
+                if deciding_states(graph, "T", "Y") is None:
+                    # ID is complete: no formula identifies the effect.
+                    self.cache[key] = replace(screen, valid=False)
+                    return self.cache[key]
+                states = latent_states(formula, graph, "T", "Y")
+                if states == 2:
+                    # The screen already decided.
+                    self.cache[key] = screen
+                    return screen
             self.cache[key] = is_valid(
                 self.model(graph, states), "T", "Y", 1, 1, formula
             )
@@ -787,6 +983,23 @@ def main() -> None:
         default=None,
         help="directory of discovered procedures to add to the library",
     )
+    step = sub.add_parser("exhaustive")
+    step.add_argument("--shard", type=int, required=True)
+    step.add_argument("--shards", type=int, required=True)
+    step.add_argument("--nodes", nargs="+", default=["A", "B", "T", "Y"])
+    step.add_argument("--states", type=int, default=2)
+    step.add_argument(
+        "--grammar", nargs="+", choices=GRAMMARS, default=["g0"]
+    )
+    step.add_argument("--first", type=int, default=0)
+    step.add_argument("--last", type=int, default=None)
+    step.add_argument("--out", type=Path, required=True)
+    step.add_argument(
+        "--library",
+        type=Path,
+        default=None,
+        help="directory of discovered procedures to add to the library",
+    )
     step = sub.add_parser("shapes")
     step.add_argument("--out", type=Path, required=True)
     step.add_argument("--kinds", nargs="+", default=list(KINDS))
@@ -817,12 +1030,24 @@ def main() -> None:
     step.add_argument("--tables", type=Path, required=True)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    if args.command == "candidates":
+    if args.command in ("candidates", "exhaustive"):
         if args.library is not None:
             from experiments.discovery_loop.library import load_library
 
             load_library(args.library)
+    if args.command == "candidates":
         candidates(args.task, args.out, args.kind)
+    elif args.command == "exhaustive":
+        exhaustive(
+            args.shard,
+            args.shards,
+            args.out,
+            args.nodes,
+            args.states,
+            tuple(args.grammar),
+            args.first,
+            args.last,
+        )
     elif args.command == "shapes":
         shapes(args.out, tuple(args.kinds), args.candidates, args.base)
     elif args.command == "table":

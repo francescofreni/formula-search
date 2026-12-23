@@ -172,6 +172,41 @@ class Ratio(Expr):
         return {"type": "ratio", "numerator": self.numerator.to_dict(), "denominator": self.denominator.to_dict()}
 
 
+# ---------------------------------------------------------------------- reading and renaming
+
+
+def from_dict(data: dict[str, Any]) -> Expr:
+    """The expression written by :meth:`Expr.to_dict`."""
+    kind = data["type"]
+    if kind == "prob":
+        return Prob(frozenset(data["target"]), frozenset(data["given"]))
+    if kind == "product":
+        return Product(tuple(from_dict(f) for f in data["factors"]))
+    if kind == "sum":
+        return Sum(frozenset(data["over"]), from_dict(data["body"]))
+    if kind == "ratio":
+        return Ratio(from_dict(data["numerator"]), from_dict(data["denominator"]))
+    raise ValueError(f"unknown expression type {kind!r}")
+
+
+def rename(expr: Expr, mapping: dict[str, str]) -> Expr:
+    """``expr`` with every variable, free or bound, renamed by ``mapping``
+    (which must be injective on the variables of ``expr``)."""
+
+    def names(group: Iterable[str]) -> frozenset[str]:
+        return frozenset(mapping.get(v, v) for v in group)
+
+    if isinstance(expr, Prob):
+        return Prob(names(expr.target), names(expr.given))
+    if isinstance(expr, Product):
+        return Product(tuple(rename(f, mapping) for f in expr.factors))
+    if isinstance(expr, Sum):
+        return Sum(names(expr.over), rename(expr.body, mapping))
+    if isinstance(expr, Ratio):
+        return Ratio(rename(expr.numerator, mapping), rename(expr.denominator, mapping))
+    raise TypeError(f"not an expression: {expr!r}")
+
+
 # ---------------------------------------------------------------------- canonical form
 
 

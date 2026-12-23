@@ -12,7 +12,9 @@ into that child's mechanism.
 Each latent gets ``r`` states. A formula ``A / B`` with ``A`` and ``B`` of
 degree at most ``k`` in ``p`` is valid with ``r = k + 1`` states exactly
 when it is valid for latents of any state space, so ``r >= k + 1`` decides
-validity for the ADMG (Appendix A of the paper).
+validity for the ADMG (Appendix A of the paper). For an identified effect,
+:mod:`linear_id.states` gives a number of states that does not depend on the
+formula and is usually smaller.
 """
 
 from __future__ import annotations

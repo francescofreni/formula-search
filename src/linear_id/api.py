@@ -18,6 +18,7 @@ from linear_id.oracle import Verdict
 from linear_id.oracle import is_valid as _is_valid
 from linear_id.solve import IdentificationSpace, solve
 from linear_id.span import SpanSolution, span_solve
+from linear_id.states import sufficient_states
 from linear_id.system import build_system
 
 METHODS = ("coefficients", "evaluation")
@@ -29,25 +30,24 @@ def _model(
     graph: Graph,
     cards: Mapping[str, int] | None,
     latent_states: int | None,
-    degree: int,
+    sufficient: int,
     allow_small_latents: bool,
 ) -> DiscreteModel:
     """Return the model of a DAG, or of the clique DAG of an ADMG.
 
     An ADMG's latents get ``latent_states`` states, by default
-    ``degree + 1`` (at least two), which decides validity for formulas of
-    degree at most ``degree`` in ``p`` (see :mod:`linear_id.latent`).
+    ``sufficient``, a number that decides validity for the formulas at hand
+    (see :mod:`linear_id.latent` and :mod:`linear_id.states`).
     """
     if isinstance(graph, Dag):
         if latent_states is not None:
             raise ValueError("latent_states applies only to an ADMG.")
         return DiscreteModel(graph, cards)
-    sufficient = max(2, degree + 1)
     states = sufficient if latent_states is None else latent_states
     if states < sufficient and not allow_small_latents:
         raise ValueError(
             f"{states} latent states may accept formulas that are invalid "
-            f"for larger latents; degree {degree} needs {sufficient}. "
+            f"for larger latents; {sufficient} states decide validity. "
             "Pass allow_small_latents=True to accept this."
         )
     return latent_model(graph, cards, states)
@@ -119,7 +119,9 @@ def identification_formulas(
         result then holds only for latents with that many states.
     :raises ValueError: If the query or the options are not well formed.
     """
-    model = _model(dag, cards, latent_states, k, allow_small_latents)
+    model = _model(
+        dag, cards, latent_states, max(2, k + 1), allow_small_latents
+    )
     return _solve(model, treatment, outcome, k, y, t, method, symmetry, seed)
 
 
@@ -136,7 +138,9 @@ def identification_formulas_all(
     allow_small_latents: bool = False,
 ) -> dict[tuple[int, int], IdentificationSpace | EvaluationSpace]:
     """Return :func:`identification_formulas` for every ``(y, t)``."""
-    model = _model(dag, cards, latent_states, k, allow_small_latents)
+    model = _model(
+        dag, cards, latent_states, max(2, k + 1), allow_small_latents
+    )
     return {
         (y, t): _solve(
             model, treatment, outcome, k, y, t, method, symmetry, seed
@@ -163,15 +167,16 @@ def is_valid(
 
     See :mod:`linear_id.oracle`. A rejection carries an exact witness; an
     acceptance is wrong with probability at most ``error``. On an ADMG the
-    latents get, by default, one more state than the formula's degree in
-    ``p`` (:func:`linear_id.factored.p_degree`), so that an acceptance
-    holds for latents of any state space.
+    latents get, by default, enough states for an acceptance to hold for
+    latents of any state space (:func:`linear_id.states.sufficient_states`).
     """
-    degree = 0
+    sufficient = 2
     if isinstance(dag, ADMG):
         observed = latent_model(dag, cards)
-        degree = p_degree(formula, observed)
-    model = _model(dag, cards, latent_states, degree, allow_small_latents)
+        sufficient = sufficient_states(
+            p_degree(formula, observed), dag, treatment, outcome, cards
+        )
+    model = _model(dag, cards, latent_states, sufficient, allow_small_latents)
     return _is_valid(
         model, treatment, outcome, y, t, formula, error=error, seed=seed
     )
