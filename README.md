@@ -13,6 +13,12 @@ For LLM experiments, run [one-step](src/formula_search/agentic/one_step/README.m
 to propose formulas in one call or [best-first](src/formula_search/agentic/best_first/README.md)
 to choose legal moves across open branches.
 
+To search a graph from a JSON file, use the [established papers runner](experiments/established_papers/README.md).
+
+```bash
+.venv/bin/python -m experiments.established_papers one_step --json guo_1a.json --prompt basic --reasoning xhigh
+```
+
 Run bounded derivation or A* with the shared
 [experiment runner](experiments/README.md). Each run saves its settings,
 source snapshot, equations, and a readable comparison table in a fresh folder.
@@ -68,7 +74,9 @@ Existing suite tasks expose `task.problem`. The examples below use the
 configured model API unless you pass `model=` to `run`.
 
 ```python
-config = PipelineInput(problem, SearchMethod.ONE_STEP, prompt="validity-domain")
+config = PipelineInput(
+    problem, SearchMethod.ONE_STEP, prompt="validity-domain", reasoning="medium"
+)
 result = run(config)
 
 config = PipelineInput(problem, SearchMethod.BEST_FIRST, seed=42, max_steps=10)

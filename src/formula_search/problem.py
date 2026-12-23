@@ -70,5 +70,6 @@ class PipelineInput:
     _: KW_ONLY
     seed: int | None = 0
     prompt: str = "basic"
+    reasoning: str | None = None
     max_steps: int = 20
     bound: int | None = None

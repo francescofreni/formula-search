@@ -182,3 +182,31 @@ def test_best_first_serializes_a_completed_submission():
     (proposal,) = data["proposals"]
     assert proposal["status"] == "accepted"
     assert proposal["formula"] in proposal["derivation"]
+
+
+@pytest.mark.parametrize("method", ["one_step", "best_first"])
+def test_agent_cli_json_and_reasoning(method, tmp_path, monkeypatch, capsys):
+    import sys
+    from importlib import import_module
+
+    file = tmp_path / "toy.json"
+    file.write_text(json.dumps({"graph": "X -> Y", "query": "p(Y | do(X))"}))
+    args = [method, "--json", str(file), "--reasoning", "high"]
+    if method == "best_first":
+        args += ["--max-steps", "1"]
+    monkeypatch.setattr(sys, "argv", args)
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-test")
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+
+    def request(self, payload):
+        assert payload["reasoning_effort"] == "high"
+        if method == "one_step":
+            assert "DAG: X -> Y" in payload["messages"][0]["content"]
+            return "[]"
+        assert self.pacer is not None
+        return '{"move": 1}'
+
+    cli = import_module(f"formula_search.agentic.{method}.__main__")
+    monkeypatch.setattr(cli.ChatGPT, "_request", request)
+    cli.main()
+    assert json.loads(capsys.readouterr().out)["verified_formulas"] == []

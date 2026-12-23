@@ -1,0 +1,8 @@
+{
+  "graph_type": "DAG",
+  "paper": "Guo et al. (2023), Fig. 2(b), Eq. (11)",
+  "url": "https://arxiv.org/pdf/2202.11994#page=8",
+  "graph": "Z -> X; Z -> Y; X -> M; M -> Y",
+  "query": "p(Y | do(X))",
+  "paper_formula": "sum_{Z, M} { p(Z) p(M | X) p(Y | M, Z) }"
+}

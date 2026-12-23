@@ -1,0 +1,12 @@
+{
+  "graph_type": "DAG",
+  "paper": "Tikka et al. (2021), Fig. 1, Section 6.1",
+  "url": "https://arxiv.org/pdf/1902.01073#page=3",
+  "graph": "A -> X; A -> B; E -> X; E -> Y; X -> B; X -> Y; B -> Y",
+  "query": "p(Y | do(X))",
+  "paper_formula": "sum_{A, B, E} { p(A) p(B | X, A) p(E) p(Y | X, B, E) }",
+  "variables_by_dataset": {
+    "employee_survey": ["A", "B", "X"],
+    "employee_registry": ["B", "E", "X", "Y"]
+  }
+}

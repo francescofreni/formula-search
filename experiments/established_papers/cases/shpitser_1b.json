@@ -1,0 +1,8 @@
+{
+  "graph_type": "DAG",
+  "paper": "Shpitser et al. (2010), Fig. 1(b)",
+  "url": "https://arxiv.org/pdf/1203.3515#page=3",
+  "graph": "X -> Z; X -> Y",
+  "query": "p(Y | do(X))",
+  "paper_formula": "sum_{Z} { p(Z) p(Y | X, Z) }"
+}

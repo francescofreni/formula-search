@@ -11,11 +11,12 @@ from typing import Any
 from hiprof import HPFalsifier
 
 from ...astar import _Plan, _Search
+from ...cli import agent_args
 from ...derivation import Derivation
 from ...docalculus import Query
 from ...graph import ADMG
 from ...pipeline import run as run_pipeline
-from ...problem import PipelineInput, Problem, SearchMethod
+from ...problem import PipelineInput, SearchMethod
 from ..chatgpt import ChatGPT
 from ..evaluation import RunResult, verify_proposal
 from ..model import Model
@@ -27,24 +28,20 @@ from .selection import choose_move
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--graph", required=True, help='e.g. "Z -> X; Z -> Y; X -> Y"'
-    )
-    parser.add_argument("--query", required=True, help='e.g. "p(Y | do(X))"')
-    parser.add_argument(
         "--max-steps", type=int, default=20, help="Move budget (default: 20)"
     )
     parser.add_argument(
         "--option-seed", type=int, help="Seed for option order"
     )
-    args = parser.parse_args()
+    problem, args = agent_args(parser, SearchMethod.BEST_FIRST)
     if args.max_steps < 1:
         parser.error("--max-steps must be positive")
 
-    problem = Problem.parse(args.graph, args.query)
     config = PipelineInput(
         problem,
         SearchMethod.BEST_FIRST,
         seed=args.option_seed,
+        reasoning=args.reasoning,
         max_steps=args.max_steps,
     )
     result = run_pipeline(config)
@@ -65,6 +62,7 @@ def run(
     max_steps: int = 20,
     *,
     model: Model | None = None,
+    reasoning: str | None = None,
     option_seed: int | None = None,
 ) -> RunResult:
     """Apply up to max_steps legal moves and return verified submission results."""
@@ -74,6 +72,7 @@ def run(
     if model is None:
         rpm = os.getenv("FORMULA_SEARCH_OPENAI_RPM") or "2"
         model = ChatGPT(
+            reasoning_effort=reasoning,
             retry_rate_limits_only=True,
             requests_per_minute=float(rpm),
         )

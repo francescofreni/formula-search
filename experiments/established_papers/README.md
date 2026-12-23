@@ -1,19 +1,31 @@
 # Established papers
 
 Run the same graph and intervention through any of the four search methods.
-The search receives only the `graph` and `query` from [cases.jsonc](cases.jsonc).
-The `query` is the causal effect we want to identify. The `paper_formula`
+Each JSON file in [cases/](cases/) defines one graph and query. The runner
+uses the filename without `.json` as the case ID.
+
+Pass a filename such as `--json guo_1a.json` or a path to your own JSON file.
+The runner looks for a bare filename in the current directory first, then in
+[cases/](cases/). A custom file needs just two fields.
+
+```json
+{"graph": "Z -> X; Z -> Y; X -> Y", "query": "p(Y | do(X))"}
+```
+
+The search receives only the `graph` and `query`.
+The `query` is the causal effect we want to identify. The optional `paper_formula`
 is one way the paper computes that effect from observed data, written in
 HiProF syntax. We withhold it during search and compare the results afterward.
+Without a reference, the two paper comparison columns stay blank.
 
-From the repository root, try the two three-node DAGs first.
+From the repository root, run one file with `--json` or several case IDs with `--case`.
 
 ```bash
 .venv/bin/python -m experiments.established_papers derivation --bound 2 --case shpitser_1a shpitser_1b
-.venv/bin/python -m experiments.established_papers astar --bound 2 --case guo_2b
+.venv/bin/python -m experiments.established_papers astar --bound 2 --json guo_2b.json
 ```
 
-Omit `--case` to select the full collection. Both symbolic methods require
+Omit both flags to select the full collection. Both symbolic methods require
 a proof-cost bound. Large bounds can get expensive, especially on the eight-node DAG.
 
 The following commands call the configured OpenAI model. One-step makes one
@@ -21,21 +33,26 @@ request per DAG. Best-first has a separate move budget per DAG. Both agents
 skip the two ADMGs and record `skipped_admg` in the summary.
 
 ```bash
-.venv/bin/python -m experiments.established_papers one_step --prompt validity-domain --case guo_2b
-.venv/bin/python -m experiments.established_papers best_first --max-steps 10 --seed 42 --case guo_2b
+.venv/bin/python -m experiments.established_papers one_step --json guo_1a.json --prompt count-only --reasoning xhigh
+.venv/bin/python -m experiments.established_papers best_first --json guo_2b.json --max-steps 10 --seed 42 --reasoning medium
 ```
+
+Both agents accept `--reasoning low`, `medium`, `high` or `xhigh`. One-step
+defaults to `medium` and uses a 10-minute API timeout at `xhigh` (5 minutes
+otherwise). Best-first uses the model's default effort when the flag is
+omitted. The saved JSON records the setting under `config.reasoning`.
 
 ## Cases
 
 | ID | Source | What the reference formula does |
 | --- | --- | --- |
-| `guo_1a` | [Guo et al., Fig. 1(a)](https://arxiv.org/pdf/2202.11994#page=3) | Drops W1, W4 and I1 from the eight-node example. |
-| `guo_2b` | [Guo et al., Fig. 2(b)](https://arxiv.org/pdf/2202.11994#page=8) | Uses Eq. (11) with A renamed X and O renamed Z, as in our earlier experiments. |
-| `tikka_1` | [Tikka et al., Fig. 1](https://arxiv.org/pdf/1902.01073#page=3) | Combines the survey and registry without linking individual records. |
-| `shpitser_1a` | [Shpitser et al., Fig. 1(a)](https://arxiv.org/pdf/1203.3515#page=3) | Adjusts for a common cause of X and Y. |
-| `shpitser_1b` | [Shpitser et al., Fig. 1(b)](https://arxiv.org/pdf/1203.3515#page=3) | Uses the same adjustment when Z is a child of X. |
-| `gorbach_1c` | [Gorbach et al., Fig. 1(c)](https://jmlr.org/papers/volume24/21-1392/21-1392.pdf#page=6) | Two-door adjustment. We represent the hidden common cause U by A ↔ Y. |
-| `wu_3a` | [Wu and Robeva, Example 3.2](https://arxiv.org/pdf/2604.15288#page=9) | Uses both mediators in the front-door formula despite hidden confounding. |
+| [`guo_1a`](cases/guo_1a.json) | [Guo et al., Fig. 1(a)](https://arxiv.org/pdf/2202.11994#page=3) | Drops W1, W4 and I1 from the eight-node example. |
+| [`guo_2b`](cases/guo_2b.json) | [Guo et al., Fig. 2(b)](https://arxiv.org/pdf/2202.11994#page=8) | Uses Eq. (11) with A renamed X and O renamed Z, as in our earlier experiments. |
+| [`tikka_1`](cases/tikka_1.json) | [Tikka et al., Fig. 1](https://arxiv.org/pdf/1902.01073#page=3) | Combines the survey and registry without linking individual records. |
+| [`shpitser_1a`](cases/shpitser_1a.json) | [Shpitser et al., Fig. 1(a)](https://arxiv.org/pdf/1203.3515#page=3) | Adjusts for a common cause of X and Y. |
+| [`shpitser_1b`](cases/shpitser_1b.json) | [Shpitser et al., Fig. 1(b)](https://arxiv.org/pdf/1203.3515#page=3) | Uses the same adjustment when Z is a child of X. |
+| [`gorbach_1c`](cases/gorbach_1c.json) | [Gorbach et al., Fig. 1(c)](https://jmlr.org/papers/volume24/21-1392/21-1392.pdf#page=6) | Two-door adjustment. We represent the hidden common cause U by A ↔ Y. |
+| [`wu_3a`](cases/wu_3a.json) | [Wu and Robeva, Example 3.2](https://arxiv.org/pdf/2604.15288#page=9) | Uses both mediators in the front-door formula despite hidden confounding. |
 
 For Guo and Gorbach the benchmark targets the distribution under each
 intervention. The papers study means or contrasts derived from these distributions.

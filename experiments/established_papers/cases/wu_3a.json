@@ -1,0 +1,8 @@
+{
+  "graph_type": "ADMG",
+  "paper": "Wu & Robeva (2026), Fig. 3(a) top, Example 3.2",
+  "url": "https://arxiv.org/pdf/2604.15288#page=9",
+  "graph": "X -> Z1; Z1 -> Z2; Z1 -> Y; Z2 -> Y; Z1 <-> Z2; X <-> Y",
+  "query": "p(Y | do(X))",
+  "paper_formula": "sum_{Z1, Z2} { p(Z1, Z2 | X) sum_{X'} { p(X') p(Y | X', Z1, Z2) } }"
+}

@@ -50,7 +50,8 @@ def test_symbolic_run_preserves_outputs_and_compares_off_graph(
 def test_agent_selection_and_duplicate_matches(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "RESULTS", tmp_path)
 
-    def fake_search(graph, query, max_steps, *, model, option_seed):
+    def fake_search(graph, query, max_steps, *, model, option_seed, reasoning):
+        assert reasoning == "high"
         assert max_steps == 3 and option_seed == 11
         formulas = ["sum_{Z} { p(Y | X, Z) p(Z) }"] * 2
         return RunResult(verified_formulas=formulas)
@@ -59,6 +60,8 @@ def test_agent_selection_and_duplicate_matches(tmp_path, monkeypatch):
     folder = runner.main(
         [
             "best_first",
+            "--reasoning",
+            "high",
             "--max-steps",
             "3",
             "--seed",
@@ -118,3 +121,51 @@ def test_invalid_budget_creates_no_run(args, tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         runner.main([*args, "--case", "wu_3a"])
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    ("flags", "expected", "timeout"),
+    [([], "medium", 300), (["--reasoning", "xhigh"], "xhigh", 600)],
+)
+def test_json_filename_and_reasoning(
+    tmp_path, monkeypatch, flags, expected, timeout
+):
+    monkeypatch.setattr(runner, "RESULTS", tmp_path)
+    monkeypatch.setenv("OPENAI_API_KEY", "offline-test")
+    monkeypatch.chdir(tmp_path)
+
+    def request(self, payload):
+        assert payload["reasoning_effort"] == expected
+        assert self.timeout == timeout
+        assert self.max_retries == 0
+        return "[]"
+
+    monkeypatch.setattr(runner.ChatGPT, "_request", request)
+    folder = runner.main(["one_step", "--json", "guo_1a.json", *flags])
+    saved = json.loads((folder / "guo_1a.json").read_text())
+    assert saved["config"]["reasoning"] == expected
+    assert saved["config"]["problem"]["query"] == "p(Y | do(A))"
+    assert json.loads((folder / "cases.json").read_text()) == {
+        "guo_1a": runner.CASES["guo_1a"]
+    }
+
+
+def test_custom_json_without_paper_formula(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "RESULTS", tmp_path)
+    file = tmp_path / "toy.json"
+    case = {"graph": "X -> Y", "query": "p(Y | do(X))"}
+    file.write_text(json.dumps(case))
+    folder = runner.main(["astar", "--json", str(file), "--bound", "0"])
+    saved = json.loads((folder / "toy.json").read_text())
+    assert saved["config"]["problem"] == case
+    assert "p(Y | X)" in saved["verified_formulas"]
+    with (folder / "summary.csv").open() as f:
+        (row,) = csv.DictReader(f)
+    assert row["hiprof_reference_matches"] == row["matching_positions"] == ""
+
+
+def test_json_and_case_are_mutually_exclusive():
+    with pytest.raises(SystemExit):
+        runner.parse_args(
+            ["one_step", "--json", "guo_1a.json", "--case", "tikka_1"]
+        )

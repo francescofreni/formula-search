@@ -12,12 +12,14 @@ from hiprof import HPFalsifier
 
 from formula_search.agentic.chatgpt import ChatGPT
 from formula_search.agentic.one_step.prompts import PROMPTS
+from formula_search.cli import add_reasoning, read_case
 from formula_search.pipeline import PipelineInput, Problem, SearchMethod, run
 
 ROOT = Path(__file__).parent
-with (ROOT / "cases.jsonc").open() as source:
-    lines = (line for line in source if not line.lstrip().startswith("//"))
-    CASES = json.loads("".join(lines))
+CASES = {
+    path.stem: json.loads(path.read_text())
+    for path in sorted((ROOT / "cases").glob("*.json"))
+}
 RESULTS = ROOT / "results"
 DISTANCE_COLUMNS = (
     "mean_pairwise_distance",
@@ -26,12 +28,30 @@ DISTANCE_COLUMNS = (
 )
 
 
+def json_case(filename: str) -> dict:
+    path = Path(filename)
+    if path.name == filename and not path.exists():
+        path = ROOT / "cases" / filename
+    return {path.stem: read_case(str(path))}
+
+
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     methods = parser.add_subparsers(dest="method", required=True)
     for method in SearchMethod:
         cmd = methods.add_parser(method.value)
-        cmd.add_argument("--case", action="extend", nargs="+", choices=CASES)
+        source = cmd.add_mutually_exclusive_group()
+        source.add_argument(
+            "--json",
+            type=json_case,
+            metavar="FILE",
+            help="Path or filename in the cases directory",
+        )
+        source.add_argument(
+            "--case", action="extend", nargs="+", choices=CASES
+        )
+        if method in (SearchMethod.ONE_STEP, SearchMethod.BEST_FIRST):
+            add_reasoning(cmd, method)
         if method == SearchMethod.ONE_STEP:
             cmd.add_argument("--prompt", choices=PROMPTS, default="basic")
         elif method == SearchMethod.BEST_FIRST:
@@ -52,7 +72,7 @@ def main(argv: list[str] | None = None) -> Path:
     options = vars(parse_args(argv))
     method = SearchMethod(options.pop("method"))
     selected = options.pop("case") or CASES
-    cases = {name: CASES[name] for name in selected}
+    cases = options.pop("json") or {name: CASES[name] for name in selected}
     agent = method in (SearchMethod.ONE_STEP, SearchMethod.BEST_FIRST)
     model = (
         (os.getenv(ChatGPT.model_env) or ChatGPT.default_model)
@@ -62,7 +82,9 @@ def main(argv: list[str] | None = None) -> Path:
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     folder = Path(mkdtemp(prefix=f"{method}-", dir=RESULTS))
-    (folder / "cases.json").write_text(json.dumps(cases, indent=2) + "\n")
+    # variables_by_dataset is paper metadata only. The pipeline ignores it.
+    snapshot = "inputs.json" if "cases" in cases else "cases.json"
+    (folder / snapshot).write_text(json.dumps(cases, indent=2) + "\n")
     print(f"Results: {folder}", flush=True)
     with (folder / "summary.csv").open("w", newline="") as stream:
         writer = csv.writer(stream)
@@ -99,12 +121,15 @@ def main(argv: list[str] | None = None) -> Path:
             )
 
             # On the paper graph, different identifying formulas already agree.
-            verifier = HPFalsifier(str(problem.graph.complete()))
-            matches = [
-                i
-                for i, formula in enumerate(result.verified_formulas, start=1)
-                if verifier.check(case["paper_formula"], formula)
-            ]
+            reference = case.get("paper_formula")
+            matches = []
+            if reference:
+                verifier = HPFalsifier(str(problem.graph.complete()))
+                matches = [
+                    i
+                    for i, formula in enumerate(result.verified_formulas, 1)
+                    if verifier.check(reference, formula)
+                ]
             writer.writerow(
                 [
                     name,
@@ -113,8 +138,8 @@ def main(argv: list[str] | None = None) -> Path:
                     "ok",
                     round(elapsed, 6),
                     len(result.verified_formulas),
-                    len(matches),
-                    json.dumps(matches),
+                    len(matches) if reference else "",
+                    json.dumps(matches) if reference else "",
                     *(result.distances[key] for key in DISTANCE_COLUMNS),
                 ]
             )

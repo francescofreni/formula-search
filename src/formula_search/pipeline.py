@@ -112,7 +112,13 @@ def _run_agent(
             "Agents do not use bound. Use max_steps for best-first search."
         )
     if config.method == SearchMethod.ONE_STEP:
-        return one_step.run(graph, query, config.prompt, model=model)
+        return one_step.run(
+            graph,
+            query,
+            config.prompt,
+            model=model,
+            reasoning=config.reasoning,
+        )
     if config.method == SearchMethod.BEST_FIRST:
         return best_first.run(
             graph,
@@ -120,6 +126,7 @@ def _run_agent(
             config.max_steps,
             model=model,
             option_seed=config.seed,
+            reasoning=config.reasoning,
         )
     raise ValueError(f"Expected an agentic method, got {config.method}")
 
