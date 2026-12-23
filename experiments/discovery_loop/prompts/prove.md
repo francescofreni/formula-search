@@ -11,7 +11,7 @@ $footer
 
 So you write the body: a `theorem $direction : $statement F C := ...`
 (plus any lemmas before it) inside the namespace. `$statement` is defined
-in `code/lean/IdTheory/Criterion.lean`:
+in `$statement_file`:
 
 $statement_doc
 
@@ -26,10 +26,19 @@ The framework (read it; do not change it) is in `code/lean/IdTheory/`:
   (`Certifies`, `Certifies.validAll`), plus probability lemmas;
 - `Models.lean`: models with rational tables (`RatModel`) and
   `not_validAll_of_rat`, to refute validity with one explicit model;
+- `Formula.lean`: when `F` has the type `Formula`, its definition: the
+  value `Formula.eval` of conditionals, products, sums and ratios (a sum
+  over a role rebinds it, so a copy `t'` is a sum over role 0), the
+  unfolding lemmas `eval_prob`, `eval_mul`, `eval_sum`, `eval_div`,
+  `Formula.Valid`, `Formula.ValidAll`, `Formula.not_validAll_of_rat`, and
+  `eval_ofTerm`, which relates it to `Term`. The derivations of
+  `Route.lean` are for `Term`, but its lemmas on `marg`, `cond` and
+  `doJoint` apply to any formula;
 - `Criterion.lean`: `Crit`, `Crit.Holds`, `Mut.graph`, `roleSet` and simp
   lemmas;
 - `code/lean/calibration/backdoor_sufficient.lean`: a worked example (the
-  back-door criterion, sufficiency) in this style.
+  back-door criterion, sufficiency) in this style, and
+  `nested_backdoor_sufficient.lean`, the same for a `Formula`.
 
 The proof must hold for every DAG of any size, so it is symbolic: no
 enumeration of graphs. Hidden variables need no separate treatment: the

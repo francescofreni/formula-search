@@ -207,6 +207,7 @@ def test_conjecture_rejects_then_accepts(
         tables=tmp_path,
         shape=0,
         candidates=None,
+        evidence=None,
         rounds=3,
         out=tmp_path / "out",
         log=tmp_path / "log",

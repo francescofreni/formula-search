@@ -55,8 +55,91 @@ class Shape:
         )
 
 
-def render_term(term: Term) -> str:
+@dataclass(frozen=True)
+class Nested:
+    """A formula with nested sums or ratios, as written by
+    ``id_formulas.expressions.Expr.to_dict``. A sum rebinds its variables,
+    so a copy of the treatment is a sum over ``T``. ``summed`` lists the
+    summed variables other than ``T`` and ``Y``."""
+
+    data: dict[str, Any]
+
+    @property
+    def summed(self) -> tuple[str, ...]:
+        return tuple(sorted(_bound(self.data) - {"T", "Y"}))
+
+
+def _bound(data: dict[str, Any]) -> set[str]:
+    kind = data["type"]
+    if kind == "prob":
+        return set()
+    if kind == "product":
+        return set().union(*(_bound(f) for f in data["factors"]))
+    if kind == "sum":
+        return set(data["over"]) | _bound(data["body"])
+    if kind == "ratio":
+        return _bound(data["numerator"]) | _bound(data["denominator"])
+    raise ValueError(f"unknown expression type {kind!r}")
+
+
+def shape_from_json(data: dict[str, Any]) -> Shape | Nested:
+    """The stored formula of a shape: a factorization term, or an
+    expression (which has a ``type``)."""
+    return Nested(data) if "type" in data else Shape.from_json(data)
+
+
+def render_nested(data: dict[str, Any]) -> str:
+    """An expression in plain text; the copies in a sum over ``T`` or ``Y``
+    are written like the variable they shadow."""
+    kind = data["type"]
+    if kind == "prob":
+        given = ", ".join(v.lower() for v in data["given"])
+        target = ", ".join(v.lower() for v in data["target"])
+        return f"P({target} | {given})" if given else f"P({target})"
+    if kind == "product":
+        return " ".join(render_nested(f) for f in data["factors"])
+    if kind == "sum":
+        over = ", ".join(v.lower() for v in data["over"])
+        return f"(sum_{{{over}}} {render_nested(data['body'])})"
+    return (
+        f"({render_nested(data['numerator'])}) / "
+        f"({render_nested(data['denominator'])})"
+    )
+
+
+def nested_lean(data: dict[str, Any], index: dict[str, int]) -> str:
+    """The Lean term of type ``Formula (Fin (k + 2))``."""
+
+    def finset(names: Sequence[str]) -> str:
+        return _finset(sorted(names, key=index.__getitem__), index)
+
+    kind = data["type"]
+    if kind == "prob":
+        if len(data["target"]) != 1:
+            raise ValueError("a conditional has one variable on its left")
+        (v,) = data["target"]
+        return f"(.prob {index[v]} {finset(data['given'])})"
+    if kind == "product":
+        *first, last = [nested_lean(f, index) for f in data["factors"]]
+        for factor in reversed(first):
+            last = f"(.mul {factor} {last})"
+        return last
+    if kind == "sum":
+        return (
+            f"(.sum {finset(data['over'])} {nested_lean(data['body'], index)})"
+        )
+    if kind == "ratio":
+        return (
+            f"(.div {nested_lean(data['numerator'], index)} "
+            f"{nested_lean(data['denominator'], index)})"
+        )
+    raise ValueError(f"unknown expression type {kind!r}")
+
+
+def render_term(term: Term | Nested) -> str:
     """``sum_{a} P(a) P(y | a, t)``."""
+    if isinstance(term, Nested):
+        return render_nested(term.data)
     body = " ".join(
         (
             f"P({v.lower()} | {', '.join(u.lower() for u in sorted(c))})"
@@ -72,6 +155,8 @@ def render_term(term: Term) -> str:
 
 DIRECTIONS = ("sufficient", "necessary")
 STATEMENTS = {"sufficient": "Sufficient", "necessary": "Necessary"}
+# The Lean module with the formulas of :class:`Nested` shapes.
+NESTED_MODULE = "IdTheory.Formula"
 ALLOWED_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
 FLAGGED_AXIOMS = frozenset({"Lean.ofReduceBool", "Lean.trustCompiler"})
 BANNED = (
@@ -120,7 +205,7 @@ _NO_AXIOMS = re.compile(r"'([^']+)' does not depend on any axioms")
 _ERROR = re.compile(r":\d+:\d+: error")
 
 
-def shape_roles(term: Term) -> list[str]:
+def shape_roles(term: Term | Nested) -> list[str]:
     """The shape's variables in role order: ``T, Y``, then the summed."""
     return ["T", "Y", *sorted(term.summed)]
 
@@ -131,9 +216,12 @@ def _finset(names: Sequence[str], index: dict[str, int]) -> str:
     return "{" + ", ".join(str(index[n]) for n in names) + "}"
 
 
-def term_lean(term: Term) -> str:
-    """The Lean term of type ``Term (Fin (k + 2))``."""
+def term_lean(term: Term | Nested) -> str:
+    """The Lean term of type ``Term (Fin (k + 2))``, or ``Formula (Fin (k +
+    2))`` for a nested formula."""
     index = {v: i for i, v in enumerate(shape_roles(term))}
+    if isinstance(term, Nested):
+        return nested_lean(term.data, index)
     factors = ", ".join(
         f"({index[v]}, {_finset(sorted(c, key=index.__getitem__), index)})"
         for v, c in term.factors
@@ -148,21 +236,24 @@ def namespace(name: str) -> str:
 
 def header(
     name: str,
-    term: Term,
+    term: Term | Nested,
     crit: dict[str, Any],
     imports: Sequence[str] = (),
 ) -> str:
     """The trusted header: imports and the definitions of ``F`` and ``C``."""
     k = len(term.summed)
     criterion_lang.check(crit, k + 2)
-    lines = ["import IdTheory", *(f"import {m}" for m in imports), ""]
+    nested = isinstance(term, Nested)
+    kind = "Formula" if nested else "Term"
+    trusted = ["IdTheory", NESTED_MODULE] if nested else ["IdTheory"]
+    lines = [*(f"import {m}" for m in [*trusted, *imports]), ""]
     lines += [
         f"namespace {namespace(name)}",
         "",
         "open IdTheory Finset",
         "",
         f"/-- The shape: {render_term(term)}. -/",
-        f"def F : Term (Fin {k + 2}) := {term_lean(term)}",
+        f"def F : {kind} (Fin {k + 2}) := {term_lean(term)}",
         "",
         f"/-- The criterion: {criterion_lang.render(crit)}. -/",
         f"def C : Crit {k + 2} := {criterion_lang.to_lean(crit)}",
@@ -171,9 +262,23 @@ def header(
     return "\n".join(lines)
 
 
-def footer(name: str, direction: str) -> str:
+def statement_of(term: Term | Nested, direction: str) -> str:
+    """The name of the statement of ``direction`` for this kind of shape."""
+    prefix = "Formula." if isinstance(term, Nested) else ""
+    return prefix + STATEMENTS[direction]
+
+
+def footer(
+    name: str, direction: str, term: Term | Nested | None = None
+) -> str:
+    """The trusted footer; ``term`` selects the statements for nested
+    formulas (a factorization term by default)."""
     ns = namespace(name)
-    statement = STATEMENTS[direction]
+    statement = (
+        STATEMENTS[direction]
+        if term is None
+        else statement_of(term, direction)
+    )
     return "\n".join(
         [
             "",
@@ -237,13 +342,17 @@ class CheckResult:
 
 def assemble(
     name: str,
-    term: Term,
+    term: Term | Nested,
     crit: dict[str, Any],
     direction: str,
     body: str,
     imports: Sequence[str] = (),
 ) -> str:
-    return header(name, term, crit, imports) + body + footer(name, direction)
+    return (
+        header(name, term, crit, imports)
+        + body
+        + footer(name, direction, term)
+    )
 
 
 def _axioms(log: str, theorem: str) -> list[str] | None:
@@ -258,7 +367,7 @@ def _axioms(log: str, theorem: str) -> list[str] | None:
 
 def check(
     name: str,
-    term: Term,
+    term: Term | Nested,
     crit: dict[str, Any],
     direction: str,
     body: str,
@@ -318,7 +427,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     spec = json.loads(Path(args[0]).read_text())
     result = check(
         spec["name"],
-        Shape.from_json(spec["term"]),
+        shape_from_json(spec["term"]),
         spec["criterion"],
         spec["direction"],
         Path(args[1]).read_text(),

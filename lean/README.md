@@ -27,10 +27,16 @@ any size and every binding of the shape's roles to distinct variables.
 - `Criterion.lean`: the criterion language (`Crit`, `Crit.Holds`), shared
   with Python (`discovery.loop.criterion_lang`), and the statements
   `Sufficient` and `Necessary`.
+- `Mixed.lean`: ADMGs, and the same two statements for them.
+- `Formula.lean`: formulas with nested sums and ratios (`Formula`), with
+  the same notions of validity and the same statements
+  (`Formula.Sufficient`, `Formula.Necessary`); `Formula.eval_ofTerm` shows
+  that they agree with `Term` on sums of products. Import it separately.
 
 `calibration/` holds a hand-written proof (back-door adjustment with one
-variable, sufficiency) checked by the same pipeline as the model's proofs,
-and two tampered versions that the checker must reject.
+variable, sufficiency, as a `Term` and as a `Formula`) checked by the same
+pipeline as the model's proofs, and two tampered versions that the checker
+must reject.
 
 `reference/` holds the earlier finite characterizations over 4-node ADMGs.
 It is not part of the library and is not shown to the reasoning model.

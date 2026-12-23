@@ -25,10 +25,10 @@ _IMPORT = re.compile(r"^import (\S+)$", re.MULTILINE)
 
 
 def body_of(
-    text: str, name: str, term: lean.Shape, crit: dict[str, Any]
+    text: str, name: str, term: lean.Shape | lean.Nested, crit: dict[str, Any]
 ) -> tuple[str, list[str]]:
     """The proof body and the extra imports of an assembled file."""
-    imports = [m for m in _IMPORT.findall(text) if m != "IdTheory"]
+    imports = [m for m in _IMPORT.findall(text) if m not in ("IdTheory", lean.NESTED_MODULE)]
     head = lean.header(name, term, crit, imports)
     if not text.startswith(head):
         raise ValueError(f"{name}: the header does not match.")
@@ -64,7 +64,7 @@ def main(argv: list[str]) -> int:
                 (out / f"{stem}.lean").write_text(body)
                 pairs.append(f"{out / f'{stem}.json'}:{out / f'{stem}.lean'}")
                 continue
-        term = lean.Shape.from_json(conjecture["term"])
+        term = lean.shape_from_json(conjecture["term"])
         crit = conjecture["criterion"]
         attempt = len(data["attempts"])
         proof = shapes / "proofs" / f"{name}_{direction}_{attempt:02d}.lean"

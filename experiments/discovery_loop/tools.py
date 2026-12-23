@@ -15,7 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from id_formulas.admg import ADMG
+from id_formulas.admg import ADMG, admg_projection
 from mcp.server.mcpserver import MCPServer
 
 from discovery.loop import criterion_lang
@@ -24,7 +24,7 @@ from experiments.discovery_loop.checks import (
     realize,
 )
 from experiments.linear_id_nontrivial.__main__ import _Oracle
-from experiments.linear_id_nontrivial.terms import Term
+from experiments.linear_id_nontrivial.terms import formula, summed_roles
 
 Result = dict[str, Any]
 Edges = list[dict[str, str]]
@@ -83,11 +83,13 @@ def build_server(context: dict[str, Any]) -> MCPServer:  # noqa: C901
         return _guard(run)
 
     if "term" in context:
-        term = Term.from_json(context["term"])
-        k = 2 + len(term.summed)
+        shape = formula(context["term"])
+        nested = "type" in context["term"]
+        summed = summed_roles(context["term"])
+        k = 2 + len(summed)
         roles = {
             criterion_lang.ROLES[i]: v
-            for i, v in enumerate(["T", "Y", *sorted(term.summed)])
+            for i, v in enumerate(["T", "Y", *summed])
         }
 
         def verdict(graph: ADMG) -> bool:
@@ -96,7 +98,13 @@ def build_server(context: dict[str, Any]) -> MCPServer:  # noqa: C901
                     f"The graph must contain the role variables "
                     f"{sorted(roles.values())}."
                 )
-            return bool(oracle.check(graph, term.expr()).valid)
+            if nested:
+                # The formula reads only the roles, so it is valid on the
+                # graph exactly when it is valid on the graph's latent
+                # projection onto them, which is much cheaper to check for
+                # formulas of a high degree.
+                graph = admg_projection(graph, roles.values())
+            return bool(oracle.check(graph, shape).valid)
 
         @server.tool()
         def shape_validity(

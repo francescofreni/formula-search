@@ -29,7 +29,7 @@ from experiments.discovery_loop.checks import (
 from experiments.discovery_loop.library import procedure
 from experiments.linear_id_nontrivial.__main__ import _Oracle
 from linear_id import DiscreteModel, is_valid, latent_model, span_solve
-from linear_id.admg import ADMG, admgs
+from linear_id.admg import ADMG, admgs, latent_states
 from linear_id.dictionary import factorization_terms, library_terms
 from linear_id.factored import model_batch_at
 from tests.discovery_loop.test_loop import BACKDOOR, BACKDOOR_TERM
@@ -200,7 +200,8 @@ def test_two_state_screen_decides_invalid_terms(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A witness with two-state latents rejects a formula without the
-    check with more states; a valid formula still gets that check."""
+    check with more states; a valid formula gets that check exactly when
+    two states do not decide validity on the graph."""
     import experiments.linear_id_nontrivial.__main__ as nontrivial
 
     calls: list[int] = []
@@ -222,7 +223,18 @@ def test_two_state_screen_decides_invalid_terms(
         )
     ).formula_ast
     assert oracle.check(FRONTDOOR, frontdoor).valid
-    assert calls[0] == 2 and calls[1] > 2
+    assert calls == [2]
+    calls.clear()
+    # Two latent states do not decide validity on this graph; three do.
+    graph = nontrivial.small_graphs(["A", "B", "T", "Y"])[150]
+    formula = next(
+        f.formula_ast
+        for f in identify(graph, "T", "Y", procedures=["id_projection"])
+        if latent_states(f.formula_ast, graph, "T", "Y") > 2
+    )
+    assert latent_states(formula, graph, "T", "Y") == 3
+    assert oracle.check(graph, formula).valid
+    assert calls == [2, 3]
 
 
 SHAPE_A = "Σ_{a} P(a | t) P(y | a)"

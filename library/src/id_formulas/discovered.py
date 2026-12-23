@@ -26,7 +26,7 @@ from typing import Any, Optional
 
 from .admg import ADMG
 from .api import PROCEDURE_RUNNERS, RunnerResult
-from .expressions import Expr, Prob, marginalize, product
+from .expressions import Expr, Prob, marginalize, product, rename
 from .graph import DAG
 from .references import PROCEDURES, Procedure, Reference
 from .registry import Derivation
@@ -44,7 +44,9 @@ class DiscoveredProcedure:
 
     ``summed`` and ``factors`` use the role variables ``T, Y, A, B, ...``.
     ``theorems`` names the Lean theorems and their status per direction
-    (``sufficient``, ``necessary``).
+    (``sufficient``, ``necessary``). A shape that is not a sum of a product
+    of conditionals is given by ``expression`` over the role variables; its
+    ``factors`` are empty.
     """
 
     id: str
@@ -54,10 +56,13 @@ class DiscoveredProcedure:
     criterion: str
     holds: Predicate
     theorems: Mapping[str, str]
+    expression: Optional[Expr] = None
 
     def formula(self, binding: Mapping[str, str]) -> Expr:
         """The shape with the roles replaced by variables."""
         name = {"T": "T", "Y": "Y", **binding}
+        if self.expression is not None:
+            return rename(self.expression, name)
         return marginalize(
             [name[v] for v in self.summed],
             product(

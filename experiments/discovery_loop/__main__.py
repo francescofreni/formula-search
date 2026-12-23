@@ -38,7 +38,6 @@ from typing import Any
 from discovery.codex import CodexClient, CodexError, Reply
 from discovery.loop import criterion_lang, lean
 from experiments.discovery_loop.checks import Table
-from experiments.linear_id_nontrivial.terms import Term
 
 HERE = Path(__file__).parent
 CODE = HERE.parent.parent
@@ -282,12 +281,15 @@ def _evidence(
 
 def conjecture(args: argparse.Namespace) -> None:
     table = Table(args.tables / f"table_{args.shape:02d}.json")
-    term = Term.from_json(table.term)
     k = len(table.nodes)
     roles = ", ".join(
         f"{criterion_lang.ROLES[i]} = {v}" for i, v in enumerate(table.nodes)
     )
-    evidence = _evidence(args.candidates, table.shape)
+    evidence = (
+        json.loads(args.evidence.read_text())
+        if args.evidence is not None
+        else _evidence(args.candidates, table.shape)
+    )
     history: list[dict[str, Any]] = []
     rounds: list[dict[str, Any]] = []
     best: dict[str, Any] | None = None
@@ -355,7 +357,6 @@ def conjecture(args: argparse.Namespace) -> None:
         "falsification": None if chosen is None else chosen["falsification"],
         "rounds": rounds,
     }
-    del term
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / f"conjecture_{args.shape:02d}.json").write_text(
         json.dumps(out, indent=2) + "\n"
@@ -431,7 +432,7 @@ def prove(args: argparse.Namespace) -> None:
         print("necessity is attempted only for an exact criterion", flush=True)
         return
     name = _name(data["index"])
-    term = lean.Shape.from_json(data["term"])
+    term = lean.shape_from_json(data["term"])
     crit = data["criterion"]
     args.log.mkdir(parents=True, exist_ok=True)
     spec = args.log / f"spec_{name}_{args.direction}.json"
@@ -449,14 +450,13 @@ def prove(args: argparse.Namespace) -> None:
         f"cd {CODE} && PYTHONPATH=src:. {sys.executable} -m discovery.loop.lean "
         f"{spec} <body-file> <scratch-dir-in-your-workdir>"
     )
-    statement = lean.STATEMENTS[args.direction]
-    criterion_text = (
-        CODE / "lean" / "IdTheory" / "Criterion.lean"
-    ).read_text()
-    doc = criterion_text[criterion_text.index(f"def {statement}") - 400 :]
-    doc = doc[
-        doc.index("/--") : doc.index(":=", doc.index(f"def {statement}")) + 2
-    ]
+    statement = lean.statement_of(term, args.direction)
+    source = (
+        "Formula.lean" if isinstance(term, lean.Nested) else "Criterion.lean"
+    )
+    text = (CODE / "lean" / "IdTheory" / source).read_text()
+    at = text.index(f"def {lean.STATEMENTS[args.direction]}")
+    doc = text[text.rindex("/--", 0, at) : text.index(":=", at) + 2]
     history, start = _resume(args)
     resuming = args.resume is not None or args.start_body is not None
     attempts: list[dict[str, Any]] = []
@@ -467,8 +467,9 @@ def prove(args: argparse.Namespace) -> None:
             "prove",
             direction=args.direction,
             header=lean.header(name, term, crit),
-            footer=lean.footer(name, args.direction),
+            footer=lean.footer(name, args.direction, term),
             statement=statement,
+            statement_file=f"code/lean/IdTheory/{source}",
             statement_doc="```lean\n" + doc + " ...\n```",
             conjecture=json.dumps(
                 {
@@ -578,12 +579,16 @@ def augment(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    global SERVICE_TIER
+    global SERVICE_TIER, MODEL, EFFORT
     parser = argparse.ArgumentParser(prog="discovery_loop")
     parser.add_argument(
         "--service-tier",
         default=None,
         help='Codex service tier, such as "priority" (fast mode)',
+    )
+    parser.add_argument("--model", default=MODEL, help="Codex model")
+    parser.add_argument(
+        "--effort", default=EFFORT, help="Codex reasoning effort"
     )
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("select")
@@ -596,6 +601,12 @@ def main() -> None:
     p.add_argument("--tables", type=Path, required=True)
     p.add_argument("--shape", type=int, required=True)
     p.add_argument("--candidates", type=Path)
+    p.add_argument(
+        "--evidence",
+        type=Path,
+        help="JSON list of evidence graphs over the roles, instead of "
+        "--candidates",
+    )
     p.add_argument("--rounds", type=int, default=8)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--log", type=Path, required=True)
@@ -612,6 +623,7 @@ def main() -> None:
     p.add_argument("--library", type=Path, required=True)
     args = parser.parse_args()
     SERVICE_TIER = args.service_tier
+    MODEL, EFFORT = args.model, args.effort
     {
         "select": select_shapes,
         "conjecture": conjecture,

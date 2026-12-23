@@ -20,9 +20,12 @@ what you believe and use the tools to test it first.
   equals `P(y | do(t))` for every causal model of `G` with a strictly
   positive distribution, for all finite value spaces. Validity is closed
   under deleting edges.
-- A *shape* is a formula `Σ_{summed} Π_V P(V | C_V)` over the roles `T`,
-  `Y` and summed roles `A`, `B`. Binding the summed roles to distinct
-  observed variables of a graph gives a formula on that graph.
+- A *shape* is a formula over the roles `T`, `Y` and summed roles `A`,
+  `B`: a sum of products `Σ_{summed} Π_V P(V | C_V)`, possibly with an
+  inner sum over a copy `t'` of the treatment (which the factors inside
+  that sum read in place of `t`), or with a ratio `Q / Σ_{y'} Q` that
+  normalizes such a sum over the values of `Y`. Binding the summed roles
+  to distinct observed variables of a graph gives a formula on that graph.
 - The *library* is a set of known procedures (g-formula, back-door and
   complete adjustment, front-door adjustment, the ID algorithm on latent
   projections, Tian and Pearl's Identify algorithm, primal fixability,
