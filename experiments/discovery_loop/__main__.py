@@ -11,6 +11,9 @@ prove       For a conjecture, ask Codex for a Lean proof of sufficiency or
             necessity and check it independently.
 augment     Write the library records of the shapes whose criterion is
             exact and proved both sufficient and necessary.
+augment-sets  Copy a library and put the versions for sets of variables
+            that are proved both sufficient and necessary in the place of
+            the versions for single variables.
 
 Usage, from ``code/``::
 
@@ -21,6 +24,8 @@ Usage, from ``code/``::
     python -m experiments.discovery_loop prove --conjecture FILE \
         --direction D --out DIR --log DIR
     python -m experiments.discovery_loop augment --out DIR --library DIR
+    python -m experiments.discovery_loop augment-sets --out DIR \
+        --base DIR --library DIR
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ from typing import Any
 from discovery.codex import CodexClient, CodexError, Reply
 from discovery.loop import criterion_lang, lean
 from experiments.discovery_loop.checks import Table
+from experiments.discovery_loop.library import CONDITION, rendered
 
 HERE = Path(__file__).parent
 CODE = HERE.parent.parent
@@ -423,6 +429,46 @@ def _attempt_history(result: dict[str, Any], notes: str) -> dict[str, Any]:
     }
 
 
+def _prove_prompt(
+    drops: object, cancel: object, via: list[Any], joint: list[Any]
+) -> str:
+    if drops is None:
+        return "prove"
+    if joint:
+        return "prove_joint"
+    if cancel is not None:
+        return "prove_cancel"
+    return "prove_via" if via else "prove_sets"
+
+
+def _steps(via: list[dict[str, Any]], direction: str) -> str:
+    """The case of the steps, for a condition that has other cases too."""
+    if not via:
+        return ""
+    return (
+        "3. one of the steps (`GraphCond.via`, `viaTwo` or `viaWhole` of "
+        "`code/lean/IdTheory/SetVia.lean`) applies: parts of the roles "
+        "become roles of their own, the criterion `W_i` holds, and the "
+        "formula takes the value of a simpler one under its condition. The "
+        "simpler formulas are\n" + _targets(via, direction) + "\n"
+    )
+
+
+def _targets(via: list[dict[str, Any]], direction: str) -> str:
+    """The simpler formulas of the steps and their accepted proofs."""
+    lines = []
+    for i, step in enumerate(via, 1):
+        then = step["then"]
+        line = f"- step {i}: `{then['shape']}`"
+        if "index" in then:
+            folder = f"code/lean/Proofs/SetShape{then['index']:02d}"
+            file = f"{folder}/{direction.capitalize()}.lean"
+            if (CODE.parent / file).exists():
+                line += f", proved for sets in `{file}`"
+        lines.append(line)
+    return "\n".join(lines)
+
+
 def prove(args: argparse.Namespace) -> None:
     data = json.loads(args.conjecture.read_text())
     if data["criterion"] is None:
@@ -434,6 +480,8 @@ def prove(args: argparse.Namespace) -> None:
     name = _name(data["index"])
     term = lean.shape_from_json(data["term"])
     crit = data["criterion"]
+    drops, cancel = data.get("drops"), data.get("cancel")
+    via, joint = data.get("via", []), data.get("joint", [])
     args.log.mkdir(parents=True, exist_ok=True)
     spec = args.log / f"spec_{name}_{args.direction}.json"
     spec.write_text(
@@ -443,6 +491,10 @@ def prove(args: argparse.Namespace) -> None:
                 "term": data["term"],
                 "criterion": crit,
                 "direction": args.direction,
+                **({} if drops is None else {"drops": drops}),
+                **({} if cancel is None else {"cancel": cancel}),
+                **({"via": via} if via else {}),
+                **({"joint": joint} if joint else {}),
             }
         )
     )
@@ -454,8 +506,12 @@ def prove(args: argparse.Namespace) -> None:
     source = (
         "Formula.lean" if isinstance(term, lean.Nested) else "Criterion.lean"
     )
+    keyword = lean.STATEMENTS[args.direction]
+    if drops is not None:
+        source, keyword = "SetFormula.lean", f"Set{keyword}"
+        statement = f"Formula.{keyword}"
     text = (CODE / "lean" / "IdTheory" / source).read_text()
-    at = text.index(f"def {lean.STATEMENTS[args.direction]}")
+    at = text.index(f"def {keyword}")
     doc = text[text.rindex("/--", 0, at) : text.index(":=", at) + 2]
     history, start = _resume(args)
     resuming = args.resume is not None or args.start_body is not None
@@ -464,10 +520,25 @@ def prove(args: argparse.Namespace) -> None:
     result: lean.CheckResult | None = None
     for _ in range(args.rounds):
         prompt = render_prompt(
-            "prove",
+            _prove_prompt(drops, cancel, via, joint),
             direction=args.direction,
-            header=lean.header(name, term, crit),
-            footer=lean.footer(name, args.direction, term),
+            single=f"code/lean/Proofs/{name}/{keyword.removeprefix('Set')}.lean",
+            header=lean.header(
+                name,
+                term,
+                crit,
+                drops=drops,
+                cancel=cancel,
+                via=via,
+                joint=joint,
+            ),
+            footer=lean.footer(
+                name,
+                args.direction,
+                term,
+                drops is not None,
+                cancel is not None or bool(via) or bool(joint),
+            ),
             statement=statement,
             statement_file=f"code/lean/IdTheory/{source}",
             statement_doc="```lean\n" + doc + " ...\n```",
@@ -484,6 +555,11 @@ def prove(args: argparse.Namespace) -> None:
             history=json.dumps(history, indent=1) if history else "(none)",
             check_command=check_command,
             start=start,
+            cancel_formula=cancel["formula"] if cancel else "",
+            cancel_proof=cancel["proof"] if cancel else "",
+            targets=_targets(via, args.direction),
+            steps=_steps(via, args.direction),
+            joint_argument=joint[0]["argument"] if joint else "",
         )
         answer, call = ask(args.log, {"term": data["term"]}, "prove", prompt)
         attempt: dict[str, Any] = {"call": call}
@@ -499,6 +575,10 @@ def prove(args: argparse.Namespace) -> None:
             body,
             args.log / f"check_{len(attempts):02d}",
             imports=answer["imports"],
+            drops=drops,
+            cancel=cancel,
+            via=via,
+            joint=joint,
         )
         attempt["result"] = result.to_json()
         attempt["notes"] = answer["notes"]
@@ -509,11 +589,25 @@ def prove(args: argparse.Namespace) -> None:
             / f"{name}_{args.direction}_{len(attempts):02d}.lean"
         ).write_text(
             lean.assemble(
-                name, term, crit, args.direction, body, answer["imports"]
+                name,
+                term,
+                crit,
+                args.direction,
+                body,
+                answer["imports"],
+                drops,
+                cancel,
+                via,
+                joint,
             )
         )
         if result.status in ("proved", "flagged"):
             status = result.status
+            break
+        if "statement is false" in answer["notes"].lower()[:200]:
+            # A counterexample is claimed: more attempts would only repeat
+            # it. The statement has to be examined first.
+            status = "disputed"
             break
         entry = _attempt_history(result.to_json(), answer["notes"])
         if resuming:
@@ -578,6 +672,51 @@ def augment(args: argparse.Namespace) -> None:
         print(data["index"], "added", theorems, flush=True)
 
 
+def augment_sets(args: argparse.Namespace) -> None:
+    """Write ``args.library``: the records of ``args.base``, with the set
+    version of every formula of ``args.out`` (``exact_*.json``) that is
+    proved both sufficient and necessary and whose proofs are stored under
+    ``args.proofs``. A set version replaces the record with its id."""
+    records = {
+        path.name: json.loads(path.read_text())
+        for path in sorted(args.base.glob("discovered_*.json"))
+    }
+    for path in sorted(args.out.glob("exact_*.json")):
+        data = json.loads(path.read_text())
+        number = f"{data['index']:02d}"
+        theorems = {}
+        for direction in lean.DIRECTIONS:
+            proof = args.out / f"prove_{number}_{direction}.json"
+            stored = (
+                args.proofs
+                / f"SetShape{number}"
+                / f"{direction.capitalize()}.lean"
+            )
+            theorems[direction] = (
+                json.loads(proof.read_text())["status"]
+                if proof.exists() and stored.exists()
+                else "open"
+            )
+        if any(status != "proved" for status in theorems.values()):
+            print(data["index"], "not added", theorems, flush=True)
+            continue
+        name = f"discovered_shape{number}"
+        records[f"{name}.json"] = {
+            "id": name,
+            "name": data["shape"],
+            "term": data["term"],
+            "sets": True,
+            **{k: data[k] for k in CONDITION if k in data},
+            "rendered": rendered(data),
+            "kind": data["status"],
+            "theorems": theorems,
+        }
+        print(data["index"], "added", theorems, flush=True)
+    args.library.mkdir(parents=True, exist_ok=True)
+    for file, record in records.items():
+        (args.library / file).write_text(json.dumps(record, indent=2) + "\n")
+
+
 def main() -> None:
     global SERVICE_TIER, MODEL, EFFORT
     parser = argparse.ArgumentParser(prog="discovery_loop")
@@ -621,6 +760,11 @@ def main() -> None:
     p = sub.add_parser("augment")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--library", type=Path, required=True)
+    p = sub.add_parser("augment-sets")
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--base", type=Path, required=True)
+    p.add_argument("--proofs", type=Path, default=Path("lean/Proofs"))
+    p.add_argument("--library", type=Path, required=True)
     args = parser.parse_args()
     SERVICE_TIER = args.service_tier
     MODEL, EFFORT = args.model, args.effort
@@ -629,6 +773,7 @@ def main() -> None:
         "conjecture": conjecture,
         "prove": prove,
         "augment": augment,
+        "augment-sets": augment_sets,
     }[args.command](args)
 
 

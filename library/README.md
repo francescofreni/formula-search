@@ -392,7 +392,7 @@ src/id_formulas/
   primal_fixability.py  Procedure G (primal_fixability): Markov pillows, primal functional
   nested_fixing.py Procedure H (nested_fixing): CADMGs, fixing, reachability
   conditional_frontdoor.py  Procedure I (conditional_frontdoor): conditions, enumeration, checks
-  discovered.py    Procedures added by the discovery loop (DAG input only)
+  discovered.py    Procedures added by the discovery loop, with single variables or sets as roles
   registry.py      Query, Derivation, FormulaRecord, FormulaRegistry (dedup + provenance)
   references.py    Reference / Procedure catalog
   api.py           identify(G, T, Y, procedures=...) and the procedure dispatch table

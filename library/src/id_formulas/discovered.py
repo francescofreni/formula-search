@@ -5,9 +5,10 @@ summed roles ``A, B, ...`` together with a graphical criterion. On a DAG or
 an ADMG it returns the shape bound to every choice of distinct observed
 variables (other than ``T`` and ``Y``) for the summed roles on which the
 criterion holds, as back-door adjustment returns one formula per admissible
-set. The criterion is supplied as a predicate, so this module does not
-depend on the language it is written in; its sufficiency is a Lean theorem
-recorded in the procedure's reference.
+set. A procedure with ``sets`` binds every summed role to a non-empty set of
+variables instead, all sets disjoint. The criterion is supplied as a
+predicate, so this module does not depend on the language it is written in;
+its sufficiency is a Lean theorem recorded in the procedure's reference.
 
 On an ADMG the predicate reads the canonical DAG, whose latents are
 exogenous. The criterion only asks about d-separation and ancestry among
@@ -20,20 +21,23 @@ corollaries are stated).
 from __future__ import annotations
 
 import itertools
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Any, Optional
 
 from .admg import ADMG
 from .api import PROCEDURE_RUNNERS, RunnerResult
-from .expressions import Expr, Prob, marginalize, product, rename
+from .backdoor import DEFAULT_MAX_ELIGIBLE
+from .exceptions import EnumerationLimitError
+from .expressions import Expr, Prob, bind_sets, marginalize, product, rename
 from .graph import DAG
 from .references import PROCEDURES, Procedure, Reference
 from .registry import Derivation
 
 #: ``holds(parents, binding)``: the criterion on a DAG given by its parent
-#: sets, with roles (``"t"``, ``"y"``, ``"a"``, ...) bound to variables.
-Predicate = Callable[[Mapping[str, frozenset[str]], Mapping[str, str]], bool]
+#: sets, with roles (``"t"``, ``"y"``, ``"a"``, ...) bound to variables, or
+#: to tuples of variables for a procedure with ``sets``.
+Predicate = Callable[[Mapping[str, frozenset[str]], Mapping[str, Any]], bool]
 
 ROLE_NAMES = ("A", "B", "C", "D")
 
@@ -46,7 +50,8 @@ class DiscoveredProcedure:
     ``theorems`` names the Lean theorems and their status per direction
     (``sufficient``, ``necessary``). A shape that is not a sum of a product
     of conditionals is given by ``expression`` over the role variables; its
-    ``factors`` are empty.
+    ``factors`` are empty. With ``sets`` the summed roles are bound to
+    non-empty disjoint sets of variables.
     """
 
     id: str
@@ -57,9 +62,22 @@ class DiscoveredProcedure:
     holds: Predicate
     theorems: Mapping[str, str]
     expression: Optional[Expr] = None
+    sets: bool = False
 
-    def formula(self, binding: Mapping[str, str]) -> Expr:
-        """The shape with the roles replaced by variables."""
+    def formula(self, binding: Mapping[str, Any]) -> Expr:
+        """The shape with the roles replaced by variables, or by sets of
+        variables for a procedure with ``sets``."""
+        if self.sets:
+            shape = replace(self, sets=False).formula(
+                {r: r for r in self.summed}
+            )
+            return bind_sets(
+                shape,
+                {
+                    r: (v,) if isinstance(v, str) else v
+                    for r, v in binding.items()
+                },
+            )
         name = {"T": "T", "Y": "Y", **binding}
         if self.expression is not None:
             return rename(self.expression, name)
@@ -74,13 +92,33 @@ class DiscoveredProcedure:
         )
 
 
+def set_bindings(
+    variables: Sequence[str], roles: Sequence[str]
+) -> Iterator[dict[str, tuple[str, ...]]]:
+    """Every choice of non-empty disjoint sets of ``variables`` for ``roles``,
+    ordered by the number of variables used."""
+    found = []
+    for labels in itertools.product(
+        range(len(roles) + 1), repeat=len(variables)
+    ):
+        sets = {
+            r: tuple(
+                v for v, k in zip(variables, labels, strict=True) if k == i
+            )
+            for i, r in enumerate(roles, 1)
+        }
+        if all(sets.values()):
+            found.append(sets)
+    yield from sorted(found, key=lambda sets: sum(map(len, sets.values())))
+
+
 def runner(procedure: DiscoveredProcedure) -> Any:
     """The library runner of a discovered procedure."""
 
     def run(
         dag: DAG | ADMG, t: str, y: str, validate: bool, limits: dict[str, Any]
     ) -> RunnerResult:
-        del validate, limits
+        del validate
         if isinstance(dag, ADMG):
             realized, _ = dag.canonical_dag()
         else:
@@ -89,13 +127,25 @@ def runner(procedure: DiscoveredProcedure) -> Any:
         others = [v for v in dag.nodes if v not in (t, y)]
         roles = sorted(procedure.summed)
         out = []
-        for chosen in itertools.permutations(others, len(roles)):
-            binding = dict(zip(roles, chosen, strict=True))
-            lower = {
-                "t": t,
-                "y": y,
-                **{r.lower(): v for r, v in binding.items()},
-            }
+        bindings: Iterator[dict[str, Any]]
+        if procedure.sets:
+            most = limits.get("max_eligible", DEFAULT_MAX_ELIGIBLE)
+            if most is not None and len(others) > most:
+                raise EnumerationLimitError(
+                    f"{len(others)} variables means about {len(roles) + 1}^{len(others)} choices of sets to test; "
+                    f"raise max_eligible (currently {most}) or pass max_eligible=None to proceed"
+                )
+            bindings = set_bindings(others, roles)
+        else:
+            bindings = (
+                dict(zip(roles, chosen, strict=True))
+                for chosen in itertools.permutations(others, len(roles))
+            )
+        given: dict[str, Any] = (
+            {"t": (t,), "y": (y,)} if procedure.sets else {"t": t, "y": y}
+        )
+        for binding in bindings:
+            lower = {**given, **{r.lower(): v for r, v in binding.items()}}
             if not procedure.holds(parents, lower):
                 continue
             renamed = {"T": t, "Y": y, **binding}

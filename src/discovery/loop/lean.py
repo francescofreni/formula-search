@@ -13,6 +13,17 @@ prints the theorem's axioms. A proof is accepted only when the
 file compiles, the body uses no banned construct, and the axioms are among
 ``propext``, ``Classical.choice`` and ``Quot.sound``. ``native_decide``
 (the axiom ``Lean.ofReduceBool``) is reported as flagged, not accepted.
+
+With ``drops``, one criterion per summed role, the statement is about sets
+of variables (``IdTheory.SetFormula``): the criterion holds after removing
+variables one at a time, where ``drops[i]`` says when a variable, its last
+role, may leave the ``i``-th summed role. ``F`` is then a ``Formula``.
+A ``cancel`` adds a second case to such a condition
+(``IdTheory.SetCancel``): the treatment factor of a ratio cancels, and the
+condition of a simpler formula holds. The steps of ``via``
+(``IdTheory.SetVia``) add cases in which the whole formula takes the value
+of a simpler one. ``joint`` (``IdTheory.SetJoint``), at most one step, lets
+parts of two summed roles leave together.
 """
 
 from __future__ import annotations
@@ -157,6 +168,19 @@ DIRECTIONS = ("sufficient", "necessary")
 STATEMENTS = {"sufficient": "Sufficient", "necessary": "Necessary"}
 # The Lean module with the formulas of :class:`Nested` shapes.
 NESTED_MODULE = "IdTheory.Formula"
+# The Lean module with the statements for sets of variables.
+SET_MODULE = "IdTheory.SetFormula"
+# The Lean module with the conditions of a cancelling factor.
+CANCEL_MODULE = "IdTheory.SetCancel"
+CANCEL_TWO_MODULE = "IdTheory.SetCancelTwo"
+# The Lean module with the steps to a simpler formula.
+VIA_MODULE = "IdTheory.SetVia"
+# The Lean module with the roles that are emptied one variable at a time.
+JOINT_MODULE = "IdTheory.SetJoint"
+# The steps that split no role, one role and two roles.
+VIA_STEPS = ("viaWhole", "via", "viaTwo")
+Via = Sequence[dict[str, Any]]
+Drops = Sequence[dict[str, Any]]
 ALLOWED_AXIOMS = frozenset({"propext", "Classical.choice", "Quot.sound"})
 FLAGGED_AXIOMS = frozenset({"Lean.ofReduceBool", "Lean.trustCompiler"})
 BANNED = (
@@ -199,7 +223,10 @@ ALLOWED_OPTIONS = (
 )
 _WORD = re.compile(r"[A-Za-z_#][A-Za-z0-9_.!?']*")
 _OPTION = re.compile(r"set_option\s+([A-Za-z0-9_.]+)")
-_IMPORT = re.compile(r"Mathlib(\.[A-Z][A-Za-z0-9]*)+\Z")
+# Proofs may import Mathlib and the general lemmas for necessity.
+_IMPORT = re.compile(
+    r"(Mathlib(\.[A-Z][A-Za-z0-9]*)+|IdTheory\.SetNecessity)\Z"
+)
 _AXIOMS = re.compile(r"'([^']+)' depends on axioms: \[([^\]]*)\]")
 _NO_AXIOMS = re.compile(r"'([^']+)' does not depend on any axioms")
 _ERROR = re.compile(r":\d+:\d+: error")
@@ -230,6 +257,20 @@ def term_lean(term: Term | Nested) -> str:
     return f"{{ summed := {summed}, factors := [{factors}] }}"
 
 
+def as_nested(term: Term | Nested) -> Nested:
+    """The formula of a shape as an expression."""
+    if isinstance(term, Nested):
+        return term
+    body = {
+        "type": "product",
+        "factors": [
+            {"type": "prob", "target": [v], "given": list(c)}
+            for v, c in term.factors
+        ],
+    }
+    return Nested({"type": "sum", "over": list(term.summed), "body": body})
+
+
 def namespace(name: str) -> str:
     return f"IdTheory.Discovered.{name}"
 
@@ -239,13 +280,35 @@ def header(
     term: Term | Nested,
     crit: dict[str, Any],
     imports: Sequence[str] = (),
+    drops: Drops | None = None,
+    cancel: dict[str, Any] | None = None,
+    via: Via = (),
+    joint: Via = (),
 ) -> str:
-    """The trusted header: imports and the definitions of ``F`` and ``C``."""
+    """The trusted header: imports and the definitions of ``F`` and ``C``,
+    of ``D`` for a statement about sets, and of the whole condition ``H``
+    and its parts for one with a cancelling factor."""
     k = len(term.summed)
     criterion_lang.check(crit, k + 2)
+    if drops is not None:
+        if len(drops) != k:
+            raise ValueError("one removal criterion per summed role")
+        for drop in drops:
+            criterion_lang.check(drop, k + 3)
+        term = as_nested(term)
     nested = isinstance(term, Nested)
     kind = "Formula" if nested else "Term"
     trusted = ["IdTheory", NESTED_MODULE] if nested else ["IdTheory"]
+    if drops is not None:
+        trusted.append(SET_MODULE)
+    if cancel is not None:
+        trusted.append(CANCEL_MODULE)
+        if len(cancel["parts"]) == 2:
+            trusted.append(CANCEL_TWO_MODULE)
+    if via or any("via" in t for t in (cancel or {}).get("then", ())):
+        trusted.append(VIA_MODULE)
+    if joint or any("rule" in step for step in via):
+        trusted.append(JOINT_MODULE)
     lines = [*(f"import {m}" for m in [*trusted, *imports]), ""]
     lines += [
         f"namespace {namespace(name)}",
@@ -259,7 +322,227 @@ def header(
         f"def C : Crit {k + 2} := {criterion_lang.to_lean(crit)}",
         "",
     ]
+    if drops is not None:
+        lines += _set_lines(term, drops, cancel, via, joint)
     return "\n".join(lines)
+
+
+def _set_lines(
+    term: Term | Nested,
+    drops: Drops,
+    cancel: dict[str, Any] | None,
+    via: Via,
+    joint: Via,
+) -> list[str]:
+    """The definitions of a condition about sets."""
+    k = len(term.summed)
+    last = criterion_lang.ROLES[k + 2].upper()
+    rules = "; ".join(
+        f"from {role}: {criterion_lang.render(drop)}"
+        for role, drop in zip(sorted(term.summed), drops, strict=True)
+    )
+    values = ", ".join(criterion_lang.to_lean(d) for d in drops)
+    lines = [
+        f"/-- When a variable `{last}` may be removed, {rules}. -/",
+        f"def D : Fin {k} → Crit {k + 3} := ![{values}]",
+        "",
+    ]
+    case = None
+    if cancel is not None:
+        extra, case = _cancel_lines(term, cancel)
+        lines += extra
+        if not via:
+            lines += [
+                "/-- After removals by `D`, `C` holds or the treatment "
+                "factor cancels. -/",
+                f"def H : GraphCond {k + 2} := GraphCond.Pruned",
+                f"  (C.sets.or {case}) D",
+                "",
+            ]
+    if via or joint:
+        lines += _via_lines(k, via, "", joint, case)
+    return lines
+
+
+def _cancel_lines(
+    term: Term | Nested, cancel: dict[str, Any]
+) -> tuple[list[str], str]:
+    """The definitions of a cancelling factor and its graph condition."""
+    k = len(term.summed)
+    parts = cancel["parts"]
+    m = len(parts)
+    if m not in (1, 2) or not all(0 <= i < k for i in parts):
+        raise ValueError("one or two summed roles have a shared part")
+    if [len(d) for d in cancel["drops"]] != [k + m, k + m] or [
+        len(t["drops"]) for t in cancel["then"]
+    ] != [k, k]:
+        raise ValueError("a cancelling factor needs a rule for every role")
+    lines = []
+
+    def define(
+        doc: str, name: str, crits: list[dict[str, Any]], arity: int
+    ) -> None:
+        for crit in crits:
+            criterion_lang.check(crit, arity)
+        text = "; ".join(criterion_lang.render(c) for c in crits)
+        values = ", ".join(criterion_lang.to_lean(c) for c in crits)
+        many = name.startswith("D")
+        kind = f"Fin {len(crits)} → Crit {arity}" if many else f"Crit {arity}"
+        value = f"![{values}]" if many else values
+        lines.extend(
+            [f"/-- {doc}: {text}. -/", f"def {name} : {kind} := {value}", ""]
+        )
+
+    shared = " and ".join(
+        f"the part `{criterion_lang.ROLES[k + 2 + i].upper()}` of "
+        f"{sorted(term.summed)[role]}"
+        for i, role in enumerate(parts)
+    )
+    define(
+        f"T{shared[1:]} {'is' if m == 1 else 'are'} shared",
+        "W",
+        [cancel["when"]],
+        k + 2 + m,
+    )
+    define(
+        "The treatment leaves the outcome factor",
+        "L",
+        [cancel["leave"]],
+        k + 2 + m,
+    )
+    for i, (name, drops) in enumerate(
+        zip(("D₁", "D₂"), cancel["drops"], strict=True)
+    ):
+        how = "with" if i == 0 else "without"
+        define(
+            f"A variable leaves the outcome factor {how} the treatment",
+            name,
+            drops,
+            k + 3 + m,
+        )
+    ends = []
+    for i, then in enumerate(cancel["then"]):
+        how = "with" if i == 0 else "without"
+        if then.get("via"):
+            path = f"_E{i + 1}"
+            define(
+                f"The criterion that remains {how} the treatment",
+                f"C{path}",
+                [then["criterion"]],
+                k + 2,
+            )
+            define("Its removals", f"D{path}", then["drops"], k + 3)
+            lines += _via_lines(k, then["via"], path)
+            ends.append(f"H{path}")
+            continue
+        ends.append(("(E₁.pruned DE₁)", "(E₂.pruned DE₂)")[i])
+        define(
+            f"The criterion that remains {how} the treatment",
+            ("E₁", "E₂")[i],
+            [then["criterion"]],
+            k + 2,
+        )
+        define("Its removals", ("DE₁", "DE₂")[i], then["drops"], k + 3)
+    step = " ".join(["cancel" if m == 1 else "cancelTwo", *map(str, parts)])
+    return lines, f"(GraphCond.{step} W L D₁ D₂\n    {' '.join(ends)})"
+
+
+def _emptied_lines(name: str, step: dict[str, Any], arity: int) -> list[str]:
+    """The criterion by which the variables of a role leave."""
+    criterion_lang.check(step["rule"], arity + 1)
+    return [
+        f"/-- When a variable may leave the role {step['role'].upper()}: "
+        f"{criterion_lang.render(step['rule'])}. -/",
+        f"def O{name} : Crit {arity + 1} := "
+        f"{criterion_lang.to_lean(step['rule'])}",
+        "",
+    ]
+
+
+def _joint_lines(k: int, step: dict[str, Any], path: str) -> list[str]:
+    """The definitions of the criteria of a joint removal."""
+    if len(step["parts"]) != 2:
+        raise ValueError("a joint removal has a part of two roles")
+    criterion_lang.check(step["when"], k + 4)
+    return [
+        "/-- When parts of two roles may leave together: "
+        f"{criterion_lang.render(step['when'])}. -/",
+        f"def WJ{path} : Crit {k + 4} := "
+        f"{criterion_lang.to_lean(step['when'])}",
+        "",
+        *_emptied_lines(f"J{path}", step, k + 4),
+    ]
+
+
+def _via_lines(
+    k: int, via: Via, path: str, joint: Via = (), case: str | None = None
+) -> list[str]:
+    """The definitions of the steps of a condition and of the condition
+    ``H`` with them; ``path`` tells nested conditions apart, and ``case``
+    is one more graph condition that may hold."""
+    lines, cases = [], [f"C{path}.sets", *([case] if case else [])]
+    for i, step in enumerate(via, 1):
+        name = f"{path}_{i}"
+        then, parts = step["then"], step["parts"]
+        count = len(then["drops"])
+        arity = k + 2 + len(parts)
+        criterion_lang.check(step["when"], arity)
+        criterion_lang.check(then["criterion"], count + 2)
+        for drop in then["drops"]:
+            criterion_lang.check(drop, count + 3)
+        unions = [[0], [1]] + [
+            [criterion_lang.ROLES.index(r) for r in union]
+            for union in step["roles"][:count]
+        ]
+        drops = ", ".join(criterion_lang.to_lean(d) for d in then["drops"])
+        lines += [
+            f"/-- A step to {then['shape']}: "
+            f"{criterion_lang.render(step['when'])}. -/",
+            f"def W{name} : Crit {arity} := "
+            f"{criterion_lang.to_lean(step['when'])}",
+            "",
+            f"/-- Its criterion: {criterion_lang.render(then['criterion'])}. -/",
+            f"def C{name} : Crit {count + 2} := "
+            f"{criterion_lang.to_lean(then['criterion'])}",
+            "",
+            "/-- Its removals: "
+            + "; ".join(criterion_lang.render(d) for d in then["drops"])
+            + ". -/",
+            f"def D{name} : Fin {count} → Crit {count + 3} := ![{drops}]",
+            "",
+        ]
+        if then.get("via") or then.get("joint"):
+            lines += _via_lines(
+                count, then.get("via", ()), name, then.get("joint", ())
+            )
+            target = f"H{name}"
+        else:
+            target = f"(C{name}.pruned D{name})"
+        kind = " ".join([VIA_STEPS[len(parts)], *map(str, parts)])
+        if "rule" in step:
+            if parts:
+                raise ValueError("a step splits or empties a role, not both")
+            lines += _emptied_lines(name, step, arity)
+            emptied = criterion_lang.ROLES.index(step["role"]) - 2
+            kind = f"viaEmptied {emptied} O{name}"
+        cases.append(f"(GraphCond.{kind} W{name} !{unions} {target})")
+    condition = cases[-1]
+    for case in reversed(cases[:-1]):
+        condition = f"(GraphCond.or {case}\n    {condition})"
+    pruned, end = "Pruned", ""
+    if joint:
+        (step,) = joint
+        lines += _joint_lines(k, step, path)
+        role = criterion_lang.ROLES.index(step["role"]) - 2
+        parts = " ".join(map(str, step["parts"]))
+        pruned, end = "PrunedJoint", f" {parts} WJ{path} {role} OJ{path}"
+    return [
+        *lines,
+        "/-- After removals, the criterion or one of the steps holds. -/",
+        f"def H{path} : GraphCond {k + 2} := GraphCond.{pruned}",
+        f"  {condition} D{path}{end}",
+        "",
+    ]
 
 
 def statement_of(term: Term | Nested, direction: str) -> str:
@@ -268,11 +551,58 @@ def statement_of(term: Term | Nested, direction: str) -> str:
     return prefix + STATEMENTS[direction]
 
 
+def _set_footer(name: str, direction: str, whole: bool) -> str:
+    ns = namespace(name)
+    statement = f"IdTheory.Formula.Set{STATEMENTS[direction]}"
+    if whole:
+        return "\n".join(
+            [
+                "",
+                f"end {ns}",
+                "",
+                f"example : {statement} {ns}.F {ns}.H :=",
+                f"  {ns}.{direction}",
+                "",
+                f"example : {statement}Mixed {ns}.F {ns}.H :=",
+                f"  {statement}.mixed {ns}.{direction}",
+                "",
+                f"#print axioms {ns}.{direction}",
+                "",
+            ]
+        )
+    lines = [
+        "",
+        f"end {ns}",
+        "",
+        f"example : {statement} {ns}.F (IdTheory.Crit.pruned {ns}.C {ns}.D) :=",
+        f"  {ns}.{direction}",
+        "",
+        f"example : {statement}Mixed {ns}.F "
+        f"(IdTheory.Crit.pruned {ns}.C {ns}.D) :=",
+        f"  {statement}.mixed {ns}.{direction}",
+        "",
+    ]
+    if direction == "sufficient":
+        lines += [
+            f"example : {statement} {ns}.F {ns}.C.sets :=",
+            f"  {statement}.of_pruned {ns}.{direction}",
+            "",
+        ]
+    return "\n".join([*lines, f"#print axioms {ns}.{direction}", ""])
+
+
 def footer(
-    name: str, direction: str, term: Term | Nested | None = None
+    name: str,
+    direction: str,
+    term: Term | Nested | None = None,
+    sets: bool = False,
+    whole: bool = False,
 ) -> str:
     """The trusted footer; ``term`` selects the statements for nested
-    formulas (a factorization term by default)."""
+    formulas (a factorization term by default), ``sets`` those for sets of
+    variables, and ``whole`` those with the condition ``H``."""
+    if sets:
+        return _set_footer(name, direction, whole)
     ns = namespace(name)
     statement = (
         STATEMENTS[direction]
@@ -347,11 +677,21 @@ def assemble(
     direction: str,
     body: str,
     imports: Sequence[str] = (),
+    drops: Drops | None = None,
+    cancel: dict[str, Any] | None = None,
+    via: Via = (),
+    joint: Via = (),
 ) -> str:
     return (
-        header(name, term, crit, imports)
+        header(name, term, crit, imports, drops, cancel, via, joint)
         + body
-        + footer(name, direction, term)
+        + footer(
+            name,
+            direction,
+            term,
+            drops is not None,
+            cancel is not None or bool(via) or bool(joint),
+        )
     )
 
 
@@ -374,6 +714,10 @@ def check(
     workdir: Path,
     *,
     imports: Sequence[str] = (),
+    drops: Drops | None = None,
+    cancel: dict[str, Any] | None = None,
+    via: Via = (),
+    joint: Via = (),
     lean_path: str | None = None,
     timeout: float = 1800.0,
 ) -> CheckResult:
@@ -385,7 +729,20 @@ def check(
         return CheckResult("rejected", problems=problems)
     workdir.mkdir(parents=True, exist_ok=True)
     file = workdir / f"Check_{name}_{direction}.lean"
-    file.write_text(assemble(name, term, crit, direction, body, imports))
+    file.write_text(
+        assemble(
+            name,
+            term,
+            crit,
+            direction,
+            body,
+            imports,
+            drops,
+            cancel,
+            via,
+            joint,
+        )
+    )
     env = dict(os.environ)
     if lean_path is not None:
         env["LEAN_PATH"] = lean_path
@@ -417,7 +774,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     """``python -m discovery.loop.lean SPEC BODY WORKDIR``: check a proof.
 
     ``SPEC`` is a JSON file with ``name``, ``term``, ``criterion``,
-    ``direction`` and optional ``imports``; ``BODY`` is the proof body.
+    ``direction`` and optional ``imports``, ``drops``, ``cancel``,
+    ``via`` and ``joint``;
+    ``BODY`` is the proof body.
     Prints the result as JSON and exits 0 only for ``proved``.
     """
     import json
@@ -433,6 +792,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         Path(args[1]).read_text(),
         Path(args[2]),
         imports=spec.get("imports", ()),
+        drops=spec.get("drops"),
+        cancel=spec.get("cancel"),
+        via=spec.get("via", ()),
+        joint=spec.get("joint", ()),
     )
     print(json.dumps(result.to_json(), indent=2))
     return 0 if result.status == "proved" else 1

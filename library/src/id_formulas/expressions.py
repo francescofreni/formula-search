@@ -207,6 +207,42 @@ def rename(expr: Expr, mapping: dict[str, str]) -> Expr:
     raise TypeError(f"not an expression: {expr!r}")
 
 
+def bind_sets(expr: Expr, sets: Mapping[str, Iterable[str]]) -> Expr:  # noqa: C901
+    """Replace every role of ``expr`` by the members of its set. A factor
+    with an empty target and a sum over nothing are dropped."""
+
+    def names(values: Iterable[str]) -> list[str]:
+        return sorted(w for v in values for w in sets.get(v, (v,)))
+
+    def walk(data: dict[str, Any]) -> dict[str, Any] | None:
+        kind = data["type"]
+        if kind == "prob":
+            target = names(data["target"])
+            if not target:
+                return None
+            return {**data, "target": target, "given": names(data["given"])}
+        if kind == "product":
+            factors = [g for g in map(walk, data["factors"]) if g is not None]
+            if len(factors) < 2:
+                return factors[0] if factors else None
+            return {**data, "factors": factors}
+        if kind == "sum":
+            body = walk(data["body"])
+            over = names(data["over"])
+            if body is None or not over:
+                return body
+            return {**data, "over": over, "body": body}
+        parts = {k: walk(data[k]) for k in ("numerator", "denominator")}
+        if None in parts.values():
+            raise ValueError("a ratio lost its numerator or denominator")
+        return {**data, **parts}
+
+    out = walk(expr.to_dict())
+    if out is None:
+        raise ValueError("the formula is constant")
+    return from_dict(out)
+
+
 # ---------------------------------------------------------------------- canonical form
 
 
