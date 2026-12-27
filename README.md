@@ -7,6 +7,8 @@ project plan lives in the `formula-search-docs` repository; formulas are
 written in the grammar of, and checked with,
 [`hiprof`](https://github.com/francescofreni/hiprof-eq).
 
+See [Known limitations and TODOs](LIMITATIONS.md) for open work across the pipeline.
+
 ## Experiments
 
 For LLM experiments, run [one-step](src/formula_search/agentic/one_step/README.md)
@@ -43,6 +45,27 @@ or directly from GitHub:
 pip install "hiprof @ git+https://github.com/francescofreni/hiprof-eq.git"
 pip install -e ".[dev]"
 ```
+
+## Formula discovery
+
+After the package rename, refresh an existing editable install once with
+`.venv/bin/python -m pip install -e ".[dev]"`.
+
+The Python modules from Yahang Qi's `yahang/set-formulas` branch
+(`41fdd40`) are included here. [Extract shapes and bindings from a saved
+run](experiments/established_papers/README.md#extract-shapes-from-a-saved-run)
+with one checkout.
+
+- [`id_formulas`](library/src/id_formulas/) generates formulas for DAGs and
+  ADMGs with nine built-in procedures. The search pipeline uses all nine.
+- [`linear_id`](src/linear_id/) tests identification and searches bounded
+  families of rational expressions.
+- [`discovery`](src/discovery/) provides shape extraction, graphical criteria
+  and Python helpers for Lean. The extractor from Yahang's
+  `linear_id_nontrivial` experiment lives in [`discovery.terms`](src/discovery/terms.py).
+- [Discovery loop](experiments/discovery_loop/README.md) takes saved search
+  results through criterion discovery, Lean proof checking and library updates.
+  Use the optional `--library DIR` to score against the added procedures.
 
 ## Shared search input and output
 
@@ -91,16 +114,15 @@ The agent CLIs print the same scores as top-level JSON fields.
 
 ### Agent comparisons
 
-All four pipeline methods use [Yahang's causalforge library](library/README.md)
-from `yahang/formula-library` at `c06b270`. The root install includes it.
-For an older editable checkout, rerun `.venv/bin/python -m pip install -e .`.
+All four methods compare verified formulas with the [identification library](library/README.md)
+for single-treatment, single-outcome queries such as `p(Y | do(X))`. Both
+symbolic searches support DAGs and ADMGs. Agent searches still require a DAG.
 
-For a fully observed DAG and a query such as `p(Y | do(X))`, the pipeline
-compares each verified formula against every distinct formula returned by
-the g-formula, back-door adjustment, complete adjustment, front-door adjustment
-and ID over latent projections. The library uses its default enumeration
-limits, including up to 24 topological orders per projection. Scoring adds
-only directed arrows to the original DAG.
+The library runs its nine procedures with their default enumeration limits.
+A formula returned by several procedures keeps one ID and all its sources.
+If a nested-fixing formula combines several conditional divisions into one
+fraction, the translator can recover them from the recorded fixing steps. Scoring adds only
+directed arrows and keeps any existing bidirected edges.
 
 - `library_formulas` lists each formula in HiProF syntax, its stable ID and
   all procedures that generated it.
@@ -112,13 +134,12 @@ only directed arrows to the original DAG.
   one copy of each library record together, including library-library pairs.
   It is null when there are no accepted submissions or no library comparison.
 
-ADMGs keep their original bidirected edges. They receive pairwise and ID/IDC
-scores with `library_status` set to `"unsupported_graph"`. If ID/IDC cannot
-identify the target, the baseline and the mean including it are `null`.
-Conditional DAG queries and queries with multiple treatments or outcomes return
-`library_status: "unsupported_query"` with empty library lists. If the library
-raises an enumeration limit error, the report keeps the proposals and ID
-scores and sets `library_status` to `"enumeration_limit"`.
+`library_status` is `ok` for a complete comparison. Conditional and joint
+queries return `unsupported_query`. An empty registry returns `no_formulas`.
+If enumeration exceeds its limits (`enumeration_limit`) or HiProF cannot
+represent a returned formula (`unsupported_formula`), the pipeline keeps
+the proposals, pairwise scores and ID/IDC scores. It omits the library
+comparison to avoid scoring against a partial library.
 
 ### ID and templates
 

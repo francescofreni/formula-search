@@ -155,15 +155,17 @@ def test_cli_scores_only_verified_formulas(monkeypatch, capsys):
     best_first.main()
 
     report = json.loads(capsys.readouterr().out)
+    assert report["config"]["problem"]["query"] == "p(Y | do(X))"
+    assert report["config"]["problem"]["graph"]
     assert report["verified_formulas"] == [crude, adjusted]
     assert report["baseline_formula"] == adjusted
-    assert len(report["library_formulas"]) == 2
+    assert len(report["library_formulas"]) == 4
     assert [r["formula"] for r in report["library_distances"]] == [
         crude,
         adjusted,
     ]
     assert all(
-        sorted(r["distances"].values()) == [0.0, 0.5]
+        sorted(r["distances"].values()) == [0.0, 0.0, 0.5, 0.5]
         for r in report["library_distances"]
     )
     assert report["mean_pairwise_distance"] == 0.5

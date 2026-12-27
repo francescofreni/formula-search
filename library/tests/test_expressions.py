@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from causalforge.expressions import (
+from id_formulas.expressions import (
     Prob,
     Product,
     Sum,
@@ -11,6 +11,7 @@ from causalforge.expressions import (
     from_dict,
     normalize,
     render,
+    simplify_fractions,
     sum_product_form,
     value_symbols,
 )
@@ -102,9 +103,9 @@ def test_latex_symbols():
 
 import random  # noqa: E402
 
-from causalforge import DAG  # noqa: E402
-from causalforge.expressions import Ratio, simplify  # noqa: E402
-from causalforge.numeric import CausalBayesNet, evaluate  # noqa: E402
+from id_formulas import DAG  # noqa: E402
+from id_formulas.expressions import Ratio, simplify  # noqa: E402
+from id_formulas.numeric import CausalBayesNet, evaluate  # noqa: E402
 
 
 def test_ratio_node_round_trip_and_render():
@@ -176,3 +177,27 @@ def test_simplify_preserves_value(seed):
     assert s.free_variables() <= e.free_variables()
     for values in ({v: 0 for v in variables}, {v: 1 for v in variables}, {"A": 0, "B": 1, "C": 1, "D": 0}):
         assert evaluate(s, joint, values) == pytest.approx(evaluate(e, joint, values), rel=1e-9)
+
+
+# ---------------------------------------------------------------------- fraction algebra
+
+
+def test_simplify_fractions_cancels_nested_ratios():
+    a, b = Prob({"A"}, {"B"}), Prob({"B"})
+    assert simplify_fractions(Ratio(a, Ratio(a, b))) == b
+
+
+def test_simplify_fractions_applies_conditioning_in_both_directions():
+    joint = Prob({"A", "B"}, {"C"})
+    assert simplify_fractions(Ratio(joint, Prob({"B"}, {"C"}))) == Prob({"A"}, {"B", "C"})
+    assert simplify_fractions(Ratio(joint, Prob({"A"}, {"B", "C"}))) == Prob({"B"}, {"C"})
+
+
+def test_simplify_fractions_moves_constant_denominators_out_of_sums():
+    expr = Sum({"Y"}, Ratio(Prob({"T", "Z", "Y"}), Prob({"T"}, {"Z"})))
+    assert simplify_fractions(expr) == Prob({"Z"})
+
+
+def test_simplify_fractions_keeps_denominators_that_depend_on_the_summed_variable():
+    expr = Sum({"T"}, Ratio(Prob({"T", "M", "Y"}), Prob({"M"}, {"T"})))
+    assert simplify_fractions(expr) == normalize(expr)

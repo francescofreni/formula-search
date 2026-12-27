@@ -9,8 +9,8 @@ import random
 
 import pytest
 
-from causalforge import DAG, PositivityError, adjustment_expression, identify
-from causalforge.numeric import CausalBayesNet, Distribution, evaluate, random_dag
+from id_formulas import DAG, PositivityError, adjustment_expression, identify
+from id_formulas.numeric import CausalBayesNet, Distribution, evaluate, random_dag
 
 
 def _assert_formulas_match(g, t, y, seed, sizes=2):

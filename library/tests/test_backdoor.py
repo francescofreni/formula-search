@@ -2,7 +2,7 @@ from itertools import combinations
 
 import pytest
 
-from causalforge import (
+from id_formulas import (
     DAG,
     EnumerationLimitError,
     InvalidQueryError,
@@ -14,7 +14,7 @@ from causalforge import (
     satisfies_backdoor,
     satisfies_backdoor_by_paths,
 )
-from causalforge.numeric import random_dag
+from id_formulas.numeric import random_dag
 
 
 def sets(*zs):

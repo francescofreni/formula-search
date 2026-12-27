@@ -135,16 +135,16 @@ def test_cli_compares_only_accepted_formulas(
         "falsified",
         "accepted",
     ]
+    assert report["config"]["problem"]["query"] == "p(Y | do(X))"
+    assert report["config"]["problem"]["graph"]
     assert report["verified_formulas"] == [crude, adjusted]
     assert report["library_status"] == "ok"
-    assert len(report["library_formulas"]) == 2
+    assert len(report["library_formulas"]) == 4
     assert [r["formula"] for r in report["library_distances"]] == [
         crude,
         adjusted,
     ]
-    assert report["mean_pairwise_distance_with_library"] == pytest.approx(
-        1 / 3
-    )
+    assert report["mean_pairwise_distance_with_library"] == pytest.approx(0.3)
     assert report["baseline_formula"] == adjusted
     # Either direction of the missing X-Z arrow invalidates exactly one formula.
     assert report["pairwise_distances"] == [

@@ -42,6 +42,9 @@ AGENTS.md
 !/experiments/configs/
 !/experiments/tests/
 !/experiments/established_papers/
+!/experiments/discovery_loop/
+/experiments/discovery_loop/results/
+/experiments/discovery_loop/logs/
 /experiments/established_papers/results/
 
 # Track the paper section while keeping model replies and run logs local.

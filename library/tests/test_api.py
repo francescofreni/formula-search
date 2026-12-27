@@ -4,15 +4,19 @@ import json
 
 import pytest
 
-from causalforge import (
+from id_formulas import (
     DAG,
+    HUANG_VALTORTA_2006,
     PEARL_1995,
     PERKOVIC_2018,
     PROCEDURE_RUNNERS,
     PROCEDURES,
+    RICHARDSON_EVANS_ROBINS_SHPITSER_2023,
     ROBINS_1986,
     SHPITSER_PEARL_2006,
     SHPITSER_VANDERWEELE_ROBINS_2010,
+    TIAN_PEARL_2003,
+    VAN_DER_ZANDER_2019,
     CycleError,
     Derivation,
     FormulaRegistry,
@@ -22,7 +26,7 @@ from causalforge import (
     Query,
     identify,
 )
-from causalforge.numeric import random_dag
+from id_formulas.numeric import random_dag
 
 CONFOUNDER = [("Z", "T"), ("Z", "Y"), ("T", "Y")]
 MEDIATOR = [("T", "M"), ("M", "Y")]
@@ -184,10 +188,15 @@ def test_default_runs_every_procedure_in_library_order():
     reg = identify(CONFOUNDER, "T", "Y")
     assert reg.metadata["procedures"] == list(PROCEDURE_RUNNERS)
     assert set(reg.metadata) >= {"backdoor", "complete_adjustment", "frontdoor", "id_projection"}
-    assert len(reg) == 1
-    assert reg[0].procedures == ["g_formula", "backdoor_adjustment", "complete_adjustment", "id_projection"]
+    # The primal fixability formula keeps the factor Σ_{t'} P(t' | z) = 1 as written.
+    assert [r.formula_display for r in reg] == ["Σ_{z} P(z) P(y | t, z)", "Σ_{z} P(z) P(y | t, z) [Σ_{t'} P(t' | z)]"]
+    assert reg[0].procedures == [
+        "g_formula", "backdoor_adjustment", "complete_adjustment", "id_projection", "tian_identify", "nested_fixing"
+    ]
     assert reg[0].references == [ROBINS_1986, PEARL_1995, SHPITSER_VANDERWEELE_ROBINS_2010, PERKOVIC_2018,
-                                 SHPITSER_PEARL_2006]
+                                 VAN_DER_ZANDER_2019, SHPITSER_PEARL_2006, TIAN_PEARL_2003, HUANG_VALTORTA_2006,
+                                 RICHARDSON_EVANS_ROBINS_SHPITSER_2023]
+    assert reg[1].procedures == ["primal_fixability"]
     assert "not the complete set" in reg.metadata["scope"]
 
 
@@ -207,7 +216,7 @@ def test_observed_front_door_example_merges_across_procedures():
     assert adj.procedures == ["backdoor_adjustment", "complete_adjustment", "id_projection"]
     assert adj.observed_sets == [frozenset({"T", "U", "Y"})]
     fd = by_display["Σ_{m} P(m | t) [Σ_{t'} P(t') P(y | t', m)]"]
-    assert fd.procedures == ["frontdoor_adjustment", "id_projection"]
+    assert fd.procedures == ["frontdoor_adjustment", "id_projection", "conditional_frontdoor"]
     assert reg.frontdoor_sets == [frozenset({"M"})]
     assert reg.metadata["id_projection"]["non_identifiable"][0]["observed_set"] == ["T", "Y"]
     assert "frontdoor_adjustment(M={M})" in str(reg)

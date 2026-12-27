@@ -21,6 +21,23 @@ def read_case(filename: str) -> dict[str, Any]:
     return case
 
 
+def _library_dir(directory: str) -> str:
+    if not any(Path(directory).glob("discovered_*.json")):
+        raise argparse.ArgumentTypeError(
+            f"No discovered procedures in {directory}"
+        )
+    return directory
+
+
+def add_library(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--library",
+        type=_library_dir,
+        metavar="DIR",
+        help="Include proved discovery procedures in baseline comparisons",
+    )
+
+
 def add_reasoning(
     parser: argparse.ArgumentParser, method: SearchMethod
 ) -> None:
@@ -44,6 +61,7 @@ def agent_args(
     )
     source.add_argument("--graph", help='e.g. "Z -> X; Z -> Y; X -> Y"')
     parser.add_argument("--query", help='e.g. "p(Y | do(X))"')
+    add_library(parser)
     add_reasoning(parser, method)
     args = parser.parse_args()
     if args.json is not None:

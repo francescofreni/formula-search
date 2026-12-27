@@ -59,20 +59,23 @@ def test_symbolic_search_preserves_conditional_target_on_admg(method):
     assert data["config"]["bound"] == 0
     assert data["derivations"][0]["query"] == str(problem.query)
     assert data["distances"] == result.distances
-    assert result.distances["library_status"] == "unsupported_graph"
+    assert result.distances["library_status"] == "unsupported_query"
     assert result.distances["baseline_formula"] == "p(Y | X, Z)"
     assert result.distances["mean_pairwise_distance_with_library"] is None
 
 
 @pytest.mark.parametrize("method", [SearchMethod.COMPLETE, SearchMethod.ASTAR])
-def test_admg_scores_formulas_and_id_without_the_library(method):
+def test_admg_scores_formulas_against_id_and_the_library(method):
     problem = Problem.parse("X -> Y; Z -> Y; Y <-> Z", "p(Y | do(X))")
     scores = run(PipelineInput(problem, method, bound=2)).distances
     assert scores["mean_pairwise_distance"] == 0.5
     assert scores["mean_pairwise_distance_with_baseline"] == pytest.approx(
         1 / 3
     )
-    assert scores["library_distances"] == []
+    assert scores["library_status"] == "ok"
+    assert len(scores["library_formulas"]) == 4
+    assert len(scores["library_distances"]) == 2
+    assert scores["mean_pairwise_distance_with_library"] == pytest.approx(0.3)
 
 
 def test_unique_order_still_scores_missing_edges():
@@ -90,6 +93,7 @@ def test_unidentifiable_admg_returns_empty_search_without_id_baseline():
     problem = Problem.parse("X -> Y; X <-> Y", "p(Y | do(X))")
     result = run(PipelineInput(problem, SearchMethod.COMPLETE, bound=0))
     assert result.verified_formulas == []
+    assert result.distances["library_status"] == "no_formulas"
     assert result.distances["baseline_formula"] is None
     assert result.distances["farthest_from_baseline"] is None
     assert result.distances["mean_pairwise_distance_with_baseline"] is None
@@ -133,7 +137,10 @@ def test_reuse_problem_across_agents():
         result = run(one, model=model)
         data = json.loads(result.to_json())
     score.assert_called_once_with(
-        problem.graph, problem.query, ["p(Y | X)", "p(Y | X)"]
+        problem.graph,
+        problem.query,
+        ["p(Y | X)", "p(Y | X)"],
+        library_dir=None,
     )
     assert data["distances"] == result.distances
     assert len(result.distances["pairwise_distances"]) == 1
@@ -210,3 +217,15 @@ def test_agent_cli_json_and_reasoning(method, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli.ChatGPT, "_request", request)
     cli.main()
     assert json.loads(capsys.readouterr().out)["verified_formulas"] == []
+
+
+def test_nonsequential_library_keeps_id_scores():
+    problem = Problem.parse(
+        "A -> B; A -> Y; B -> Y; X -> B; A <-> Y", "p(Y | do(X))"
+    )
+    scores = pipeline.check_distances(
+        problem.graph, problem.query, ["p(Y | X)"]
+    )
+    assert scores["library_status"] == "unsupported_formula"
+    assert scores["mean_pairwise_distance_with_library"] is None
+    assert scores["baseline_distances"]

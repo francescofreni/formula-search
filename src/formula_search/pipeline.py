@@ -7,7 +7,7 @@ from operator import itemgetter
 from statistics import fmean
 from typing import Any
 
-from causalforge import EnumerationLimitError
+from id_formulas import EnumerationLimitError
 
 from distance_metric import DistanceConfig, estimate_pairwise_distances
 
@@ -15,7 +15,11 @@ from . import astar, derivation
 from .agentic.evaluation import ProposalVerdict, RunResult
 from .agentic.model import Model
 from .baselines import identify
-from .baselines.library import LibraryFormula, library_formulas
+from .baselines.library import (
+    LibraryFormula,
+    UnsupportedFormula,
+    library_formulas,
+)
 from .derivation import Derivation
 from .docalculus import Query
 from .evaluator import json_value
@@ -74,7 +78,9 @@ def run(
     return PipelineOutput(
         config,
         formulas,
-        distances=check_distances(graph, query, formulas),
+        distances=check_distances(
+            graph, query, formulas, library_dir=config.library
+        ),
         derivations=proofs,
         proposals=proposals,
     )
@@ -132,25 +138,37 @@ def _run_agent(
 
 
 def _library_references(
-    graph: ADMG, query: Query
+    graph: ADMG, query: Query, library_dir: str | None
 ) -> tuple[list[LibraryFormula], str]:
-    if graph.bidirected:
-        return [], "unsupported_graph"
     try:
-        library = library_formulas(graph, query)
+        library = library_formulas(graph, query, library_dir)
     except EnumerationLimitError:
         return [], "enumeration_limit"
-    return library, "ok" if library else "unsupported_query"
+    except UnsupportedFormula:
+        return [], "unsupported_formula"
+    if library:
+        return library, "ok"
+    if (
+        query.conditions
+        or len(query.treatments) != 1
+        or len(query.outcomes) != 1
+    ):
+        return [], "unsupported_query"
+    return [], "no_formulas"
 
 
 def check_distances(
-    graph: ADMG, query: Query, formulas: list[str]
+    graph: ADMG,
+    query: Query,
+    formulas: list[str],
+    *,
+    library_dir: str | None = None,
 ) -> dict[str, Any]:
     """Compare verified formulas to each other and to available baselines."""
     baseline = identify(
         str(graph), query.treatments, query.outcomes, query.conditions
     )
-    library, library_status = _library_references(graph, query)
+    library, library_status = _library_references(graph, query, library_dir)
     references = [record.formula for record in library]
     # Share verification work, but count repeated submissions in every mean.
     unique = set(formulas + references)

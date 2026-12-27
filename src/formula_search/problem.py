@@ -73,3 +73,4 @@ class PipelineInput:
     reasoning: str | None = None
     max_steps: int = 20
     bound: int | None = None
+    library: str | None = None

@@ -62,14 +62,13 @@ class Sum:
 
 @dataclass(frozen=True)
 class ICD:
-    """The internal conditional division ``icd_{given | inputs} { body }``.
-
-    It denotes the kernel of the other outputs of ``body`` given ``given``
-    and the inputs of ``body``.
+    """Divide by the body's conditional of ``given`` given its inputs and
+    ``extra``. The extra variables remain outputs of the resulting kernel.
     """
 
     given: frozenset[str]
     body: Expression
+    extra: frozenset[str] = frozenset()
 
     @property
     def outputs(self) -> frozenset[str]:
@@ -127,6 +126,8 @@ def marginal(expression: Expression, variables: Iterable[str]) -> Expression:
         return marginal(expression.body, expression.variables | variables)
 
     if isinstance(expression, ICD):
+        if expression.extra:
+            return Sum(variables, expression)
         return condition(
             marginal(expression.body, variables), expression.given
         )
@@ -156,7 +157,7 @@ def condition(expression: Expression, given: Iterable[str]) -> Expression:
     if isinstance(expression, Term):
         return Term(expression.outputs - given, expression.inputs | given)
 
-    if isinstance(expression, ICD):
+    if isinstance(expression, ICD) and not expression.extra:
         return condition(expression.body, expression.given | given)
 
     if isinstance(expression, Product):
@@ -229,7 +230,7 @@ def _render(
         return f"sum_{{{variables}}} {{ {body} }}"
 
     given = _join(expression.given, names)
-    inputs = _join(expression.body.inputs, names)
+    inputs = _join(expression.body.inputs | expression.extra, names)
     bar = f"{given} | {inputs}" if inputs else f"{given} |"
     body = _render(expression.body, names, used)
     return f"icd_{{{bar}}} {{ {body} }}"

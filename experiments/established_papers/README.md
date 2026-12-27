@@ -90,3 +90,58 @@ constraints, under which all valid formulas agree. A match supports functional
 equality in HiProF's linear Gaussian family. The paper formula is separate
 from the distance comparisons. Statistical efficiency and feasibility with
 Tikka's two studies require separate checks.
+
+## Extract shapes from a saved run
+
+This reads `verified_formulas` in order without calling the model or rerunning
+search. It uses this repository's `id_formulas` and `discovery.terms` packages.
+If your editable install predates these packages, refresh it once with
+`.venv/bin/python -m pip install -e .`.
+
+```bash
+RUN=experiments/established_papers/results/one_step-gzszsqok
+.venv/bin/python -m experiments.established_papers.extract_shapes \
+  --json "$RUN/guo_1a.json" > "$RUN/guo_1a_shapes.json"
+```
+
+`expr` is the converted formula. `shape` is Yahang's rendering of the
+`template`, and `binding` maps each summed role back to a list of graph nodes.
+`T` and `Y` identify the treatment and outcome for the whole run.
+
+We try individual variables first. If the formula exceeds the extractor's
+role limit, variables that always occur together in sums, targets and
+conditioning sets can share a role. We check that expanding the bindings
+recovers the original expression. Unsupported formulas keep their index
+and an `error` explaining what failed.
+
+## Build validity tables offline
+
+Run this on a saved pipeline result or the JSON from `extract_shapes`.
+Choose a new output directory so tables from different runs stay separate.
+
+```bash
+RUN=experiments/established_papers/results/one_step-gzszsqok
+.venv/bin/python -m experiments.discovery_loop.tables \
+  --json "$RUN/guo_1a.json" --out "$RUN/guo_1a_tables"
+```
+
+The command groups identical shapes and runs Yahang's discrete verifier on
+labeled ADMGs over `T`, `Y` and up to two summed roles. A grouped role counts
+as one node here. These tables alone do not establish a criterion for
+arbitrary sets of variables.
+
+- `shapes.json` lists each template and its one-based positions in
+  `verified_formulas`. Its zero-based position selects the table.
+- `table_00.json`, `table_01.json`, etc. record each graph's verdict.
+  `checked` counts graphs tested directly. Other graphs inherit invalidity
+  from a smaller graph.
+- `skipped.json` records the original formula index and reason for each skip.
+
+The separate `experiments.discovery_loop conjecture` command reads one
+table using `--tables DIR --shape INDEX`. It calls Codex and needs the
+optional tools installed with `.venv/bin/python -m pip install -e '.[discovery]'`.
+Generating tables never starts it.
+
+See the [discovery loop](../discovery_loop/README.md) for selection, Lean
+proofs and library updates. Pass `--library DIR` to any method in this runner
+to include proved procedures in the baseline comparison.

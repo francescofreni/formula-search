@@ -42,10 +42,12 @@ def main() -> None:
         SearchMethod.BEST_FIRST,
         seed=args.option_seed,
         reasoning=args.reasoning,
+        library=args.library,
         max_steps=args.max_steps,
     )
     result = run_pipeline(config)
     report = {
+        "config": result.to_dict()["config"],
         "graph": str(problem.graph),
         "query": str(problem.query),
         "max_steps": args.max_steps,

@@ -26,9 +26,11 @@ def main() -> None:
         SearchMethod.ONE_STEP,
         prompt=args.prompt,
         reasoning=args.reasoning,
+        library=args.library,
     )
     result = run_pipeline(config)
     report = {
+        "config": result.to_dict()["config"],
         "proposals": result.proposals,
         "verified_formulas": result.verified_formulas,
         **result.distances,

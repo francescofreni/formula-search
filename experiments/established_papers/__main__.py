@@ -12,7 +12,7 @@ from hiprof import HPFalsifier
 
 from formula_search.agentic.chatgpt import ChatGPT
 from formula_search.agentic.one_step.prompts import PROMPTS
-from formula_search.cli import add_reasoning, read_case
+from formula_search.cli import add_library, add_reasoning, read_case
 from formula_search.pipeline import PipelineInput, Problem, SearchMethod, run
 
 ROOT = Path(__file__).parent
@@ -40,6 +40,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     methods = parser.add_subparsers(dest="method", required=True)
     for method in SearchMethod:
         cmd = methods.add_parser(method.value)
+        add_library(cmd)
         source = cmd.add_mutually_exclusive_group()
         source.add_argument(
             "--json",
