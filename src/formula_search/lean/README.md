@@ -31,14 +31,15 @@ python -m formula_search.lean \
    `DoCalc.Expr`, the formula type of
    [PearlDoCalculus](https://github.com/Johaan70/PearlDoCalculus), and the
    graph a `DAG (Fin n)`, with one latent root per bidirected edge.
-2. **Search** (`search.py`, no model). The shape of the formula gives the
+2. **Enumerate candidates** (`search.py`, `simplify.py`). Try the original
+   expression first. Only generate rewritten forms if needed. The original
+   unversioned term and the remaining candidates each get a separate budget
+   (shared across the rewrites). See [below](#simplifying-first).
+3. **Derive each candidate** (`search.py`, no model). Its shape gives the
    rules of probability: a sum is a marginalization, a product the chain rule,
    a quotient or `icd` conditioning, and a sum with a weight an average. Only
    the steps of do-calculus between them are searched, breadth first, in a
    fixed order.
-3. **Simplify** (`simplify.py`, no model), only if the search finds nothing.
-   The formula is rewritten into a simpler one that equals it, and the
-   search runs on the result. See [below](#simplifying-first).
 4. **Write** (`emit.py`). The derivation becomes one `have` line per step,
    whose side conditions (d-separation, disjointness) Lean decides.
 5. **Check** (`checker.py`). Lean compiles the file. It is accepted only if
@@ -53,8 +54,10 @@ proof, but cannot certify a wrong formula.
 
 ## Simplifying first
 
-Both the direct and rewrite routes are deterministic. `certify` exposes
-the route separately from `method`. Pass `generalize=True` to additionally
+`direct` and `rewrite` describe which candidate succeeded in one deterministic
+search. `find_simplified` now returns an explicit identity witness for
+zero-rewrite successes. Use `find_proof(..., rewrites_only=True)` to reproduce
+the historical simplified-only benchmark. Pass `generalize=True` to `certify` to
 abstract the graph edges and expose the d-separation premises in Lean.
 For a saved search, the [discovery CLI](../../../experiments/discovery_loop/README.md#certify-a-saved-run)
 can first reuse a theorem in the archive.

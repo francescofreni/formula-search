@@ -53,7 +53,6 @@ from formula_search.lean import (
     UnsupportedFormula,
     check,
     find_proof,
-    find_simplified,
     from_hiprof,
     lean_file,
 )
@@ -179,8 +178,7 @@ def judge(case: Case, route: str = "search") -> dict[str, Any] | None:
     query = Query(frozenset({outcome}), frozenset({treatment}))
     if expr is None:
         return row | {"status": "unsupported"}
-    find = find_simplified if route == "simplify" else find_proof
-    proof = find(admg, query, expr)
+    proof = find_proof(admg, query, expr, rewrites_only=route == "simplify")
     if proof is None:
         return row | {"status": "no proof"}
     source = lean_file(Problem.of(admg, query, expr), proof)

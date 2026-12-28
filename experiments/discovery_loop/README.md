@@ -16,14 +16,22 @@ export PEARL_DOCALCULUS_DIR="$(realpath ../lean-formula-trial/PearlDoCalculus)"
 
 This offline step accepts a saved `config.problem` and `verified_formulas`,
 including formulas outside the discovery table grammar. Use a fresh output
-directory. Each `verified` row in `certificates.json` points to its checked
-Lean file. Other rows retain their status and diagnostics. A certificate can
-use one of three routes:
+directory. Open `proofs.md` for the run index. Each `verified` row in
+`certificates.json` links a Lean file (`file`) and its Markdown proof (`proof`).
+The explanation follows the proof tree, including intermediate equalities,
+graph cuts and separation tests. For archive applications it proves the
+concrete instance using a named theorem, shows a sufficient branch and links
+the full general Lean proof. It does not translate the internals of that
+general lemma into prose. Lean checks the certificate; the human-readable
+rendering is generated locally without a model. Unproved or unsupported
+rows retain diagnostics and have no proof files.
+
+The route records which proof succeeded:
 
 * `archive`: match one of 66 scalar shapes and check its criterion and the
   submitted expression in Lean. The certificate uses positive local tables.
-* `direct`: derive the formula from the query using its existing structure.
-* `rewrite`: prove an equality to a simpler expression and derive that expression.
+* `direct`: the original candidate succeeded with zero simplifier rewrites.
+* `rewrite`: the same solver used an equivalent expression or lowered copies.
 
 The last two routes use positive observed marginals. `--no-archive` requests
 these routes exclusively. Both emit a theorem `generalizes` over DAGs with

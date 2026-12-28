@@ -13,9 +13,18 @@ from experiments.lean_proofs.archive import (
     specialize,
 )
 from experiments.lean_proofs.criteria import candidate
+from experiments.lean_proofs.explain import application
 from experiments.lean_proofs.shapes import case, reverse
 from formula_search.graph import ADMG
-from formula_search.lean import LeanProject, certify, check, from_hiprof
+from formula_search.lean import (
+    LeanProject,
+    certify,
+    check,
+    find_proof,
+    find_simplified,
+    from_hiprof,
+)
+from formula_search.lean.explain import derivation
 from formula_search.lean.simplify import regroup
 from formula_search.problem import Problem
 
@@ -38,10 +47,28 @@ def test_coverage_and_bindings():
             assert shape.holds(expanded(graph), binding)
             found = match(graph, "T", "Y", reverse(shape.expr))
             assert found is not None
+            assert shape.name in application(graph, shape, binding)
     assert (
         match(ADMG.parse("T -> A; T -> Y"), "T", "Y", from_hiprof(MEDIATOR))
         is None
     )
+
+
+def test_identity_is_lazy_and_available_to_both_entry_points(monkeypatch):
+    task = Problem.parse("T -> Y", QUERY)
+    expr = from_hiprof("p(Y|T)")
+    args = task.graph, task.query, expr
+    assert find_proof(*args, rewrites_only=True) is None
+
+    def unexpected(*args):
+        pytest.fail("identity succeeded; no rewrites should be generated")
+
+    monkeypatch.setattr(
+        "formula_search.lean.search.simplifications", unexpected
+    )
+    witness = find_simplified(*args)
+    assert witness.rewrite.trivial
+    assert witness.premise == find_proof(*args)
 
 
 def test_budget_and_rewrite_route():
@@ -51,6 +78,12 @@ def test_budget_and_rewrite_route():
     assert result.route == "rewrite" and result.status == "unchecked"
     assert "theorem generalizes" in result.lean
     assert "SetSound.DSeparatedSet" in result.lean
+    text = derivation(ADMG.parse(DETOUR), result.proof)
+    assert "Join the two factors" in text
+    assert "Cancel the common positive factor" in text
+    assert "T ⟂ A | B" in text
+    assert "Rule 2" in text and "Rule 3" in text
+    assert "Sum the joint law over `A`" in text
     assert (
         candidate(Problem.parse(DETOUR, QUERY), result.proof)["criterion"][
             "op"
@@ -100,6 +133,13 @@ def test_checked_archive_and_negative_controls(tmp_path):
     rows = json.loads((out / "certificates.json").read_text())["formulas"]
     assert [r["status"] for r in rows] == ["verified", "verified", "unproved"]
     assert [r["route"] for r in rows] == ["archive", "direct", None]
+    index = (out / "proofs.md").read_text()
+    assert "Formula0001.md" in index and "Formula0002.md" in index
+    assert "proof" not in rows[2] and not (out / "Formula0003.md").exists()
+    first, second = [(out / r["proof"]).read_text() for r in rows[:2]]
+    assert "T ⟂ A | B" in first and "Shape49.sufficient" in first
+    assert (out / "Shape49_Sufficient.lean").is_file()
+    assert "Rule 3" in second and "Formula0002.lean" in second
     shape = next(s for s in archive() if s.name == "Shape14")
     bad = specialize(ADMG.parse("T -> A; T -> Y"), shape, tuple("TYA"))
     assert not check(bad, PROJECT, modules=MODULES).accepted

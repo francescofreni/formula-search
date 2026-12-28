@@ -16,17 +16,11 @@ formula that must equal it:
   ``e`` that does not depend on ``t``, as in
   :func:`~formula_search.expression.average`.
 
-If the formula as written has no such derivation, the search runs once more
-on :func:`~formula_search.lean.ir.pulled` of it, in which every sum has
-lost the factors that do not depend on its variables, and then on its
-:func:`~formula_search.lean.ir.nestings`, in which a sum over several
-variables is a sum over each in turn.
-
-Last, the formula is rewritten into a simpler one that equals it
-(:mod:`formula_search.lean.simplify`) and the search runs on the result.
-This covers a formula with a part that equals no causal query, and a
-formula whose terms read two versions of a variable in one scope, which is
-searched only in this way.
+One candidate stream starts with the original expression (zero rewrites)
+and continues with proof-producing algebraic transformations. Each candidate
+uses the same causal solver, including pulling constant factors out of sums
+and trying nested orders. Versioned terms must lower to the underlying
+expression language before that solver can use them.
 
 Before each rule of probability the goal may move to any query in its
 do-calculus class. The search tries the classes, the orders, and the
@@ -41,6 +35,7 @@ mistake here can lose a proof but cannot certify a wrong formula.
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TypeAlias
 
@@ -372,6 +367,15 @@ def averaged(expr: Sum, weight: Prob) -> LeanExpr:
     return Sum(inner, rest) if inner else rest
 
 
+def _candidates(
+    graph: ADMG, expr: LeanExpr, rewrites_only: bool
+) -> Iterator[Rewrite]:
+    """Delay all algebraic work until the identity candidate fails."""
+    if not rewrites_only or has_versions(expr):
+        yield refl(expr)
+    yield from simplifications(graph, expr)
+
+
 def find_proof(
     graph: ADMG,
     query: Query,
@@ -379,21 +383,33 @@ def find_proof(
     *,
     budget: int = DEFAULT_BUDGET,
     report: SearchReport | None = None,
+    rewrites_only: bool = False,
 ) -> Proof | Simplified | None:
     """Search for a derivation of ``query = expr`` in ``graph``.
 
     :param budget: The largest number of goals and queries to visit for the
         formula as written, and again for its simpler forms.
+    :param rewrites_only: Skip the original unversioned term for ablations.
     :returns: The first derivation found, or ``None`` if there is none of
         the shapes searched or the budget runs out.
     """
     if not {base(name) for name in variables(expr)} <= graph.nodes:
         return None
-    if not has_versions(expr):
-        proof = _search(Prover(graph, budget), query, expr, report)
+    rewritten = Prover(graph, budget)
+    for step in _candidates(graph, expr, rewrites_only):
+        identity = step.trivial and not has_versions(expr)
+        candidate = expr if identity else lowered(step.after)
+        if candidate is None:
+            continue
+        # Preserve the full allowance for rewrites even after an expensive
+        # unsuccessful attempt on the original expression.
+        prover = Prover(graph, budget) if identity else rewritten
+        proof = _search(prover, query, candidate, report)
         if proof is not None:
-            return proof
-    return find_simplified(graph, query, expr, budget=budget, report=report)
+            if identity:
+                return proof
+            return Simplified(query, expr, step, proof)
+    return None
 
 
 def find_simplified(
@@ -404,26 +420,11 @@ def find_simplified(
     budget: int = DEFAULT_BUDGET,
     report: SearchReport | None = None,
 ) -> Simplified | None:
-    """Search for a derivation of a simpler formula that equals ``expr``.
-
-    The simpler forms are those of
-    :func:`~formula_search.lean.simplify.simplifications`, and for a formula
-    with versions also the formula itself, which is then only lowered.
-    """
-    if not {base(name) for name in variables(expr)} <= graph.nodes:
-        return None
-    rewrites = simplifications(graph, expr)
-    if has_versions(expr):
-        rewrites.insert(0, refl(expr))
-    prover = Prover(graph, budget)
-    for rewrite in rewrites:
-        simple = lowered(rewrite.after)
-        if simple is None:
-            continue
-        premise = _search(prover, query, simple, report)
-        if premise is not None:
-            return Simplified(query, expr, rewrite, premise)
-    return None
+    """Return the unified search result with an explicit rewrite witness."""
+    proof = find_proof(graph, query, expr, budget=budget, report=report)
+    if proof is None or isinstance(proof, Simplified):
+        return proof
+    return Simplified(query, expr, refl(expr), proof)
 
 
 def _search(
