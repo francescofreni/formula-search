@@ -88,6 +88,18 @@ splitting in topological order. For instance, it can join
 The reverse step uses the symmetry of an existing Lean chain-rule proof.
 This is a greedy regrouping pass; it does not enumerate all factorizations.
 
+If those candidates fail, `eliminate` tries variable elimination on the
+rewrites and the original expression. It combines disjoint nested sums
+only when moving factors inside cannot capture a free variable. It tries
+indices in order of increasing scope (the number of variables read by
+their factors), breaking ties by name. It joins the factors reading an
+index by the chain rule, using Rule 1 to insert missing observations
+only when the graph permits, then marginalizes that index. For example,
+`Σ_A p(A) Σ_B p(B|A) p(Y|B)` reduces to `Σ_B p(B) p(Y|B)` and then `p(Y)`.
+The causal solver still has to prove the resulting expression identifies
+the query. Every step uses the existing Lean equalities and is included
+in the Markdown derivation. The order is greedy and can miss proofs.
+
 Here the formula becomes `sum_{A}{p(A) p(Y|A,T)}`, which the search proves.
 The Lean file then has two parts: `derives_simple`, the derivation of the
 simpler formula, and the proof that the two formulas are equal, one line

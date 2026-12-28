@@ -42,6 +42,7 @@ from .ir import (
     factors,
     free,
     product,
+    version,
 )
 
 
@@ -202,10 +203,12 @@ class Simplifier:
             current = step.after
         return _then(expr, steps)
 
-    def _eliminate(self, expr: Sum) -> Rewrite | None:
+    def _eliminate(
+        self, expr: Sum, *, index: str | None = None
+    ) -> Rewrite | None:
         """Sum out one variable of ``expr`` that a single factor reads."""
         parts = factors(expr.body)
-        for name in sorted(expr.variables):
+        for name in sorted(expr.variables) if index is None else [index]:
             readers = [part for part in parts if name in free(part)]
             if len(readers) != 1:
                 continue
@@ -369,6 +372,150 @@ def regroup(expr: LeanExpr) -> Rewrite:
                 ],
             )
     return inner
+
+
+def _reverse(step: Rewrite) -> Rewrite:
+    return Rewrite(step.after, step.before, "symm", (step,))
+
+
+def _flatten_sum(expr: Sum) -> Rewrite | None:
+    """Bring one inner sum into the outer scope without capturing names."""
+    parts = factors(expr.body)
+    for i, inner in enumerate(parts):
+        if not isinstance(inner, Sum):
+            continue
+        bound = expr.variables | inner.variables
+        if (
+            expr.variables & inner.variables
+            or len(set(map(version, bound))) != 1
+        ):
+            continue
+        others = parts[:i] + parts[i + 1 :]
+        body = inner.body
+        steps = []
+        if others:
+            kept = product(others)
+            if free(kept) & inner.variables:
+                continue
+            body = Mul(kept, body)
+            pair = Mul(kept, inner)
+            steps.append(_perm(expr.body, pair))
+            steps.append(
+                _reverse(Rewrite(Sum(inner.variables, body), pair, "sum_mul"))
+            )
+        else:
+            steps.append(_perm(expr.body, inner))
+        nested = _sum(expr.variables, _then(expr.body, steps))
+        merge = _reverse(Rewrite(Sum(bound, body), nested.after, "sum_union"))
+        return _then(expr, [nested, merge])
+    return None
+
+
+def _join_readers(graph: ADMG, body: LeanExpr, name: str) -> Rewrite | None:
+    """Build one joint kernel from the factors that read a bound name."""
+    readers = [p for p in factors(body) if name in free(p)]
+    producers = [
+        p for p in readers if isinstance(p, Prob) and name in p.outputs
+    ]
+    if len(producers) != 1:
+        return None
+    joint = producers[0]
+    readers.remove(joint)
+    current = body
+    steps = []
+    while readers:
+        # Prefer exact chain-rule pairs. A missing observation can be
+        # inserted only with a graphical Rule 1 witness at that very step.
+        given = joint.outputs | joint.inputs
+        choices = [
+            p for p in readers if isinstance(p, Prob) and p.inputs <= given
+        ]
+        for head in sorted(choices, key=lambda p: -len(p.inputs)):
+            names = given | head.outputs
+            if head.outputs & given or len(set(map(base, names))) != len(
+                names
+            ):
+                continue
+            expanded = head
+            insertions = []
+            for v in sorted(given - head.inputs):
+                if not graph.d_separated(
+                    set(map(base, head.outputs)),
+                    {base(v)},
+                    set(map(base, expanded.inputs)),
+                ):
+                    break
+                larger = Prob(head.outputs, expanded.inputs | {v})
+                insertions.append(_reverse(Rewrite(larger, expanded, "rule1")))
+                expanded = larger
+            else:
+                break
+        else:
+            return None
+        combined = Prob(joint.outputs | head.outputs, joint.inputs)
+        pair = Mul(head, joint)
+        join = _then(
+            pair,
+            [
+                _mul(_then(head, insertions), refl(joint)),
+                _reverse(Rewrite(combined, Mul(expanded, joint), "chain")),
+            ],
+        )
+        remaining = list(factors(current))
+        remaining.remove(head)
+        remaining.remove(joint)
+        if remaining:
+            join = _mul(join, refl(product(remaining)))
+        steps.extend([_perm(current, join.before), join])
+        current = join.after
+        joint = combined
+        readers.remove(head)
+    return _then(body, steps)
+
+
+def eliminate(graph: ADMG, expr: LeanExpr) -> Rewrite:
+    """Greedily eliminate indices, preferring the smallest factor scopes."""
+    if isinstance(expr, Mul):
+        return _mul(eliminate(graph, expr.left), eliminate(graph, expr.right))
+    if isinstance(expr, Div):
+        return _div(
+            eliminate(graph, expr.numerator),
+            eliminate(graph, expr.denominator),
+        )
+    if not isinstance(expr, Sum):
+        return refl(expr)
+    inner = _sum(expr.variables, eliminate(graph, expr.body))
+    current = inner.after
+    steps = [inner]
+    reducer = Simplifier(graph, split=False)
+    while isinstance(current, Sum):
+        flat = _flatten_sum(current)
+        if flat:
+            steps.append(flat)
+            current = flat.after
+            continue
+        scopes = [free(p) for p in factors(current.body)]
+        order = sorted(
+            current.variables,
+            key=lambda v: (
+                len(frozenset().union(*(s for s in scopes if v in s))),
+                v,
+            ),
+        )
+        for name in order:
+            join = _join_readers(graph, current.body, name)
+            if join is None:
+                continue
+            joined = _sum(current.variables, join)
+            assert isinstance(joined.after, Sum)
+            reduced = reducer._eliminate(joined.after, index=name)
+            if reduced is not None:
+                steps.extend([joined, reduced])
+                current = reduced.after
+                break
+        else:
+            break
+    return _then(expr, steps)
 
 
 def simplifications(graph: ADMG, expr: LeanExpr) -> list[Rewrite]:

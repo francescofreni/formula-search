@@ -88,7 +88,6 @@ def _move(graph: ADMG, a: Query, b: Query) -> str:
 
 _REASONS = {
     "chain": "Split the joint probability by the chain rule",
-    "symm": "Join the two factors by the chain rule",
     "marg": "Marginalize the indicated output (a normalized kernel sums to one)",
     "sum_mul": "Move the factor independent of the summation index outside the sum",
     "sum_union": "Split a joint sum into nested finite sums",
@@ -106,15 +105,24 @@ def _rewrites(step: Rewrite) -> Iterator[str]:
         for part in step.parts:
             yield from _rewrites(part)
         return
-    if step.rule == "rule1":
-        a, b = step.before, step.after
+    reverse = step.rule == "symm"
+    forward = step.parts[0] if reverse else step
+    if forward.rule == "rule1":
+        a, b = forward.before, forward.after
         assert isinstance(a, Prob) and isinstance(b, Prob)
         fact = separation(
             map(base, a.outputs),
             map(base, a.inputs - b.inputs),
             map(base, b.inputs),
         )
-        reason = f"Apply Rule 1 (delete an observation), since `{fact}` in the original graph"
+        action = "insert" if reverse else "delete"
+        reason = f"Apply Rule 1 ({action} an observation), since `{fact}` in the original graph"
+    elif reverse:
+        reason = {
+            "chain": "Join the two factors by the chain rule",
+            "sum_mul": "Move the independent factor inside the finite sum",
+            "sum_union": "Combine the nested sums over disjoint indices",
+        }[forward.rule]
     else:
         reason = _REASONS[step.rule]
     yield f"{reason}: `{expression(step.before)} = {expression(step.after)}`."

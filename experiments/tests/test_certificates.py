@@ -94,8 +94,14 @@ def test_budget_and_rewrite_route():
     assert not regroup(from_hiprof("p(A|T) p(Y|A,T)")).trivial
 
 
-def test_archive_complements_search():
-    assert certify(G49, QUERY, F49).status == "unproved"
+def test_elimination_and_archive_agree():
+    result = certify(G49, QUERY, F49, generalize=True)
+    assert result.route == "rewrite"
+    text = derivation(ADMG.parse(G49), result.proof)
+    assert "Combine the nested sums" in text
+    assert "insert an observation" in text
+    assert "The expression to derive is `p(Y)`" in text
+    assert certify(G49 + "; A -> T", QUERY, F49).status == "unproved"
     shape, binding = match(ADMG.parse(G49), "T", "Y", from_hiprof(F49))
     assert shape.name == "Shape49"
     assert binding == ("T", "Y", "A", "B")
@@ -107,6 +113,19 @@ def test_archive_complements_search():
     [
         (CHAIN, MEDIATOR),
         (DETOUR, REORDERED),
+        (G49, F49),
+        (
+            "A -> B; A -> T; A -> Y",
+            "sum_{A}{p(A) icd_{T|A}{sum_{B}{p(B|A) p(T|A,B,Y) p(Y|B)}}}",
+        ),
+        (
+            "A -> T; A -> Y; A <-> B",
+            "sum_{A}{p(A) icd_{T|A}{sum_{B}{p(B|A) p(T|A,B,Y) p(Y|B)}}}",
+        ),
+        (
+            "B; Y -> A; Y -> T; A <-> Y",
+            "sum_{A,B}{p(A|B) p(B|T) sum_{T'}{p(T'|A) p(Y|B,T')}}",
+        ),
         (
             "Z -> T; Z -> Y; T -> M; M -> Y",
             "sum_{M,T',Z,Z'}{p(T',Z) p(Z'|T') p(M|T,Z') p(Y|T,M,Z)}",

@@ -80,7 +80,7 @@ measure discovery of a derivation in Python. `archive` counts actual Lean
 checks of the original statements. The variants test search sensitivity.
 They are not additional independent graphs or checked archive certificates.
 
-The [seed 42 run](../experiments/lean_proofs/seed42.json) had 119 direct
+Before variable elimination, the [seed 42 run](../experiments/lean_proofs/seed42.json) had 119 direct
 derivations, 12 after rewriting and one miss on the original expressions.
 Lean checked all 132 archive instances. The miss was Shape 49 on
 `A → Y → B → T`. The [example](../experiments/lean_proofs/example.json)
@@ -90,3 +90,11 @@ contains this formula and a direct solution for the same query:
 .venv/bin/python -m experiments.discovery_loop certify \
   --json experiments/lean_proofs/example.json --out "lean/.lake/example-$(date +%s)"
 ```
+
+Add `--no-archive` to check Shape 49 by variable elimination instead.
+With elimination, seeds 42 and 43 yielded 119 + 118 direct and 13 + 14
+rewritten proofs. All 264 sampled instances (261 distinct graph–shape
+pairs) passed Lean via `certify(..., generalize=True, project=project)`
+without archive lookup. This check is separate from `shapes --lean`,
+which checks the archived specializations. The four previously missed
+instances are regression cases in `experiments/tests/test_certificates.py`.

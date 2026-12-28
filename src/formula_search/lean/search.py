@@ -58,7 +58,7 @@ from .ir import (
     signature,
     variables,
 )
-from .simplify import Rewrite, refl, simplifications
+from .simplify import Rewrite, eliminate, refl, simplifications
 
 Path: TypeAlias = tuple[Query, ...]
 
@@ -373,7 +373,14 @@ def _candidates(
     """Delay all algebraic work until the identity candidate fails."""
     if not rewrites_only or has_versions(expr):
         yield refl(expr)
-    yield from simplifications(graph, expr)
+    forms = simplifications(graph, expr)
+    yield from forms
+    seen = {expr, *(step.after for step in forms)}
+    for step in [*forms, refl(expr)]:
+        reduction = eliminate(graph, step.after)
+        if reduction.after not in seen:
+            seen.add(reduction.after)
+            yield Rewrite(expr, reduction.after, "trans", (step, reduction))
 
 
 def find_proof(
