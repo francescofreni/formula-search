@@ -8,7 +8,7 @@ import pytest
 
 from formula_search.baselines import identify
 from formula_search.docalculus import Query
-from formula_search.expression import ICD, Product, Term
+from formula_search.expression import ICD, Product, Term, render
 from formula_search.expression import Sum as ExpressionSum
 from formula_search.graph import ADMG
 from formula_search.lean import (
@@ -242,6 +242,13 @@ def test_expressions_translate_like_their_rendering() -> None:
     assert signature(from_expression(napkin)) == signature(
         Prob(frozenset({"Y"}), frozenset("XZ"))
     )
+
+
+def test_conditional_division_keeps_extra_inputs_or_rejects() -> None:
+    expr = ICD(frozenset("X"), Term(frozenset("XY")), frozenset("Y"))
+    result = certify("X -> Y", QUERY, expr)
+    assert result.status == "unsupported"
+    assert result == certify("X -> Y", QUERY, render(expr))
 
 
 def test_lean_terms() -> None:

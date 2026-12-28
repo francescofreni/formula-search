@@ -16,13 +16,10 @@
 
 ## Formula coverage
 
-In one `guo_1a` run, 57 of 128 submissions reached the validity tables.
+In one `guo_1a` run, 66 of 128 submissions reached six validity tables.
 Skipped formulas are listed in `skipped.json` and may still be valid.
 
 - [ ] Preserve overlapping primed variables in the [translator](src/formula_search/hiprof_to_expr.py).
-- [ ] Try [grouping variables](experiments/established_papers/extract_shapes.py)
-  before skipping a shape. Extraction allows two summed roles for flat
-  single-output products and four for other supported expressions.
 - [ ] Scale [validity tables](experiments/discovery_loop/tables.py) beyond two
   summed roles. A third raises the ADMG count from 34,752 to 29,983,744.
 

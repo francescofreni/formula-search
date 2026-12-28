@@ -11,8 +11,8 @@ from experiments.discovery_loop.tables import main
 from experiments.established_papers.extract_shapes import extract_run
 
 
-@pytest.mark.parametrize("extracted", [False, True])
-def test_saved_run_to_discovery_table(tmp_path, extracted):
+@pytest.mark.parametrize("source_type", ["raw", "extracted", "legacy"])
+def test_saved_run_to_discovery_table(tmp_path, source_type):
     run = {
         "config": {
             "problem": {
@@ -25,19 +25,24 @@ def test_saved_run_to_discovery_table(tmp_path, extracted):
             "sum_{W} { p(W) p(Y | X, W) }",
             "sum_{W, Z, B} { p(W, Z, B) p(Y | X, W, Z, B) }",
             "sum_{W, Z, B} { p(W) p(Z) p(B) p(Y | X, W, Z, B) }",
+            "sum_{W, Z, B} { p(W, Z) p(B | W, Z) p(Y | X, W, B) }",
         ],
     }
     source = tmp_path / "run.json"
-    write_json(source, extract_run(run) if extracted else run)
+    data = run if source_type == "raw" else extract_run(run)
+    if source_type == "legacy":
+        data["formulas"][2]["binding"] = {"A": ["B"], "B": ["W"], "C": ["Z"]}
+        data["formulas"][2]["template"] = data["formulas"][2]["expr"]
+    write_json(source, data)
     out = tmp_path / "tables"
     main(["--json", str(source), "--out", str(out)])
 
     [shape] = read_json(out / "shapes.json")
-    assert shape["indices"] == [1, 2]
+    assert shape["indices"] == [1, 2, 3]
     skipped = read_json(out / "skipped.json")
-    assert [r["index"] for r in skipped] == [3, 4]
-    assert "Table" in skipped[0]["error"]
-    assert "Needs 3 roles" in skipped[1]["error"]
+    assert [r["index"] for r in skipped] == [4, 5]
+    assert "Needs 3 roles" in skipped[0]["error"]
+    assert "Table" in skipped[1]["error"]
 
     table = Table(out / "table_00.json")
     assert table.shape == shape["shape"]

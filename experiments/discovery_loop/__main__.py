@@ -19,9 +19,12 @@ from discovery.loop.library import CONDITION, rendered
 from experiments._runner.storage import read_json, write_json
 from experiments.discovery_loop.checks import (
     Table,
+    matches_shape,
     matching_proofs,
+    procedure_id,
     proof_filename,
     proof_spec,
+    selected_records,
 )
 
 HERE = Path(__file__).parent
@@ -167,7 +170,9 @@ def _proved(
         if not conjecture.exists():
             continue
         data = read_json(conjecture)
-        if data["term"] != shape["term"] or data["status"] != "exact":
+        if data["status"] != "exact" or data["index"] != index:
+            continue
+        if not matches_shape(shape, data):
             continue
         found = [conjecture]
         for _, proof, files in matching_proofs(directory, data):
@@ -218,6 +223,7 @@ def select_shapes(args: argparse.Namespace) -> None:
             {
                 "index": i,
                 "shape": shape,
+                "term": shapes[i]["term"],
                 "classes": classes[i],
                 "status": status,
             }
@@ -603,8 +609,7 @@ def augment(args: argparse.Namespace) -> None:
             p.stem: read_json(p) for p in args.base.glob("discovered_*.json")
         }
     pattern = "exact_*.json" if sets else "conjecture_*.json"
-    for path in sorted(args.out.glob(pattern)):
-        data = read_json(path)
+    for path, data in selected_records(args.out, args.out.glob(pattern)):
         if data["status"] != "exact" or data["criterion"] is None:
             continue
         if sets != ("drops" in data):
@@ -621,7 +626,7 @@ def augment(args: argparse.Namespace) -> None:
         if any(theorems.get(d) != "proved" for d in lean.DIRECTIONS):
             print(data["index"], "not added", theorems, flush=True)
             continue
-        name = f"discovered_shape{data['index']:02d}"
+        name = procedure_id(data["index"])
         if name in records and records[name]["term"] != data["term"]:
             raise ValueError(
                 f"{name} refers to a different formula in the base library"

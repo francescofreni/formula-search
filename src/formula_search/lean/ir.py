@@ -263,7 +263,10 @@ def from_expression(expression: Expression) -> LeanExpr:
         return Sum(expression.variables, from_expression(expression.body))
     if isinstance(expression, ICD):
         body = from_expression(expression.body)
-        return Div(body, Sum(expression.body.outputs - expression.given, body))
+        rest = _divided(
+            body, expression.given, expression.body.inputs | expression.extra
+        )
+        return Div(body, Sum(rest, body))
     raise TypeError(f"Unknown expression: {type(expression).__name__}")
 
 

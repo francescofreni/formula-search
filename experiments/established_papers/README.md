@@ -108,11 +108,11 @@ RUN=experiments/established_papers/results/one_step-gzszsqok
 `template`, and `binding` maps each summed role back to a list of graph nodes.
 `T` and `Y` identify the treatment and outcome for the whole run.
 
-We try individual variables first. If the formula exceeds the extractor's
-role limit, variables that always occur together in sums, targets and
-conditioning sets can share a role. We check that expanding the bindings
-recovers the original expression. Unsupported formulas keep their index
-and an `error` explaining what failed.
+We try individual variables first. If the formula exceeds the two roles
+supported by the tables, variables that always occur together in sums,
+targets and conditioning sets can share a role. We check that expanding the
+bindings recovers the original expression. Unsupported formulas keep their
+index and an `error` explaining what failed.
 
 ## Build validity tables offline
 

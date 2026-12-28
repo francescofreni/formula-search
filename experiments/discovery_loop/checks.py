@@ -223,6 +223,34 @@ class Table:
         return out
 
 
+def procedure_id(index: int) -> str:
+    return f"discovered_shape{index:02d}"
+
+
+def matches_shape(entry: dict[str, Any], data: dict[str, Any]) -> bool:
+    """Older selections recorded the shape label without the term."""
+    return entry["shape"] == data.get("shape", data.get("name")) and (
+        "term" not in entry or entry["term"] == data["term"]
+    )
+
+
+def selected_records(
+    directory: Path, files: Iterable[Path]
+) -> Iterator[tuple[Path, dict[str, Any]]]:
+    """Only use criteria and library entries from the current selection."""
+    path = directory / "selection.json"
+    selected = None
+    if path.exists():
+        selected = {procedure_id(s["index"]): s for s in read_json(path)}
+    for file in sorted(files):
+        data = read_json(file)
+        if selected is not None:
+            name = data.get("id") or procedure_id(data["index"])
+            if name not in selected or not matches_shape(selected[name], data):
+                continue
+        yield file, data
+
+
 def proof_spec(data: dict[str, Any], direction: str) -> dict[str, Any]:
     """Identify the exact statement proved, even when shape numbers repeat."""
     return {

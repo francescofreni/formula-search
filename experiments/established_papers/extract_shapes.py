@@ -57,8 +57,10 @@ def extract(formula: str, treatment: str, outcome: str) -> dict[str, Any]:
         return {**record, "error": "Unexpected free variables for this query."}
     variables = sorted(expr.bound_variables() - {treatment, outcome})
     groups = [[v] for v in variables]
-    if len(groups) > _limit(expr):
-        groups = _groups(expr, variables)
+    if len(groups) > len(ROLES):
+        grouped = _groups(expr, variables)
+        if len(grouped) <= len(ROLES) or len(groups) > _limit(expr):
+            groups = grouped
 
     # Temporary names prevent collisions, e.g. when the treatment is A.
     names = {f"V{i}": group for i, group in enumerate(groups)}

@@ -266,6 +266,7 @@ def test_proofs_to_library(tmp_path, monkeypatch, sets):
     if not sets:
         shape = {"shape": data["shape"], "term": data["term"]}
         assert loop._proved([out], 0, shape)
+        assert not loop._proved([out], 0, {**shape, "shape": "other"})
         write_json(path, {**data, "status": "sufficient"})
         assert not loop._proved([out], 0, shape)
         write_json(path, data)
@@ -276,11 +277,24 @@ def test_proofs_to_library(tmp_path, monkeypatch, sets):
     assert not record.exists()
     assert not iteration(tmp_path)["shapes"]["0"]["proofs"]
     write_json(path, data)
+    if not sets:
+        selection = out / "selection.json"
+        for stale in ([], [{**shape, "index": 0, "term": FRONTDOOR}]):
+            write_json(selection, stale)
+            loop.augment(args)
+            assert not record.exists()
+            assert not iteration(tmp_path)["shapes"]
+        write_json(selection, [{**shape, "index": 0}])
     loop.augment(args)
     assert read_json(record)["sets"] == sets
     report = iteration(tmp_path)
     assert report["shapes"]["0"]["proofs"]["necessary"]["status"] == "proved"
     assert len(report["library"]) == 1
+    if not sets:
+        write_json(selection, [{**shape, "index": 0, "term": FRONTDOOR}])
+        assert not iteration(tmp_path)["library"]
+        write_json(selection, [{"index": 0, "shape": data["shape"]}])
+        assert iteration(tmp_path)["library"] == report["library"]
     problem = Problem.parse("Z -> T; Z -> Y; T -> Y", "p(Y | do(T))")
     config = PipelineInput(
         problem, SearchMethod.COMPLETE, bound=0, library=str(lib)

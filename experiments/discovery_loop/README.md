@@ -59,6 +59,7 @@ LOG=experiments/discovery_loop/logs/guo
 ```
 
 `selection.json` lists the formula templates and their zero-based indices.
+When present, it limits augmentation and reporting to matching templates.
 `shapes.json` in the tables directory maps them to the original submissions.
 `select --proved PREVIOUS/shapes` can reuse matching proof records at the same
 index. The index alone does not identify a formula.

@@ -7,7 +7,7 @@ from typing import Any
 
 from discovery.terms import ROLES, formula, summed_roles
 from experiments._runner.storage import read_json, write_json
-from experiments.established_papers.extract_shapes import extract_run
+from experiments.established_papers.extract_shapes import extract, extract_run
 from linear_id.admg import admgs, minimal_invalid, oracle_for, validity_table
 
 
@@ -62,6 +62,11 @@ def main(argv: list[str] | None = None) -> None:
     data = read_json(args.json)
     if "verified_formulas" in data:
         data = extract_run(data)
+    else:
+        # Older extracts kept three or four roles even when they could fit.
+        for record in data["formulas"]:
+            if len(record.get("binding", {})) > len(ROLES):
+                record.update(extract(record["formula"], data["T"], data["Y"]))
     shapes, skipped = collect_shapes(data["formulas"])
     args.out.mkdir(parents=True)
     write_json(args.out / "shapes.json", shapes)

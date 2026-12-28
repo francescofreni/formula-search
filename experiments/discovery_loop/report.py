@@ -16,8 +16,11 @@ from pathlib import Path
 from typing import Any
 
 from discovery.loop.library import rendered
-from experiments._runner.storage import read_json, write_json
-from experiments.discovery_loop.checks import matching_proofs
+from experiments._runner.storage import write_json
+from experiments.discovery_loop.checks import (
+    matching_proofs,
+    selected_records,
+)
 
 USAGE = ("input_tokens", "output_tokens", "reasoning_output_tokens")
 
@@ -35,13 +38,14 @@ def _usage(calls: list[dict[str, Any]]) -> dict[str, float]:
 
 
 def iteration(path: Path) -> dict[str, Any]:
-    out: dict[str, Any] = {"shapes": {}, "library": []}
+    out: dict[str, Any] = {"shapes": {}}
     calls: list[dict[str, Any]] = []
     shapes = path / "shapes"
-    for file in sorted(
-        [*shapes.glob("conjecture_*.json"), *shapes.glob("exact_*.json")]
-    ):
-        data = read_json(file)
+    criteria = [
+        *shapes.glob("conjecture_*.json"),
+        *shapes.glob("exact_*.json"),
+    ]
+    for _, data in selected_records(shapes, criteria):
         rounds = data.get("rounds", [])
         answer = data.get("answer") or {}
         shape = {
@@ -66,8 +70,10 @@ def iteration(path: Path) -> dict[str, Any]:
             }
             calls += [a["call"] for a in p["attempts"]]
         out["shapes"][str(data["index"])] = shape
-    for file in sorted((path / "library").glob("discovered_*.json")):
-        out["library"].append(read_json(file))
+    library = (path / "library").glob("discovered_*.json")
+    out["library"] = [
+        record for _, record in selected_records(shapes, library)
+    ]
     out["usage"] = _usage(calls)
     return out
 
