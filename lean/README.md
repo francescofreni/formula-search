@@ -1,5 +1,9 @@
 # IdTheory
 
+The standalone development states sufficiency with a `DoCalculusAll`
+premise. The [PearlDoCalculus bridge](BRIDGE.md) proves that premise in a
+separate build and specializes the archived theorems.
+
 Lean 4 statements and proofs about identification formulas on DAGs. The
 discovery loop asks the reasoning model to prove, for a formula shape and a
 graphical criterion, the two theorems below. They quantify over every DAG of

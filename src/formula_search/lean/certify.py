@@ -9,7 +9,7 @@ invalid: the searches are not complete.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from hiprof.formula import parse_and_validate
@@ -31,7 +31,7 @@ from .ir import (
     variables,
 )
 from .llm import Attempt, prove_with_model
-from .search import DEFAULT_BUDGET, find_proof
+from .search import DEFAULT_BUDGET, Proof, SearchReport, Simplified, find_proof
 
 Status = Literal["verified", "unchecked", "unproved", "unsupported"]
 Method = Literal["deterministic", "model"]
@@ -56,6 +56,8 @@ class Certificate:
     lean: str | None = None
     detail: str = ""
     attempts: tuple[Attempt, ...] = ()
+    route: Literal["direct", "rewrite"] | None = None
+    proof: Proof | Simplified | None = field(default=None, repr=False)
 
     @property
     def verified(self) -> bool:
@@ -71,6 +73,7 @@ def certify(
     model: Model | None = None,
     attempts: int = 3,
     budget: int = DEFAULT_BUDGET,
+    generalize: bool = False,
 ) -> Certificate:
     """Prove in Lean that ``formula`` equals ``query`` in ``graph``.
 
@@ -84,6 +87,7 @@ def certify(
     :param attempts: The largest number of proofs to request from the model.
     :param budget: The largest number of goals and queries that the
         deterministic search may visit.
+    :param generalize: Also emit a symbolic theorem over DAGs of this size.
     :raises ValueError: If the graph or the query is invalid.
     """
     admg = graph if isinstance(graph, ADMG) else ADMG.parse(graph)
@@ -101,16 +105,29 @@ def certify(
 
     problem = Problem.of(admg, target, expr)
     detail = "The deterministic search found no derivation."
-    proof = find_proof(admg, target, expr, budget=budget)
+    report = SearchReport()
+    proof = find_proof(admg, target, expr, budget=budget, report=report)
+    if report.exhausted:
+        detail = f"Deterministic proof search exhausted its budget ({budget})."
     if proof is not None:
-        source = lean_file(problem, proof)
+        route: Literal["direct", "rewrite"] = (
+            "rewrite" if isinstance(proof, Simplified) else "direct"
+        )
+        source = lean_file(problem, proof, generalize=generalize)
         if project is None:
             return Certificate(
-                "unchecked", "deterministic", source, "No Lean project."
+                "unchecked",
+                "deterministic",
+                source,
+                "No Lean project.",
+                route=route,
+                proof=proof,
             )
         verdict = check(source, project)
         if verdict.accepted:
-            return Certificate("verified", "deterministic", source)
+            return Certificate(
+                "verified", "deterministic", source, route=route, proof=proof
+            )
         detail = (
             "Lean rejected the proof of the deterministic search:\n"
             + verdict.output

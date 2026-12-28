@@ -229,24 +229,65 @@ end {NAMESPACE}
 """
 
 
-def lean_file(problem: Problem, proof: Proof | Simplified) -> str:
+def _sep(conditions: list[str] | None, statement: str) -> str:
+    if conditions is None:
+        return _DECIDE
+    if statement not in conditions:
+        conditions.append(statement)
+    return f"sep{conditions.index(statement)}"
+
+
+def _parameters(problem: Problem, conditions: list[str]) -> str:
+    return f"(G : DAG (Fin {problem.size}))" + "".join(
+        f"\n    (sep{i} : {condition})"
+        for i, condition in enumerate(conditions)
+    )
+
+
+def _arguments(conditions: list[str], concrete: bool) -> str:
+    return " ".join(
+        [
+            "G",
+            *(
+                _DECIDE if concrete else f"sep{i}"
+                for i in range(len(conditions))
+            ),
+        ]
+    )
+
+
+def lean_file(
+    problem: Problem, proof: Proof | Simplified, *, generalize: bool = False
+) -> str:
     """Return a Lean file that proves the formula of ``problem`` by ``proof``."""
+    conditions: list[str] | None = [] if generalize else None
     if isinstance(proof, Simplified):
-        return _simplified_file(problem, proof)
-    writer = _Writer(problem)
+        return _simplified_file(problem, proof, conditions)
+    writer = _Writer(problem, conditions)
     final = writer.derive(proof)
     body = "\n".join(f"  {line}" for line in [*writer.lines, f"exact {final}"])
-    return f"{header(problem)}{STATEMENT}\n{body}\n{footer(problem)}"
+    if conditions is not None:
+        body = (
+            f"theorem generalizes {_parameters(problem, conditions)} :\n"
+            f"    Derives G U query formula := by\n{body}\n\n"
+            f"{STATEMENT}\n  exact generalizes {_arguments(conditions, True)}"
+        )
+    else:
+        body = f"{STATEMENT}\n{body}"
+    return f"{header(problem)}{body}\n{footer(problem)}"
 
 
-def _simplified_file(problem: Problem, proof: Simplified) -> str:
+def _simplified_file(
+    problem: Problem, proof: Simplified, conditions: list[str] | None
+) -> str:
     """Return the file for a formula that is rewritten and then derived."""
     fin = f"Fin {problem.size}"
     simple = proof.premise.expr
-    writer = _Writer(problem)
+    writer = _Writer(problem, conditions)
     derived = writer.derive(proof.premise)
+    direct_conditions = list(conditions or [])
     derivation = _indented([*writer.lines, f"exact {derived}"])
-    rewriter = _Rewriter(problem)
+    rewriter = _Rewriter(problem, conditions)
     equal = rewriter.equal(proof.rewrite, simple)
     if problem.versioned:
         binder = f"\n    (σ : ∀ p : {fin} × ℕ, α p.1)"
@@ -262,20 +303,37 @@ def _simplified_file(problem: Problem, proof: Simplified) -> str:
             "(derives_sound derives_simple M hpos).symm"
         )
         reading = ""
+    parameters = ""
+    name = "formula_identifies"
+    specialize = ""
+    signature = f"""{{α : {fin} → Type*}} (M : G.CausalModel α)
+    (hpos : ∀ a, M.marginal Uᶜ a ≠ 0){binder} :
+    {claim}"""
+    if conditions is not None:
+        parameters = " " + _parameters(problem, conditions)
+        name = "generalizes"
+        last = last.replace(
+            "derives_simple",
+            f"(derives_simple {_arguments(direct_conditions, False)})",
+        )
+        specialize = (
+            f"\ntheorem formula_identifies {signature} :=\n"
+            f"  generalizes {_arguments(conditions, True)} M hpos"
+            + (" σ" if problem.versioned else "")
+            + "\n"
+        )
     return f"""{header(problem, versions=True)}\
 /-- A simpler formula, `{_written(simple)}`, which equals the formula. -/
 def simple : Expr ({fin}) := {problem.term(simple)}
 
-theorem derives_simple : Derives G U query simple := by
+theorem derives_simple{_parameters(problem, direct_conditions) if conditions is not None else ""} : Derives G U query simple := by
 {derivation}
 
 /-- The formula equals the query{reading} in every causal model
 on the graph with a positive observed law. -/
-theorem formula_identifies {{α : {fin} → Type*}} (M : G.CausalModel α)
-    (hpos : ∀ a, M.marginal Uᶜ a ≠ 0){binder} :
-    {claim} := by
+theorem {name}{parameters} {signature} := by
 {_indented([*rewriter.lines, last])}
-
+{specialize}
 #print axioms formula_identifies
 
 end {NAMESPACE}
@@ -300,7 +358,10 @@ class _Rewriter:
     Lean decides the side conditions and the equalities of sets.
     """
 
-    def __init__(self, problem: Problem) -> None:
+    def __init__(
+        self, problem: Problem, conditions: list[str] | None = None
+    ) -> None:
+        self.conditions = conditions
         self.problem = problem
         self.lines: list[str] = []
         self._names: dict[Rewrite, str] = {}
@@ -363,6 +424,8 @@ class _Rewriter:
     def _term(self, rewrite: Rewrite) -> str:
         p = self.problem
         before, rule = rewrite.before, rewrite.rule
+        if rule == "symm":
+            return f"{self.write(rewrite.parts[0])}.symm"
         if rule == "trans":
             return _trans([self.write(part) for part in rewrite.parts])
         if rule in ("mul", "div"):
@@ -407,11 +470,16 @@ class _Rewriter:
         if rewrite.rule == "rule1":
             assert isinstance(after, Prob)
             (dropped,) = before.inputs - after.inputs
+            sep = _sep(
+                self.conditions,
+                f"SetSound.DSeparatedSet (cutIn G ∅) (∅ ∪ {p.set(map(base, after.inputs))}) "
+                f"{p.set(map(base, before.outputs))} {p.set([base(dropped)])}",
+            )
             step = self._derives(
                 f"Derives.rule1 (G := G) (U := U) ∅ "
                 f"{p.set(map(base, before.outputs))} "
                 f"{p.set(map(base, after.inputs))} {p.set([base(dropped)])} "
-                + " ".join([_DECIDE] * 4),
+                + " ".join([_DECIDE] * 3 + [sep]),
                 source,
                 p.term(_bare(after)),
             )
@@ -501,7 +569,10 @@ class _Rewriter:
 class _Writer:
     """The steps of a derivation, as ``have`` lines of one tactic proof."""
 
-    def __init__(self, problem: Problem) -> None:
+    def __init__(
+        self, problem: Problem, conditions: list[str] | None = None
+    ) -> None:
+        self.conditions = conditions
         self.problem = problem
         self.lines: list[str] = []
         self._names: dict[Proof, str] = {}
@@ -606,15 +677,24 @@ class _Writer:
         w = p.set((before.conditions & after.conditions) - moved)
         z = p.set(moved)
         if before.conditions != after.conditions:  # Rule 2
+            sep = _sep(
+                self.conditions,
+                f"SetSound.DSeparatedSet (cutOut (cutIn G {x}) {z}) ({x} ∪ {w}) {y} {z}",
+            )
             term = (
                 f"Derives.rule2 (G := G) (U := U) {x} {y} {z} {w} "
-                + " ".join([_DECIDE] * 5)
+                + " ".join([_DECIDE] * 4 + [sep])
             )
             forward = moved <= before.conditions
         else:
+            cut = f"(Finset.filter (fun v => v ∉ Computable.ancSet (cutIn G {x}) {w}) {z})"
+            sep = _sep(
+                self.conditions,
+                f"SetSound.DSeparatedSet (cutIn (cutIn G {x}) {cut}) ({x} ∪ {w}) {y} {z}",
+            )
             term = (
                 f"CausalLean.rule3c (G := G) (U := U) {x} {y} {z} {w} "
-                + " ".join([_DECIDE] * 5)
+                + " ".join([_DECIDE] * 4 + [sep])
             )
             forward = moved <= before.treatments
         if not forward:

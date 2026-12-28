@@ -4,6 +4,37 @@ This uses Yahang Qi's `yahang/set-formulas` (`41fdd40`) with our saved search
 results as input. Each stage writes files. Only `conjecture` and `prove`
 call a model. They use the Codex CLI and the optional `.[discovery]` dependencies.
 
+## Certify a saved run
+
+After [building the bridge](../../lean/BRIDGE.md), run from the repository root:
+
+```bash
+export PEARL_DOCALCULUS_DIR="$(realpath ../lean-formula-trial/PearlDoCalculus)"
+.venv/bin/python -m experiments.discovery_loop certify \
+  --json "$SEARCH" --out "$R/certificates"
+```
+
+This offline step accepts a saved `config.problem` and `verified_formulas`,
+including formulas outside the discovery table grammar. Use a fresh output
+directory. Each `verified` row in `certificates.json` points to its checked
+Lean file. Other rows retain their status and diagnostics. A certificate can
+use one of three routes:
+
+* `archive`: match one of 66 scalar shapes and check its criterion and the
+  submitted expression in Lean. The certificate uses positive local tables.
+* `direct`: derive the formula from the query using its existing structure.
+* `rewrite`: prove an equality to a simpler expression and derive that expression.
+
+The last two routes use positive observed marginals. `--no-archive` requests
+these routes exclusively. Both emit a theorem `generalizes` over DAGs with
+the same numbered vertices, followed by the concrete proof. For scalar
+queries with up to seven observed vertices, `candidate` also gives the
+graphical premises in discovery's JSON language. It includes its own role
+binding, which can differ from the ordering in `shapes.json`. These are
+Python translations of sufficient premises, checked on the input graph.
+They are not proofs of necessity or permission to augment the library.
+Continue to use the two-direction procedure below for new library entries.
+
 ## Prepare the cases offline
 
 From the repository root, set `SEARCH` to one saved pipeline result. Use a

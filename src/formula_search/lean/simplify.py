@@ -332,6 +332,45 @@ class Simplifier:
         )
 
 
+def regroup(expr: LeanExpr) -> Rewrite:
+    """Reverse chain rules within each scope before topological splitting."""
+    if isinstance(expr, Sum):
+        return _sum(expr.variables, regroup(expr.body))
+    if isinstance(expr, Div):
+        return _div(regroup(expr.numerator), regroup(expr.denominator))
+    if not isinstance(expr, Mul):
+        return refl(expr)
+    inner = _mul(regroup(expr.left), regroup(expr.right))
+    parts = list(factors(inner.after))
+    for i, head in enumerate(parts):
+        if not isinstance(head, Prob):
+            continue
+        for j, tail in enumerate(parts):
+            if i == j or not isinstance(tail, Prob):
+                continue
+            if head.inputs != tail.outputs | tail.inputs:
+                continue
+            names = head.outputs | head.inputs
+            if len(set(map(base, names))) != len(names):
+                continue
+            joint = Prob(head.outputs | tail.outputs, tail.inputs)
+            pair = Mul(head, tail)
+            split = Rewrite(joint, pair, "chain")
+            join = Rewrite(pair, joint, "symm", (split,))
+            rest = [p for k, p in enumerate(parts) if k not in (i, j)]
+            step = _mul(join, refl(product(rest))) if rest else join
+            return _then(
+                expr,
+                [
+                    inner,
+                    _perm(inner.after, step.before),
+                    step,
+                    regroup(step.after),
+                ],
+            )
+    return inner
+
+
 def simplifications(graph: ADMG, expr: LeanExpr) -> list[Rewrite]:
     """Return the rewritings of ``expr`` that change it, the mildest first.
 
@@ -341,5 +380,17 @@ def simplifications(graph: ADMG, expr: LeanExpr) -> list[Rewrite]:
     whole = Simplifier(graph, split=False).simplify(expr)
     split = Simplifier(graph, split=True).simplify(whole.after)
     both = _then(expr, [whole, split])
-    found = dict.fromkeys([whole, both])
+    joined = regroup(expr)
+    candidates = [whole, both]
+    if not joined.trivial:
+        reduced = Simplifier(graph, split=False).simplify(joined.after)
+        reordered = Simplifier(graph, split=True).simplify(reduced.after)
+        candidates.extend(
+            [
+                joined,
+                _then(expr, [joined, reduced]),
+                _then(expr, [joined, reduced, reordered]),
+            ]
+        )
+    found = dict.fromkeys(candidates)
     return [rewrite for rewrite in found if not rewrite.trivial]

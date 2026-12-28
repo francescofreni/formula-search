@@ -9,6 +9,11 @@ written in the grammar of, and checked with,
 
 See [Known limitations and TODOs](LIMITATIONS.md) for open work across the pipeline.
 
+To certify the original formulas in a saved run, see
+[offline Lean certification](experiments/discovery_loop/README.md#certify-a-saved-run).
+The [Lean bridge](lean/BRIDGE.md) proves `IdTheory.DoCalculusAll` using
+PearlDoCalculus and lets discovery reuse the archived sufficiency proofs.
+
 ## Experiments
 
 For LLM experiments, run [one-step](src/formula_search/agentic/one_step/README.md)

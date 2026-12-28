@@ -667,6 +667,12 @@ def main() -> None:
         "--effort", default=EFFORT, help="Codex reasoning effort"
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser(
+        "certify", help="Check the original saved formulas in Lean"
+    )
+    p.add_argument("--json", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--no-archive", action="store_true")
     p = sub.add_parser("select")
     p.add_argument("--tables", type=Path, required=True)
     p.add_argument("--candidates", type=Path)
@@ -702,6 +708,11 @@ def main() -> None:
     p.add_argument("--base", type=Path, required=True)
     p.add_argument("--library", type=Path, required=True)
     args = parser.parse_args()
+    if args.command == "certify":
+        from .certificates import certify_run
+
+        certify_run(args.json, args.out, reuse=not args.no_archive)
+        return
     if args.command == "prove":
         try:
             lean.lean_command()

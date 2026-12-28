@@ -182,6 +182,13 @@ class BudgetExceeded(RuntimeError):
     """The search visited more goals than its budget allows."""
 
 
+@dataclass
+class SearchReport:
+    """Track exhaustion separately from failure of all available rules."""
+
+    exhausted: bool = False
+
+
 class Prover:
     """Derivations of formulas from queries in one graph.
 
@@ -371,6 +378,7 @@ def find_proof(
     expr: LeanExpr,
     *,
     budget: int = DEFAULT_BUDGET,
+    report: SearchReport | None = None,
 ) -> Proof | Simplified | None:
     """Search for a derivation of ``query = expr`` in ``graph``.
 
@@ -382,10 +390,10 @@ def find_proof(
     if not {base(name) for name in variables(expr)} <= graph.nodes:
         return None
     if not has_versions(expr):
-        proof = _search(Prover(graph, budget), query, expr)
+        proof = _search(Prover(graph, budget), query, expr, report)
         if proof is not None:
             return proof
-    return find_simplified(graph, query, expr, budget=budget)
+    return find_simplified(graph, query, expr, budget=budget, report=report)
 
 
 def find_simplified(
@@ -394,6 +402,7 @@ def find_simplified(
     expr: LeanExpr,
     *,
     budget: int = DEFAULT_BUDGET,
+    report: SearchReport | None = None,
 ) -> Simplified | None:
     """Search for a derivation of a simpler formula that equals ``expr``.
 
@@ -411,13 +420,18 @@ def find_simplified(
         simple = lowered(rewrite.after)
         if simple is None:
             continue
-        premise = _search(prover, query, simple)
+        premise = _search(prover, query, simple, report)
         if premise is not None:
             return Simplified(query, expr, rewrite, premise)
     return None
 
 
-def _search(prover: Prover, query: Query, expr: LeanExpr) -> Proof | None:
+def _search(
+    prover: Prover,
+    query: Query,
+    expr: LeanExpr,
+    report: SearchReport | None = None,
+) -> Proof | None:
     """Derive ``expr`` as written, pulled, or nested, within the budget."""
     if isinstance(expr, One) or signature(expr) is None:
         return None
@@ -430,7 +444,8 @@ def _search(prover: Prover, query: Query, expr: LeanExpr) -> Proof | None:
             if premise is not None:
                 return Nested(query, expr, variant, premise)
     except BudgetExceeded:
-        pass
+        if report is not None:
+            report.exhausted = True
     return None
 
 

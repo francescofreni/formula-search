@@ -70,7 +70,13 @@ class Check:
     output: str
 
 
-def check(source: str, project: LeanProject, *, timeout: float = 900) -> Check:
+def check(
+    source: str,
+    project: LeanProject,
+    *,
+    timeout: float = 900,
+    modules: Path | None = None,
+) -> Check:
     """Run Lean on ``source`` in the environment of ``project``."""
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "Proof.lean"
@@ -79,6 +85,11 @@ def check(source: str, project: LeanProject, *, timeout: float = 900) -> Check:
             run = subprocess.run(
                 [project.lake, "env", "lean", str(path)],
                 cwd=project.root,
+                env=(
+                    None
+                    if modules is None
+                    else {**os.environ, "LEAN_PATH": str(modules.resolve())}
+                ),
                 capture_output=True,
                 text=True,
                 timeout=timeout,

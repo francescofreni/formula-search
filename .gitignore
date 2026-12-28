@@ -74,6 +74,8 @@ AGENTS.md
 !/experiments/lean_proofs/
 /experiments/lean_proofs/*
 !/experiments/lean_proofs/*.py
+!/experiments/lean_proofs/example.json
+!/experiments/lean_proofs/seed42.json
 
 # Post-training examples are tracked; checkpoints and generated data are not.
 !/experiments/post_training/

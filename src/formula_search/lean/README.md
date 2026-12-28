@@ -53,6 +53,12 @@ proof, but cannot certify a wrong formula.
 
 ## Simplifying first
 
+Both the direct and rewrite routes are deterministic. `certify` exposes
+the route separately from `method`. Pass `generalize=True` to additionally
+abstract the graph edges and expose the d-separation premises in Lean.
+For a saved search, the [discovery CLI](../../../experiments/discovery_loop/README.md#certify-a-saved-run)
+can first reuse a theorem in the archive.
+
 The search needs every part of the formula to equal a causal query. In
 
 ```
@@ -72,6 +78,12 @@ fixed list of rewritings, applied innermost first until nothing changes:
 - a sum moves inside another sum, and a factor out of a sum that it does
   not depend on;
 - a divisor cancels, `(a b) / b = a`.
+
+The search also tries joining compatible factors within one scope, then
+splitting in topological order. For instance, it can join
+`p(Y|A,B) p(T|Y,A,B)` into `p(T,Y|A,B)` before splitting off `p(T|A,B)`.
+The reverse step uses the symmetry of an existing Lean chain-rule proof.
+This is a greedy regrouping pass; it does not enumerate all factorizations.
 
 Here the formula becomes `sum_{A}{p(A) p(Y|A,T)}`, which the search proves.
 The Lean file then has two parts: `derives_simple`, the derivation of the
