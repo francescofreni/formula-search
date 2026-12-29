@@ -9,7 +9,14 @@ A criterion for a shape with roles ``t, y, a, b, ...`` (role ``i`` is the
 * ``{"op": "anc", "bar": [...], "under": [...], "u": r, "v": r}``: ``u`` is
   an ancestor of ``v`` (or equal to it) in that mutilated graph;
 * ``{"op": "and" | "or", "args": [...]}``, ``{"op": "not", "arg": ...}``,
-  ``{"op": "true"}``, ``{"op": "false"}``.
+  ``{"op": "true"}``, ``{"op": "false"}``;
+* ``{"op": "some", "part": i, "arg": ...}``: some part of the ``i``-th
+  summed role (counted after ``t`` and ``y``) satisfies ``arg``, whose last
+  role is this part. With ``"empties": {"role": r, "rule": ...}`` the
+  variables of ``r`` can also leave one at a time until none is left
+  (:func:`_empties`). This op is allowed only as a rule by which variables
+  leave a role, or as one of its alternatives (:func:`alternatives`), and
+  only for roles bound to sets.
 
 All lists hold role names. The same object evaluates on a DAG of any size
 under a binding of roles to nodes (:func:`holds`), compiles to the Lean
@@ -20,12 +27,13 @@ term ``IdTheory.Crit`` (:func:`to_lean`), and renders as mathematics
 from __future__ import annotations
 
 import itertools
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from typing import Any
 
-ROLES = ("t", "y", "a", "b", "c", "d", "e")
+ROLES = ("t", "y", "a", "b", "c", "d", "e", "f", "g", "h")
 
 Parents = Mapping[str, frozenset[str]]
+Sets = dict[str, tuple[str, ...]]
 # Whether a condition holds, for each choice of sets for the summed roles.
 Known = dict[tuple[tuple[str, ...], ...], bool]
 
@@ -61,6 +69,35 @@ def _check_leaf(crit: dict[str, Any], op: str, k: int) -> set[str]:
     _role(crit.get("u"), k, "u")
     _role(crit.get("v"), k, "v")
     return {"bar", "under", "u", "v"}
+
+
+def alternatives(rule: dict[str, Any]) -> list[dict[str, Any]]:
+    """The alternatives of a rule by which variables leave a role."""
+    return list(rule["args"]) if rule.get("op") == "or" else [rule]
+
+
+def has_parts(rule: dict[str, Any]) -> bool:
+    """Whether a rule has an alternative about parts of roles."""
+    return any(a.get("op") == "some" for a in alternatives(rule))
+
+
+def check_rule(rule: Any, k: int) -> None:
+    """:func:`check` for a rule by which variables leave a role."""
+    if not isinstance(rule, dict) or not has_parts(rule):
+        check(rule, k)
+        return
+    for case in alternatives(rule):
+        if case.get("op") != "some":
+            check(case, k)
+            continue
+        if set(case) - {"empties"} != {"op", "part", "arg"}:
+            raise CriterionError("some takes 'part', 'arg' and 'empties'")
+        if case["part"] not in range(k - 2):
+            raise CriterionError("'part' is the index of a summed role")
+        check(case["arg"], k + 1)
+        if "empties" in case:
+            _role(case["empties"]["role"], k + 1, "role")
+            check(case["empties"]["rule"], k + 2)
 
 
 def check(crit: Any, k: int) -> None:
@@ -205,6 +242,16 @@ def holds_sets(
         return any(holds_sets(a, parents, binding) for a in crit["args"])
     if op == "not":
         return not holds_sets(crit["arg"], parents, binding)
+    if op == "some":
+        sets = {r: tuple(vs) for r, vs in binding.items()}
+        return any(
+            holds_sets(crit["arg"], parents, kept)
+            and (
+                "empties" not in crit
+                or _empties(crit["empties"], parents, kept)
+            )
+            for kept in _split(sets, [crit["part"]])
+        )
 
     def nodes(roles: list[str]) -> list[str]:
         return [v for r in roles for v in binding[r]]
@@ -270,8 +317,8 @@ def holds_condition(
     known: Known | None = None,
 ) -> bool:
     """:func:`holds_pruned` for a condition stored as a dictionary with
-    ``criterion``, ``drops`` and optional ``cancel``, ``via`` and
-    ``joint``."""
+    ``criterion``, ``drops`` and optional ``cancel``, ``via``, ``joint``
+    and ``moves``."""
     return holds_pruned(
         condition["criterion"],
         condition["drops"],
@@ -281,6 +328,7 @@ def holds_condition(
         condition.get("via", ()),
         condition.get("joint", ()),
         known,
+        condition.get("moves", ()),
     )
 
 
@@ -345,6 +393,62 @@ def _joint_rests(
             yield rest
 
 
+def check_move(step: Any, k: int) -> None:
+    """:func:`check` for a step of ``moves`` of a shape with ``k`` roles."""
+    if set(step) - {"empties"} != {"take", "part", "when", "roles"}:
+        raise CriterionError("a move takes 'take', 'part', 'when', 'roles'")
+    if step["take"] not in ("one", "part"):
+        raise CriterionError("'take' is 'one' or 'part'")
+    if step["part"] not in range(k - 2) or len(step["roles"]) != k - 2:
+        raise CriterionError(
+            "a move goes from a summed role to the same roles"
+        )
+    check(step["when"], k + 1)
+    if step.get("empties") and step["take"] == "one":
+        raise CriterionError("only a move of a part can empty roles")
+    for ends in step.get("empties", ()):
+        _role(ends["role"], k + 1, "role")
+        check(ends["rule"], k + 2)
+    placed = sorted(r for union in step["roles"] for r in union)
+    if placed != list(ROLES[2 : k + 1]):
+        raise CriterionError("a move gives every variable one role")
+
+
+def _moved(
+    step: Mapping[str, Any],
+    parents: Parents,
+    sets: Mapping[str, tuple[str, ...]],
+) -> Iterator[dict[str, tuple[str, ...]]]:
+    """The bindings after one variable (``step["take"] == "one"``) or a
+    non-empty part of the summed role ``step["part"]`` changed its role.
+
+    It becomes a further role after the others, and these satisfy
+    ``step["when"]``. Each ``{"role": r, "rule": ...}`` in
+    ``step["empties"]`` has to be removable: see :func:`_empties`. The new
+    ``i``-th summed role is the union of the roles ``step["roles"][i]``."""
+    last = ROLES[len(sets)]
+    kept_sets: Iterable[dict[str, tuple[str, ...]]] = (
+        _parts(sets, step["part"], last)
+        if step["take"] == "part"
+        else (
+            {**rest, last: (v,)}
+            for v, rest in _without_one(sets, ROLES[2 + step["part"]])
+        )
+    )
+    for kept in kept_sets:
+        if (
+            kept[last]
+            and holds_sets(step["when"], parents, kept)
+            and all(
+                _empties(e, parents, kept) for e in step.get("empties", ())
+            )
+        ):
+            moved = {"t": sets["t"], "y": sets["y"]}
+            for role, union in zip(ROLES[2:], step["roles"], strict=False):
+                moved[role] = tuple(v for r in union for v in kept[r])
+            yield moved
+
+
 def _split(
     sets: Mapping[str, tuple[str, ...]], indices: Sequence[int]
 ) -> list[dict[str, tuple[str, ...]]]:
@@ -374,6 +478,46 @@ def _without_one(
         yield v, {**sets, role: tuple(u for u in sets[role] if u != v)}
 
 
+def _reaches(
+    start: Sets,
+    ends: Callable[[Sets], bool],
+    after: Callable[[Sets], Iterator[Sets]],
+) -> bool:
+    """Whether ``ends`` holds for a binding reached from ``start``. Moves can
+    lead back to a binding, so every one is visited once."""
+    seen: set[frozenset[tuple[str, frozenset[str]]]] = set()
+    stack = [start]
+    while stack:
+        now = stack.pop()
+        key = frozenset((r, frozenset(vs)) for r, vs in now.items())
+        if key in seen:
+            continue
+        seen.add(key)
+        if ends(now):
+            return True
+        stack.extend(after(now))
+    return False
+
+
+def _changed(
+    moves: Sequence[Mapping[str, Any]],
+    joint: Sequence[Mapping[str, Any]],
+    drops: Sequence[dict[str, Any]],
+    parents: Parents,
+    sets: Sets,
+) -> Iterator[Sets]:
+    """The bindings after one move, joint removal or removal."""
+    for step in moves:
+        yield from _moved(step, parents, sets)
+    for step in joint:
+        yield from _joint_rests(step, parents, sets)
+    last = ROLES[len(sets)]
+    for role, drop in zip(ROLES[2:], drops, strict=False):
+        for v, rest in _without_one(sets, role):
+            if holds_sets(drop, parents, {**rest, last: (v,)}):
+                yield rest
+
+
 def holds_pruned(
     crit: dict[str, Any],
     drops: Sequence[dict[str, Any]],
@@ -383,6 +527,7 @@ def holds_pruned(
     via: Sequence[Mapping[str, Any]] = (),
     joint: Sequence[Mapping[str, Any]] = (),
     known: Known | None = None,
+    moves: Sequence[Mapping[str, Any]] = (),
 ) -> bool:
     """Whether ``crit`` holds after removing variables one at a time.
 
@@ -404,6 +549,9 @@ def holds_pruned(
     Every step of ``joint`` lets parts of the summed roles leave together,
     any number of times: see :func:`_joint_rests`.
 
+    Every step of ``moves`` lets variables change their role, any number of
+    times and in any order with the removals: see :func:`_moved`.
+
     ``known`` keeps the answers for the sets visited on the way. Calls with
     the same condition, graph, treatment and outcome may share it.
     """
@@ -418,11 +566,7 @@ def holds_pruned(
         return answers[key]
 
     def succeeds(sets: dict[str, tuple[str, ...]]) -> bool:
-        if holds_sets(crit, parents, sets):
-            return True
-        if cancel is not None and _cancels(cancel, parents, sets):
-            return True
-        if any(_holds_via(step, parents, sets) for step in via):
+        if ends(sets):
             return True
         for role, drop in zip(summed, drops, strict=True):
             for v, rest in _without_one(sets, role):
@@ -436,7 +580,18 @@ def holds_pruned(
             for rest in _joint_rests(step, parents, sets)
         )
 
-    return search({r: tuple(binding[r]) for r in ("t", "y", *summed)})
+    def ends(sets: Sets) -> bool:
+        return (
+            holds_sets(crit, parents, sets)
+            or (cancel is not None and _cancels(cancel, parents, sets))
+            or any(_holds_via(step, parents, sets) for step in via)
+        )
+
+    def after(sets: Sets) -> Iterator[Sets]:
+        return _changed(moves, joint, drops, parents, sets)
+
+    start = {r: tuple(binding[r]) for r in ("t", "y", *summed)}
+    return _reaches(start, ends, after) if moves else search(start)
 
 
 # --- Lean and rendering ----------------------------------------------------
@@ -479,6 +634,21 @@ def _graph(crit: dict[str, Any]) -> str:
     return "G" if not parts else "G[" + "; ".join(parts) + "]"
 
 
+def _indices(crit: dict[str, Any]) -> set[int]:
+    """The indices of the roles that a criterion mentions."""
+    found: set[int] = set()
+    for key, value in crit.items():
+        if key in ("bar", "under", "x", "z", "s"):
+            found |= {ROLES.index(r) for r in value}
+        elif key in ("u", "v"):
+            found.add(ROLES.index(value))
+        elif key == "arg":
+            found |= _indices(value)
+        elif key == "args":
+            found |= {i for a in value for i in _indices(a)}
+    return found
+
+
 def _set(roles: list[str]) -> str:
     return "{" + ", ".join(r.upper() for r in roles) + "}"
 
@@ -495,6 +665,20 @@ def render(crit: dict[str, Any]) -> str:
         return "(" + sep.join(render(a) for a in crit["args"]) + ")"
     if op == "not":
         return "¬" + render(crit["arg"])
+    if op == "some":
+        ends = crit.get("empties")
+        last = max(_indices(crit["arg"]))
+        text = (
+            f"for some part {ROLES[last].upper()} of "
+            f"{ROLES[2 + crit['part']].upper()}: {render(crit['arg'])}"
+        )
+        if ends is not None:
+            text += (
+                f" and {ends['role'].upper()} can be emptied one variable "
+                f"{ROLES[last + 1].upper()} at a time by "
+                f"{render(ends['rule'])}"
+            )
+        return f"({text})"
     if op == "dsep":
         return (
             f"({_set(crit['x'])} ⊥ {_set(crit['z'])} | {_set(crit['s'])} "

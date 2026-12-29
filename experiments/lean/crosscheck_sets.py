@@ -10,6 +10,8 @@ variables,
 * the criterion ``C``, for one removed variable the removal criteria ``D``,
   and the criteria of a cancelling factor and of the steps
   (``IdTheory.Crit.HoldsSets``) on random DAGs with two hidden variables,
+* every criterion inside the steps, and every rule about some part of a role
+  (``IdTheory.GraphCond.somePart``), for random disjoint sets,
 
 and ``DIR/expected.json`` with the values in Python. ``compare DIR LOG``
 compares Lean's output with them.
@@ -274,13 +276,107 @@ def _step_lines(data: dict[str, Any], k: int) -> list[str]:
     return lines
 
 
+Inner = list[tuple[str, dict[str, Any], int]]
+
+
+def _plain(rule: dict[str, Any]) -> dict[str, Any]:
+    """A rule without its alternatives about parts of roles."""
+    if not criterion_lang.has_parts(rule):
+        return rule
+    cases = [c for c in criterion_lang.alternatives(rule) if c["op"] != "some"]
+    return {"op": "or", "args": cases} if cases else {"op": "false"}
+
+
+def _part_rules(rule: dict[str, Any], size: int) -> Inner:
+    """The alternatives about parts of roles in a rule with ``size`` roles
+    besides the removed variable, and the criteria inside them."""
+    found: Inner = []
+    for case in criterion_lang.alternatives(rule):
+        if case["op"] != "some":
+            continue
+        arg = criterion_lang.to_lean(case["arg"])
+        found.append((arg, case["arg"], size + 2))
+        if "empties" in case:
+            ends = case["empties"]["rule"]
+            found.append((criterion_lang.to_lean(ends), ends, size + 3))
+        else:
+            found.append((f"some {case['part']} {arg}", case, size + 1))
+    return found
+
+
+def _inner(data: dict[str, Any], k: int) -> Inner:
+    """The Lean text, the rule and the number of roles of every criterion
+    and rule of the steps of a condition with ``k`` roles."""
+    found: Inner = []
+    for step in data.get("via", []):
+        then = step["then"]
+        size = 2 + len(then["drops"])
+        plain = [
+            (step["when"], k + len(step["parts"])),
+            (then["criterion"], size),
+            *((_plain(rule), size + 1) for rule in then["drops"]),
+        ]
+        found += [(criterion_lang.to_lean(c), c, n) for c, n in plain]
+        for rule in then["drops"]:
+            found += _part_rules(rule, size)
+        for move in then.get("moves", []):
+            rules = [(move["when"], size + 1)]
+            rules += [(e["rule"], size + 2) for e in move.get("empties", [])]
+            found += [(criterion_lang.to_lean(c), c, n) for c, n in rules]
+        found += _inner(then, size)
+    return found
+
+
+def _step_conditions(
+    inner: Inner, tag: str, rng: random.Random, count: int
+) -> tuple[list[str], dict[str, str]]:
+    """The criteria inside the steps on random DAGs and disjoint sets."""
+    nodes = ("T", "Y", "A1", "A2", "B1", "B2", "C1", *HIDDEN)
+    n = len(nodes)
+    lines, expected = [], {}
+    for g in range(count if inner else 0):
+        parents = _random_dag(nodes, rng)
+        graph = ", ".join(
+            _finset(sorted(nodes.index(p) for p in parents[v])) for v in nodes
+        )
+        lines.append(f"def s{tag}_{g} : Graph (Fin {n}) := ![{graph}]")
+        for j, (text, rule, size) in enumerate(inner):
+            roles = criterion_lang.ROLES[2:size]
+            sets: dict[str, tuple[str, ...]] = {r: () for r in roles}
+            for v in nodes[2:-2]:
+                role = rng.choice(("", *roles))
+                if role:
+                    sets[role] = (*sets[role], v)
+            bound = {"t": ("T",), "y": ("Y",), **sets}
+            key = f"holds {tag} {g} {j}"
+            expected[key] = str(
+                criterion_lang.holds_sets(rule, parents, bound)
+            ).lower()
+            binding = _binding(bound, nodes, list(bound))
+            some, part, arg = text.partition("some ")
+            claim = (
+                f"GraphCond.somePart {arg.replace(' ', ' (', 1)}) {n} "
+                f"s{tag}_{g} {binding}"
+                if part and not some
+                else f"Crit.HoldsSets s{tag}_{g} {binding} ({text})"
+            )
+            lines.append(f'#eval s!"{key} {{decide ({claim})}}"')
+    return lines, expected
+
+
 def gen(exact: Path, out: Path, seed: int, count: int) -> None:
     rng = random.Random(seed)
     lines = [
         "import IdTheory",
         f"import {lean.NESTED_MODULE}",
         f"import {lean.SET_MODULE}",
+        f"import {lean.PART_MODULE}",
         "open IdTheory Finset",
+        "",
+        "instance {k n : ℕ} (i : Fin k) (W : Crit (k + 1 + 2))",
+        "    (G : Graph (Fin n)) (R : Fin (k + 2) → Finset (Fin n)) :",
+        "    Decidable (GraphCond.somePart i W n G R) := by",
+        "  unfold GraphCond.somePart; infer_instance",
         "",
     ]
     expected: dict[str, str] = {}
@@ -289,6 +385,12 @@ def gen(exact: Path, out: Path, seed: int, count: int) -> None:
         data["name"] = path.stem.removeprefix("exact_")
         term = lean.shape_from_json(data["term"])
         k = len(data["drops"])
+        inner = [x for d in data["drops"] for x in _part_rules(d, k + 2)]
+        inner += _inner(data, k + 2)
+        for step in data.get("joint", []):
+            inner += _part_rules(step["when"], k + 3)
+            step["when"] = _plain(step["when"])
+        data["drops"] = [_plain(d) for d in data["drops"]]
         drops = ", ".join(criterion_lang.to_lean(d) for d in data["drops"])
         lines += [
             f"def F{data['name']} : Formula (Fin {k + 2}) := "
@@ -333,6 +435,9 @@ def gen(exact: Path, out: Path, seed: int, count: int) -> None:
             ):
                 lines += part[0]
                 expected |= part[1]
+        steps = _step_conditions(inner, f"{data['name']}_steps", rng, count)
+        lines += steps[0]
+        expected |= steps[1]
     out.mkdir(parents=True, exist_ok=True)
     (out / "Sets.lean").write_text("\n".join(lines) + "\n")
     (out / "expected.json").write_text(json.dumps(expected, indent=1))

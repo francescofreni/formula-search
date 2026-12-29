@@ -1,9 +1,8 @@
 import IdTheory
 import IdTheory.Formula
 import IdTheory.SetFormula
-import IdTheory.SetCancel
-import IdTheory.SetCancelTwo
 import IdTheory.SetVia
+import IdTheory.SetPart
 
 namespace IdTheory.Discovered.Shape26
 
@@ -12,86 +11,325 @@ open IdTheory Finset
 /-- The shape: ((sum_{a, b} P(a) P(b) P(t | a, b) P(y | a, b, t))) / ((sum_{a, b, y} P(a) P(b) P(t | a, b) P(y | a, b, t))). -/
 def F : Formula (Fin 4) := (.div (.sum {2, 3} (.mul (.prob 2 ∅) (.mul (.prob 3 ∅) (.mul (.prob 0 {2, 3}) (.prob 1 {0, 2, 3}))))) (.sum {1, 2, 3} (.mul (.prob 2 ∅) (.mul (.prob 3 ∅) (.mul (.prob 0 {2, 3}) (.prob 1 {0, 2, 3}))))))
 
-/-- The criterion: ((({T} ⊥ {Y} | {} in G[under T]) ∧ (({A} ⊥ {B} | {} in G) ∨ ({Y} ⊥ {A, B} | {T} in G) ∨ ({A} ⊥ {T, Y} | {B} in G) ∨ ({B} ⊥ {T, Y} | {A} in G))) ∨ (({T} ⊥ {A} | {} in G[bar T]) ∧ ({T} ⊥ {Y} | {A} in G[under T]) ∧ ({T} ⊥ {A} | {B} in G) ∧ ({Y} ⊥ {B} | {T, A} in G)) ∨ (({T} ⊥ {B} | {} in G[bar T]) ∧ ({T} ⊥ {Y} | {B} in G[under T]) ∧ ({T} ⊥ {B} | {A} in G) ∧ ({Y} ⊥ {A} | {T, B} in G)) ∨ (({B} ⊥ {Y} | {T} in G[bar T,B]) ∧ ({T} ⊥ {Y} | {B} in G[bar B; under T]) ∧ ({B} ⊥ {A} | {} in G[bar B]) ∧ ({B} ⊥ {T, Y} | {A} in G[under B])) ∨ (({A} ⊥ {Y} | {T} in G[bar T,A]) ∧ ({T} ⊥ {Y} | {A} in G[bar A; under T]) ∧ ({A} ⊥ {B} | {} in G[bar A]) ∧ ({A} ⊥ {T, Y} | {B} in G[under A]))). -/
-def C : Crit 4 := (.or (.and (.dsep ⟨[], [0]⟩ [0] [1] []) (.or (.dsep ⟨[], []⟩ [2] [3] []) (.or (.dsep ⟨[], []⟩ [1] [2, 3] [0]) (.or (.dsep ⟨[], []⟩ [2] [0, 1] [3]) (.dsep ⟨[], []⟩ [3] [0, 1] [2]))))) (.or (.and (.dsep ⟨[0], []⟩ [0] [2] []) (.and (.dsep ⟨[], [0]⟩ [0] [1] [2]) (.and (.dsep ⟨[], []⟩ [0] [2] [3]) (.dsep ⟨[], []⟩ [1] [3] [0, 2])))) (.or (.and (.dsep ⟨[0], []⟩ [0] [3] []) (.and (.dsep ⟨[], [0]⟩ [0] [1] [3]) (.and (.dsep ⟨[], []⟩ [0] [3] [2]) (.dsep ⟨[], []⟩ [1] [2] [0, 3])))) (.or (.and (.dsep ⟨[0, 3], []⟩ [3] [1] [0]) (.and (.dsep ⟨[3], [0]⟩ [0] [1] [3]) (.and (.dsep ⟨[3], []⟩ [3] [2] []) (.dsep ⟨[], [3]⟩ [3] [0, 1] [2])))) (.and (.dsep ⟨[0, 2], []⟩ [2] [1] [0]) (.and (.dsep ⟨[2], [0]⟩ [0] [1] [2]) (.and (.dsep ⟨[2], []⟩ [2] [3] []) (.dsep ⟨[], [2]⟩ [2] [0, 1] [3]))))))))
+/-- The criterion: false. -/
+def C : Crit 4 := .ff
 
 /-- When a variable `C` may be removed, from A: (({T, Y} ⊥ {C} | {A, B} in G) ∨ ({B} ⊥ {C} | {A} in G)); from B: (({T, Y} ⊥ {C} | {A, B} in G) ∨ ({A} ⊥ {C} | {B} in G)). -/
 def D : Fin 2 → Crit 5 := ![(.or (.dsep ⟨[], []⟩ [0, 1] [4] [2, 3]) (.dsep ⟨[], []⟩ [3] [4] [2])), (.or (.dsep ⟨[], []⟩ [0, 1] [4] [2, 3]) (.dsep ⟨[], []⟩ [2] [4] [3]))]
 
-/-- The part `C` of A and the part `D` of B are shared: ({T} ⊥ {A, B} | {C, D} in G). -/
-def W : Crit 6 := (.dsep ⟨[], []⟩ [0] [2, 3] [4, 5])
+/-- A step to the ratio with P(t, y | c, d, do(a, b)) in the place of P(t, y | a, b, c, d): ({A, B} ⊥ {T, Y} | {C, D} in G[under A,B]). -/
+def W_1 : Crit 6 := (.dsep ⟨[], [2, 3]⟩ [2, 3] [0, 1] [4, 5])
 
-/-- The treatment leaves the outcome factor: ({Y} ⊥ {T} | {A, B, C, D} in G). -/
-def L : Crit 6 := (.dsep ⟨[], []⟩ [1] [0] [2, 3, 4, 5])
+/-- Its criterion: false. -/
+def C_1 : Crit 6 := .ff
 
-/-- A variable leaves the outcome factor with the treatment: (({Y} ⊥ {E} | {A, B, C, D, T} in G) ∨ ({E} ⊥ {B, D, T} | {A, C} in G)); (({Y} ⊥ {E} | {A, B, C, D, T} in G) ∨ ({E} ⊥ {A, C, T} | {B, D} in G)); (({Y} ⊥ {E} | {A, B, C, D, T} in G) ∧ ({A} ⊥ {E} | {C} in G)); (({Y} ⊥ {E} | {A, B, C, D, T} in G) ∧ ({B} ⊥ {E} | {D} in G)). -/
-def D₁ : Fin 4 → Crit 7 := ![(.or (.dsep ⟨[], []⟩ [1] [6] [2, 3, 4, 5, 0]) (.dsep ⟨[], []⟩ [6] [3, 5, 0] [2, 4])), (.or (.dsep ⟨[], []⟩ [1] [6] [2, 3, 4, 5, 0]) (.dsep ⟨[], []⟩ [6] [2, 4, 0] [3, 5])), (.and (.dsep ⟨[], []⟩ [1] [6] [2, 3, 4, 5, 0]) (.dsep ⟨[], []⟩ [2] [6] [4])), (.and (.dsep ⟨[], []⟩ [1] [6] [2, 3, 4, 5, 0]) (.dsep ⟨[], []⟩ [3] [6] [5]))]
+/-- Its removals: false; false; (({T, Y} ⊥ {E} | {A, B, C, D} in G[bar A,B]) ∨ (for some part F of B: (({E} ⊥ {A} | {C} in G[under A]) ∧ ¬(F ∈ An(C) in G[bar A]) ∧ ({E} ⊥ {B, F} | {C, A} in G[bar A,F]) ∧ ({E} ⊥ {D} | {C, A, B, F} in G[bar A,B,F])))); (({T, Y} ⊥ {E} | {A, B, C, D} in G[bar A,B]) ∨ (for some part F of A: (({E} ⊥ {B} | {D} in G[under B]) ∧ ¬(F ∈ An(D) in G[bar B]) ∧ ({E} ⊥ {A, F} | {D, B} in G[bar B,F]) ∧ ({E} ⊥ {C} | {D, B, A, F} in G[bar B,A,F])))). -/
+def D_1 : Fin 4 → GraphCond 7 := ![(Crit.sets (.ff : Crit 7)),
+  (Crit.sets (.ff : Crit 7)),
+  (GraphCond.or (Crit.sets ((.dsep ⟨[2, 3], []⟩ [0, 1] [6] [2, 3, 4, 5]) : Crit 7))
+    (GraphCond.somePart 1 (.and (.dsep ⟨[], [2]⟩ [6] [2] [4]) (.and (.not (.anc ⟨[2], []⟩ 7 4)) (.and (.dsep ⟨[2, 7], []⟩ [6] [3, 7] [4, 2]) (.dsep ⟨[2, 3, 7], []⟩ [6] [5] [4, 2, 3, 7])))))),
+  (GraphCond.or (Crit.sets ((.dsep ⟨[2, 3], []⟩ [0, 1] [6] [2, 3, 4, 5]) : Crit 7))
+    (GraphCond.somePart 0 (.and (.dsep ⟨[], [3]⟩ [6] [3] [5]) (.and (.not (.anc ⟨[3], []⟩ 7 5)) (.and (.dsep ⟨[3, 7], []⟩ [6] [2, 7] [5, 3]) (.dsep ⟨[3, 2, 7], []⟩ [6] [4] [5, 3, 2, 7]))))))]
 
-/-- A variable leaves the outcome factor without the treatment: (({Y} ⊥ {E} | {A, B, C, D} in G) ∨ ({E} ⊥ {B, D} | {A, C} in G)); (({Y} ⊥ {E} | {A, B, C, D} in G) ∨ ({E} ⊥ {A, C} | {B, D} in G)); (({Y} ⊥ {E} | {A, B, C, D} in G) ∧ ({A} ⊥ {E} | {C} in G)); (({Y} ⊥ {E} | {A, B, C, D} in G) ∧ ({B} ⊥ {E} | {D} in G)). -/
-def D₂ : Fin 4 → Crit 7 := ![(.or (.dsep ⟨[], []⟩ [1] [6] [2, 3, 4, 5]) (.dsep ⟨[], []⟩ [6] [3, 5] [2, 4])), (.or (.dsep ⟨[], []⟩ [1] [6] [2, 3, 4, 5]) (.dsep ⟨[], []⟩ [6] [2, 4] [3, 5])), (.and (.dsep ⟨[], []⟩ [1] [6] [2, 3, 4, 5]) (.dsep ⟨[], []⟩ [2] [6] [4])), (.and (.dsep ⟨[], []⟩ [1] [6] [2, 3, 4, 5]) (.dsep ⟨[], []⟩ [3] [6] [5]))]
+/-- A step to the same ratio, with the parts of a and b: true. -/
+def W_1_1 : Crit 8 := .tt
 
-/-- The criterion that remains with the treatment: ((({Y} ⊥ {A, B} | {T} in G) ∧ ({Y} ⊥ {T} | {} in G[under T])) ∨ (({Y} ⊥ {B} | {T, A} in G) ∧ ¬(T ∈ An(A) in G) ∧ ({Y} ⊥ {T} | {A} in G[under T])) ∨ (({Y} ⊥ {A} | {T, B} in G) ∧ ¬(T ∈ An(B) in G) ∧ ({Y} ⊥ {T} | {B} in G[under T])) ∨ (({A} ⊥ {B} | {} in G) ∧ ¬(T ∈ An(A) in G) ∧ ¬(T ∈ An(B) in G) ∧ ({Y} ⊥ {T} | {A, B} in G[under T]))). -/
-def C_E1 : Crit 4 := (.or (.and (.dsep ⟨[], []⟩ [1] [2, 3] [0]) (.dsep ⟨[], [0]⟩ [1] [0] [])) (.or (.and (.dsep ⟨[], []⟩ [1] [3] [0, 2]) (.and (.not (.anc ⟨[], []⟩ 0 2)) (.dsep ⟨[], [0]⟩ [1] [0] [2]))) (.or (.and (.dsep ⟨[], []⟩ [1] [2] [0, 3]) (.and (.not (.anc ⟨[], []⟩ 0 3)) (.dsep ⟨[], [0]⟩ [1] [0] [3]))) (.and (.dsep ⟨[], []⟩ [2] [3] []) (.and (.not (.anc ⟨[], []⟩ 0 2)) (.and (.not (.anc ⟨[], []⟩ 0 3)) (.dsep ⟨[], [0]⟩ [1] [0] [2, 3])))))))
+/-- Its criterion: false. -/
+def C_1_1 : Crit 8 := .ff
 
-/-- Its removals: (({T, B} ⊥ {C} | {A} in G) ∨ ({Y} ⊥ {C} | {T, A, B} in G)); (({T, A} ⊥ {C} | {B} in G) ∨ ({Y} ⊥ {C} | {T, A, B} in G)). -/
-def D_E1 : Fin 2 → Crit 5 := ![(.or (.dsep ⟨[], []⟩ [0, 3] [4] [2]) (.dsep ⟨[], []⟩ [1] [4] [0, 2, 3])), (.or (.dsep ⟨[], []⟩ [0, 2] [4] [3]) (.dsep ⟨[], []⟩ [1] [4] [0, 2, 3]))]
+/-- Its removals: false; false; false; false; false; false. -/
+def D_1_1 : Fin 6 → Crit 9 := ![.ff, .ff, .ff, .ff, .ff, .ff]
 
-/-- A step to Σ_{a, b} P(a) P(b) P(y | a, b): ({Y} ⊥ {T} | {A, B} in G). -/
-def W_E1_1 : Crit 4 := (.dsep ⟨[], []⟩ [1] [0] [2, 3])
+/-- A step to P(y | c, d, do(a, b, t)) averaged over P(a, c) P(b, d): (({T} ⊥ {Y} | {A, B, C, D, E, F, G, H} in G[bar A,B,E,F; under T]) ∧ ({T} ⊥ {A, B, C, D} | {E, F, G, H} in G[bar A,B,E,F]) ∧ ({Y} ⊥ {E, F, G, H} | {A, B, C, D, T} in G[bar A,B,E,F,T]) ∧ ({A, C} ⊥ {E, G} | {} in G) ∧ ({B, D} ⊥ {F, H} | {} in G)). -/
+def W_1_1_1 : Crit 10 := (.and (.dsep ⟨[2, 3, 6, 7], [0]⟩ [0] [1] [2, 3, 4, 5, 6, 7, 8, 9]) (.and (.dsep ⟨[2, 3, 6, 7], []⟩ [0] [2, 3, 4, 5] [6, 7, 8, 9]) (.and (.dsep ⟨[2, 3, 6, 7, 0], []⟩ [1] [6, 7, 8, 9] [2, 3, 4, 5, 0]) (.and (.dsep ⟨[], []⟩ [2, 4] [6, 8] []) (.dsep ⟨[], []⟩ [3, 5] [7, 9] [])))))
 
-/-- Its criterion: (¬(T ∈ An(Y) in G) ∧ ¬(A ∈ An(A) in G) ∧ ¬(B ∈ An(B) in G)). -/
-def C_E1_1 : Crit 4 := (.and (.not (.anc ⟨[], []⟩ 0 1)) (.and (.not (.anc ⟨[], []⟩ 2 2)) (.not (.anc ⟨[], []⟩ 3 3))))
+/-- Its criterion: (¬(A ∈ An(A) in G) ∧ ¬(B ∈ An(B) in G) ∧ ¬(C ∈ An(C) in G) ∧ ¬(D ∈ An(D) in G)). -/
+def C_1_1_1 : Crit 6 := (.and (.not (.anc ⟨[], []⟩ 2 2)) (.and (.not (.anc ⟨[], []⟩ 3 3)) (.and (.not (.anc ⟨[], []⟩ 4 4)) (.not (.anc ⟨[], []⟩ 5 5)))))
 
-/-- Its removals: (({Y} ⊥ {C} | {A, B} in G) ∨ ({B} ⊥ {C} | {A} in G)); (({Y} ⊥ {C} | {A, B} in G) ∨ ({A} ⊥ {C} | {B} in G)). -/
-def D_E1_1 : Fin 2 → Crit 5 := ![(.or (.dsep ⟨[], []⟩ [1] [4] [2, 3]) (.dsep ⟨[], []⟩ [3] [4] [2])), (.or (.dsep ⟨[], []⟩ [1] [4] [2, 3]) (.dsep ⟨[], []⟩ [2] [4] [3]))]
-
-/-- A step to the effect: P(y | a, b, do(t)) averaged: ({T} ⊥ {Y} | {A, B} in G[under T]). -/
-def W_E1_2 : Crit 4 := (.dsep ⟨[], [0]⟩ [0] [1] [2, 3])
-
-/-- Its criterion: (¬(A ∈ An(A) in G) ∧ ¬(B ∈ An(B) in G)). -/
-def C_E1_2 : Crit 4 := (.and (.not (.anc ⟨[], []⟩ 2 2)) (.not (.anc ⟨[], []⟩ 3 3)))
-
-/-- Its removals: ((({C} ⊥ {B} | {A} in G[bar T]) ∧ (¬(T ∈ An(A) in G) ∧ ¬(T ∈ An(C) in G))) ∨ ({C} ⊥ {Y} | {A, B} in G[bar T])); ((({C} ⊥ {A} | {B} in G[bar T]) ∧ (¬(T ∈ An(B) in G) ∧ ¬(T ∈ An(C) in G))) ∨ ({C} ⊥ {Y} | {A, B} in G[bar T])). -/
-def D_E1_2 : Fin 2 → Crit 5 := ![(.or (.and (.dsep ⟨[0], []⟩ [4] [3] [2]) (.and (.not (.anc ⟨[], []⟩ 0 2)) (.not (.anc ⟨[], []⟩ 0 4)))) (.dsep ⟨[0], []⟩ [4] [1] [2, 3])), (.or (.and (.dsep ⟨[0], []⟩ [4] [2] [3]) (.and (.not (.anc ⟨[], []⟩ 0 3)) (.not (.anc ⟨[], []⟩ 0 4)))) (.dsep ⟨[0], []⟩ [4] [1] [2, 3]))]
+/-- Its removals: (({Y} ⊥ {E} | {T, A, B, C, D} in G[bar A,B,T]) ∨ ((¬(E ∈ An(C) in G) ∧ ¬(E ∈ An(D) in G)) ∧ ({Y} ⊥ {E} | {T, A, B, C, D} in G[bar A,B,T,E]))); (({Y} ⊥ {E} | {T, A, B, C, D} in G[bar A,B,T]) ∨ ((¬(E ∈ An(C) in G) ∧ ¬(E ∈ An(D) in G)) ∧ ({Y} ⊥ {E} | {T, A, B, C, D} in G[bar A,B,T,E]))); (({Y} ⊥ {E} | {T, A, B, C, D} in G[bar A,B,T]) ∨ (for some part F of B: (({E} ⊥ {A} | {C} in G[under A]) ∧ ¬(F ∈ An(C) in G[bar A]) ∧ ({E} ⊥ {B, F} | {C, A} in G[bar A,F]) ∧ ((¬(T ∈ An(C) in G[bar A,B,F]) ∧ ({E} ⊥ {T} | {C, A, B, F} in G[bar A,B,F,T])) ∨ ({E} ⊥ {T} | {C, A, B, F} in G[bar A,B,F])) ∧ ({E} ⊥ {D} | {C, A, B, F, T} in G[bar A,B,F,T])))); (({Y} ⊥ {E} | {T, A, B, C, D} in G[bar A,B,T]) ∨ (for some part F of A: (({E} ⊥ {B} | {D} in G[under B]) ∧ ¬(F ∈ An(D) in G[bar B]) ∧ ({E} ⊥ {A, F} | {D, B} in G[bar B,F]) ∧ ((¬(T ∈ An(D) in G[bar B,A,F]) ∧ ({E} ⊥ {T} | {D, B, A, F} in G[bar B,A,F,T])) ∨ ({E} ⊥ {T} | {D, B, A, F} in G[bar B,A,F])) ∧ ({E} ⊥ {C} | {D, B, A, F, T} in G[bar B,A,F,T])))). -/
+def D_1_1_1 : Fin 4 → GraphCond 7 := ![(GraphCond.or (Crit.sets ((.dsep ⟨[2, 3, 0], []⟩ [1] [6] [0, 2, 3, 4, 5]) : Crit 7))
+    (Crit.sets ((.and (.and (.not (.anc ⟨[], []⟩ 6 4)) (.not (.anc ⟨[], []⟩ 6 5))) (.dsep ⟨[2, 3, 0, 6], []⟩ [1] [6] [0, 2, 3, 4, 5])) : Crit 7))),
+  (GraphCond.or (Crit.sets ((.dsep ⟨[2, 3, 0], []⟩ [1] [6] [0, 2, 3, 4, 5]) : Crit 7))
+    (Crit.sets ((.and (.and (.not (.anc ⟨[], []⟩ 6 4)) (.not (.anc ⟨[], []⟩ 6 5))) (.dsep ⟨[2, 3, 0, 6], []⟩ [1] [6] [0, 2, 3, 4, 5])) : Crit 7))),
+  (GraphCond.or (Crit.sets ((.dsep ⟨[2, 3, 0], []⟩ [1] [6] [0, 2, 3, 4, 5]) : Crit 7))
+    (GraphCond.somePart 1 (.and (.dsep ⟨[], [2]⟩ [6] [2] [4]) (.and (.not (.anc ⟨[2], []⟩ 7 4)) (.and (.dsep ⟨[2, 7], []⟩ [6] [3, 7] [4, 2]) (.and (.or (.and (.not (.anc ⟨[2, 3, 7], []⟩ 0 4)) (.dsep ⟨[2, 3, 7, 0], []⟩ [6] [0] [4, 2, 3, 7])) (.dsep ⟨[2, 3, 7], []⟩ [6] [0] [4, 2, 3, 7])) (.dsep ⟨[2, 3, 7, 0], []⟩ [6] [5] [4, 2, 3, 7, 0]))))))),
+  (GraphCond.or (Crit.sets ((.dsep ⟨[2, 3, 0], []⟩ [1] [6] [0, 2, 3, 4, 5]) : Crit 7))
+    (GraphCond.somePart 0 (.and (.dsep ⟨[], [3]⟩ [6] [3] [5]) (.and (.not (.anc ⟨[3], []⟩ 7 5)) (.and (.dsep ⟨[3, 7], []⟩ [6] [2, 7] [5, 3]) (.and (.or (.and (.not (.anc ⟨[3, 2, 7], []⟩ 0 5)) (.dsep ⟨[3, 2, 7, 0], []⟩ [6] [0] [5, 3, 2, 7])) (.dsep ⟨[3, 2, 7], []⟩ [6] [0] [5, 3, 2, 7])) (.dsep ⟨[3, 2, 7, 0], []⟩ [6] [4] [5, 3, 2, 7, 0])))))))]
 
 /-- After removals, the criterion or one of the steps holds. -/
-def H_E1 : GraphCond 4 := GraphCond.Pruned
-  (GraphCond.or C_E1.sets
-    (GraphCond.or (GraphCond.viaWhole W_E1_1 ![[0], [1], [2], [3]] (C_E1_1.pruned D_E1_1))
-    (GraphCond.viaWhole W_E1_2 ![[0], [1], [2], [3]] (C_E1_2.pruned D_E1_2)))) D_E1
+def H_1_1 : GraphCond 8 := GraphCond.Pruned
+  (GraphCond.or C_1_1.sets
+    (GraphCond.viaTwo 2 3 W_1_1_1 ![[0], [1], [2, 6], [3, 7], [4], [5]] (GraphCond.PrunedBy C_1_1_1.sets D_1_1_1))) D_1_1
 
-/-- The criterion that remains without the treatment: (¬(T ∈ An(Y) in G) ∧ ¬(A ∈ An(A) in G) ∧ ¬(B ∈ An(B) in G)). -/
-def E₂ : Crit 4 := (.and (.not (.anc ⟨[], []⟩ 0 1)) (.and (.not (.anc ⟨[], []⟩ 2 2)) (.not (.anc ⟨[], []⟩ 3 3))))
-
-/-- Its removals: (({Y} ⊥ {C} | {A, B} in G) ∨ ({B} ⊥ {C} | {A} in G)); (({Y} ⊥ {C} | {A, B} in G) ∨ ({A} ⊥ {C} | {B} in G)). -/
-def DE₂ : Fin 2 → Crit 5 := ![(.or (.dsep ⟨[], []⟩ [1] [4] [2, 3]) (.dsep ⟨[], []⟩ [3] [4] [2])), (.or (.dsep ⟨[], []⟩ [1] [4] [2, 3]) (.dsep ⟨[], []⟩ [2] [4] [3]))]
-
-/-- A step to the effect: (({B} ⊥ {A, C} | {D} in G[bar A]) ∧ ¬(A ∈ An(D) in G) ∧ ({A} ⊥ {T, Y} | {B, C, D} in G[under A]) ∧ ({T} ⊥ {Y} | {A, C, D} in G[bar A; under T]) ∧ (({Y} ⊥ {A, C, D} | {T} in G[bar A,T]) ∨ ((¬(T ∈ An(D) in G) ∧ ({T} ⊥ {D} | {A, C} in G[bar A])) ∧ ({Y} ⊥ {A, C} | {T, D} in G[bar A,T])))). -/
-def W_1 : Crit 6 := (.and (.dsep ⟨[2], []⟩ [3] [2, 4] [5]) (.and (.not (.anc ⟨[], []⟩ 2 5)) (.and (.dsep ⟨[], [2]⟩ [2] [0, 1] [3, 4, 5]) (.and (.dsep ⟨[2], [0]⟩ [0] [1] [2, 4, 5]) (.or (.dsep ⟨[2, 0], []⟩ [1] [2, 4, 5] [0]) (.and (.and (.not (.anc ⟨[], []⟩ 0 5)) (.dsep ⟨[2], []⟩ [0] [5] [2, 4])) (.dsep ⟨[2, 0], []⟩ [1] [2, 4] [0, 5])))))))
-
-/-- Its criterion: true. -/
-def C_1 : Crit 4 := .tt
-
-/-- Its removals: false; false. -/
-def D_1 : Fin 2 → Crit 5 := ![.ff, .ff]
-
-/-- A step to the effect: (({A} ⊥ {B, D} | {C} in G[bar B]) ∧ ¬(B ∈ An(C) in G) ∧ ({B} ⊥ {T, Y} | {A, D, C} in G[under B]) ∧ ({T} ⊥ {Y} | {B, D, C} in G[bar B; under T]) ∧ (({Y} ⊥ {B, D, C} | {T} in G[bar B,T]) ∨ ((¬(T ∈ An(C) in G) ∧ ({T} ⊥ {C} | {B, D} in G[bar B])) ∧ ({Y} ⊥ {B, D} | {T, C} in G[bar B,T])))). -/
-def W_2 : Crit 6 := (.and (.dsep ⟨[3], []⟩ [2] [3, 5] [4]) (.and (.not (.anc ⟨[], []⟩ 3 4)) (.and (.dsep ⟨[], [3]⟩ [3] [0, 1] [2, 5, 4]) (.and (.dsep ⟨[3], [0]⟩ [0] [1] [3, 5, 4]) (.or (.dsep ⟨[3, 0], []⟩ [1] [3, 5, 4] [0]) (.and (.and (.not (.anc ⟨[], []⟩ 0 4)) (.dsep ⟨[3], []⟩ [0] [4] [3, 5])) (.dsep ⟨[3, 0], []⟩ [1] [3, 5] [0, 4])))))))
-
-/-- Its criterion: true. -/
-def C_2 : Crit 4 := .tt
-
-/-- Its removals: false; false. -/
-def D_2 : Fin 2 → Crit 5 := ![.ff, .ff]
+/-- After removals, the criterion or one of the steps holds. -/
+def H_1 : GraphCond 6 := GraphCond.PrunedBy
+  (GraphCond.or C_1.sets
+    (GraphCond.viaTwo 0 1 W_1_1 ![[0], [1], [2], [3], [4], [5], [6], [7]] H_1_1)) D_1
 
 /-- After removals, the criterion or one of the steps holds. -/
 def H : GraphCond 4 := GraphCond.Pruned
   (GraphCond.or C.sets
-    (GraphCond.or (GraphCond.cancelTwo 0 1 W L D₁ D₂
-    H_E1 (E₂.pruned DE₂))
-    (GraphCond.or (GraphCond.viaTwo 0 1 W_1 ![[0], [1], [2], [3]] (C_1.pruned D_1))
-    (GraphCond.viaTwo 0 1 W_2 ![[0], [1], [2], [3]] (C_2.pruned D_2))))) D
-private theorem parentClosure_fixed {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (GraphCond.viaTwo 0 1 W_1 ![[0], [1], [2], [3], [4], [5]] H_1)) D
+noncomputable section
+set_option maxHeartbeats 400000
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι}
+
+abbrev Fn (V : ι → Type) := (∀ j, V j) → ℝ
+
+def total (A : Finset ι) (f : Fn V) : Fn V := fun x => ∑ z ∈ off A x, f z
+
+def Free (A : Finset ι) (f : Fn V) : Prop :=
+  ∀ x, ∀ z ∈ off A x, f z = f x
+
+variable {A B S U Z X Y T J K : Finset ι} {f g : Fn V}
+
+theorem sameOff {x z : ∀ j, V j} (hz : z ∈ off A x) (h : Disjoint A B) :
+    ∀ i ∈ B, z i = x i :=
+  fun i hi => (mem_filter.mp hz).2 i (fun ha => disjoint_left.mp h ha hi)
+
+theorem free_cond (p : Fn V) (h : Disjoint A (B ∪ S)) :
+    Free A (cond p B S) :=
+  fun _ _ hz => cond_congr p B S (sameOff hz h)
+
+theorem Free.mul (hf : Free A f) (hg : Free A g) : Free A (f * g) :=
+  fun x z hz => congrArg₂ (· * ·) (hf x z hz) (hg x z hz)
+
+theorem Free.div (hf : Free A f) (hg : Free A g) : Free A (f / g) :=
+  fun x z hz => congrArg₂ (· / ·) (hf x z hz) (hg x z hz)
+
+theorem total_empty (f : Fn V) : total ∅ f = f := by
+  funext x
+  simp [total, off_empty]
+
+theorem total_union (h : Disjoint A B) (f : Fn V) :
+    total (A ∪ B) f = total A (total B f) := by
+  induction B using Finset.induction_on generalizing f with
+  | empty => simp [total_empty]
+  | @insert i B hi ih =>
+    rw [disjoint_insert_right] at h
+    have e (D : Finset ι) (hd : i ∉ D) :
+        total (insert i D) f =
+        total D (fun z => ∑ u : V i, f (Function.update z i u)) :=
+      funext fun x => sum_off_insert hd x f
+    rw [union_insert, e _ (by simp [h.1, hi]), e _ hi, ih h.2]
+
+theorem total_comm (h : Disjoint A B) (f : Fn V) :
+    total A (total B f) = total B (total A f) := by
+  rw [← total_union h, union_comm, total_union h.symm]
+
+theorem Free.totalOf (hf : Free A f) (h : Disjoint A B) : Free A (total B f) := by
+  induction B using Finset.induction_on generalizing f with
+  | empty => simpa [total_empty] using hf
+  | @insert i B hi ih =>
+    rw [disjoint_insert_right] at h
+    have e : total (insert i B) f =
+        total B (fun z => ∑ u : V i, f (Function.update z i u)) :=
+      funext fun x => sum_off_insert hi x f
+    rw [e]
+    apply ih _ h.2
+    intro x z hz
+    refine sum_congr rfl fun u _ => hf _ _ ?_
+    rw [off, mem_filter]
+    refine ⟨mem_univ _, fun j hj => ?_⟩
+    by_cases e : j = i
+    · subst j; simp
+    · rw [Function.update_of_ne e, Function.update_of_ne e]
+      exact (mem_filter.mp hz).2 _ hj
+
+theorem total_mul (h : Free A f) (g : Fn V) :
+    total A (f * g) = f * total A g := by
+  funext x
+  simp only [total, Pi.mul_apply, mul_sum]
+  exact sum_congr rfl fun z hz => congrArg (· * g z) (h x z hz)
+
+theorem total_marg (p : Fn V) (h : Disjoint A B) :
+    total A (marg p (A ∪ B)) = marg p B := by
+  induction A using Finset.induction_on with
+  | empty => simp [total_empty]
+  | @insert i A hi ih =>
+    rw [disjoint_insert_left] at h
+    have e := sum_marg_insert p (show i ∉ A ∪ B by simp [hi, h.1])
+    funext x
+    rw [insert_union, total, sum_off_insert hi]
+    simp only [e]
+    exact congrFun (ih h.2) x
+
+theorem total_cond (p : Fn V) (h : Disjoint A (B ∪ S)) :
+    total A (cond p (A ∪ B) S) = cond p B S := by
+  funext x
+  have eq (z : ∀ j, V j) (hz : z ∈ off A x) :
+      marg p S z = marg p S x :=
+    marg_congr p S (sameOff hz (disjoint_union_right.mp h).2)
+  unfold cond
+  rw [union_assoc, ← congrFun (total_marg p h) x]
+  simp only [total, sum_div]
+  exact sum_congr rfl fun z hz => by rw [eq z hz]
+
+theorem chain (p : Fn V) (U Y S : Finset ι) (x : ∀ j, V j)
+    (hp : 0 < marg p (U ∪ S) x) :
+    cond p (U ∪ Y) S x = cond p U S x * cond p Y (U ∪ S) x := by
+  unfold cond
+  rw [div_mul_div_comm, mul_comm (marg p S x), mul_div_mul_left _ _ hp.ne',
+    union_comm U Y, union_assoc]
+
+variable (M : Model G V)
+
+def P (A S : Finset ι) : Fn V := cond M.joint A S
+
+def av (A S : Finset ι) (f : Fn V) := total A (P M A S * f)
+
+theorem obs_pos (A : Finset ι) (x : ∀ j, V j) : 0 < marg M.joint A x := by
+  rw [← M.doJoint_empty x]
+  exact M.marg_doJoint_pos _ _ _
+
+theorem Ppos (A S : Finset ι) (x : ∀ j, V j) : 0 < P M A S x :=
+  div_pos (obs_pos M _ _) (obs_pos M _ _)
+
+theorem Pfree (h : Disjoint A (B ∪ S)) : Free A (P M B S) :=
+  free_cond M.joint h
+
+theorem Pchain (A B S : Finset ι) :
+    P M (A ∪ B) S = P M A S * P M B (A ∪ S) :=
+  funext fun z => chain _ _ _ _ z (obs_pos M _ _)
+
+theorem av_total (h : Disjoint A (B ∪ S)) :
+    av M A S (P M B (A ∪ S)) = P M B S := by
+  rw [av, ← Pchain]
+  exact total_cond _ h
+
+theorem av_mul (h : Free A f) (S : Finset ι) (g : Fn V) :
+    av M A S (f * g) = f * av M A S g := by
+  unfold av
+  rw [mul_left_comm, total_mul h]
+
+theorem av_div (h : Free A g) (S : Finset ι) (f : Fn V) :
+    av M A S (f / g) = av M A S f / g := by
+  funext x
+  simp only [av, total, Pi.mul_apply, Pi.div_apply, sum_div]
+  exact sum_congr rfl fun z hz => by rw [h x z hz, mul_div_assoc]
+
+theorem av_const (h : Disjoint A S) (hf : Free A f) : av M A S f = f := by
+  have e : total A (P M A S) = 1 := by
+    have ht := total_cond M.joint (A := A) (B := ∅) (S := S) (by simpa using h)
+    rw [union_empty] at ht
+    funext x
+    rw [P, ht, cond, empty_union, div_self (obs_pos M _ _).ne']
+    rfl
+  rw [av, mul_comm, total_mul hf, e, mul_one]
+
+theorem av_empty (S : Finset ι) (f : Fn V) : av M ∅ S f = f := by
+  apply av_const M (disjoint_empty_left _)
+  intro x z hz
+  rw [off_empty, mem_singleton] at hz
+  rw [hz]
+
+theorem av_pos (A S : Finset ι) (hf : ∀ z, 0 < f z) (x : ∀ j, V j) :
+    0 < av M A S f x :=
+  sum_pos (fun z _ => mul_pos (Ppos M _ _ z) (hf z)) ⟨x, by simp [off]⟩
+
+theorem av_free (h : Disjoint A (B ∪ S)) (hf : Free A f) : Free A (av M B S f) :=
+  ((Pfree M h).mul hf).totalOf (disjoint_union_right.mp h).1
+
+theorem av_split (h : Disjoint B (A ∪ S)) (f : Fn V) :
+    av M (A ∪ B) S f = av M A S (av M B (A ∪ S) f) := by
+  unfold av
+  rw [total_union (disjoint_union_right.mp h).1.symm, Pchain, mul_assoc, total_mul (Pfree M h)]
+
+theorem av_comm (h : Disjoint A (B ∪ S)) (k : Disjoint B (A ∪ Z)) (f : Fn V) :
+    av M A Z (av M B S f) = av M B S (av M A Z f) := by
+  unfold av
+  rw [← total_mul (Pfree M k), total_comm (disjoint_union_right.mp h).1,
+    mul_left_comm, total_mul (Pfree M h)]
+
+theorem av_comm0 (h : Disjoint A B) (f : Fn V) :
+    av M A ∅ (av M B ∅ f) = av M B ∅ (av M A ∅ f) :=
+  av_comm M (by simpa using h) (by simpa using h.symm) f
+
+theorem av_split0 (h : Disjoint A B) (f : Fn V) :
+    av M (A ∪ B) ∅ f = av M A ∅ (av M B A f) := by
+  rw [av_split M (by simpa using h.symm), union_empty]
+
+
+omit [Fintype ι] in
+theorem dj (h : Disjoint A B) (k : Disjoint A S) : Disjoint A (B ∪ S) :=
+  disjoint_union_right.mpr ⟨h,k⟩
+
+omit [Fintype ι] in
+theorem jd (h : Disjoint A S) (k : Disjoint B S) : Disjoint (A ∪ B) S :=
+  disjoint_union_left.mpr ⟨h,k⟩
+
+omit [Fintype ι] in
+theorem de (h : Disjoint A B) : Disjoint A (B ∪ ∅) := by simpa using h
+
+theorem av_change (h : P M A S = P M A Z) (f : Fn V) :
+    av M A S f = av M A Z f := by rw [av, av, h]
+
+theorem av_marg (h : Disjoint A B) (hf : Free A f) :
+    av M A ∅ (av M B A f) = av M B ∅ f := by
+  rw [← av_split0 M h, union_comm, av_split0 M h.symm, av_const M h hf]
+
+omit [Fintype ι] [DecidableEq ι] [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)] in
+theorem div_cancel (f g : Fn V) (h : ∀ x, 0 < f x) : f * g / f = g := by
+  funext x
+  exact mul_div_cancel_left₀ _ (h x).ne'
+
+def act (X Y S : Finset ι) : Fn V := fun x => cond (M.doJoint X x) Y S x
+
+theorem act_free (h : Disjoint A X) (k : Disjoint A (Y ∪ S)) :
+    Free A (act M X Y S) := by
+  intro x z hz
+  unfold act
+  rw [M.doJoint_congr _ (sameOff hz h)]
+  exact cond_congr _ _ _ (sameOff hz k)
+
+theorem total_act (h : Disjoint A X) (k : Disjoint A (Y ∪ S)) :
+    total A (act M X (A ∪ Y) S) = act M X Y S := by
+  funext x
+  refine Eq.trans ?_ (congrFun (total_cond (M.doJoint X x) k) x)
+  refine sum_congr rfl fun z hz => ?_
+  rw [act, M.doJoint_congr _ (sameOff hz h)]
+
+section Causal
+variable (dc : DoCalculus ι V) (hG : Acyclic G)
+include dc hG
+
+theorem obs (hs : DSep G Y X S) (hyx : Disjoint Y X)
+    (hy : Disjoint Y S) (hx : Disjoint X S) :
+    P M Y (X ∪ S) = P M Y S := by
+  funext x
+  have e := dc.rule1 G hG M ∅ Y X S x x (fun _ _ => rfl)
+    (by simp) (by simp) (by simp) hyx hy hx (by simpa using hs)
+  simpa only [Model.doJoint_empty] using! e
+
+theorem indep (hs : DSep G Y X ∅) (h : Disjoint Y X) :
+    P M Y X = P M Y ∅ := by
+  simpa only [union_empty] using obs M dc hG hs h (by simp) (by simp)
+
+theorem exchange (hs : DSep (under G X) Y X S) (hyx : Disjoint Y X)
+    (hy : Disjoint Y S) (hx : Disjoint X S) :
+    P M Y (X ∪ S) = act M X Y S := by
+  funext x
+  have e := dc.rule2 G hG M ∅ Y X S x x (fun _ _ => rfl)
+    (by simp) (by simp) (by simp) hyx hy hx (by simpa using hs)
+  simpa only [Model.doJoint_empty, empty_union] using! e
+
+-- Either the response does not depend on the extra variables,
+-- or their weights are the correct conditional weights.
+theorem collapse (h : Disjoint X (Y ∪ (Z ∪ S))) (hy : Disjoint Y (Z ∪ S))
+    (hz : Disjoint Z S) (ci : DSep G Y X (Z ∪ S) ∨ DSep G X Z S) :
+    av M X S (P M Y (X ∪ (Z ∪ S))) = P M Y (Z ∪ S) := by
+  obtain ⟨hxy,hx⟩ := disjoint_union_right.mp h
+  obtain ⟨hxz,hxs⟩ := disjoint_union_right.mp hx
+  rcases ci with ci | ci
+  · rw [obs M dc hG ci hxy.symm hy hx, av_const M hxs (Pfree M h)]
+  · rw [← av_change M (obs M dc hG ci hxz hxs hz), av_total M h]
+
+end Causal
+
+theorem parentClosure_fixed {ι : Type*} [Fintype ι] [DecidableEq ι]
     (G : Graph ι) (S : Finset ι) :
     addParents G (ancestors G S) = ancestors G S := by
   let f := addParents G
@@ -112,7 +350,7 @@ private theorem parentClosure_fixed {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hlt := card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨step _, h.symm⟩)
   exact (not_lt_of_ge (card_le_univ _)) (lt_of_le_of_lt (growth _ h) hlt)
 
-private theorem parentClosure_mono {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem parentClosure_mono {ι : Type*} [Fintype ι] [DecidableEq ι]
     {G H : Graph ι} (hGH : G.Sub H) (S : Finset ι) (k : ℕ) :
     (addParents G)^[k] S ⊆ (addParents H)^[k] S := by
   induction k with
@@ -125,7 +363,7 @@ private theorem parentClosure_mono {ι : Type*} [Fintype ι] [DecidableEq ι]
     · exact Or.inl (ih hj)
     · exact Or.inr ⟨i, ih hi, hGH i hp⟩
 
-private theorem ancestors_union_shape13 {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem ancestors_union_shape13 {ι : Type*} [Fintype ι] [DecidableEq ι]
     (G : Graph ι) (S R : Finset ι) :
     ancestors G (S ∪ R) = ancestors G S ∪ ancestors G R := by
   have step (U V : Finset ι) : addParents G (U ∪ V) =
@@ -150,7 +388,7 @@ private theorem ancestors_union_shape13 {ι : Type*} [Fintype ι] [DecidableEq �
 
 /-- After cutting the incoming edges of a nonancestor, it is isolated in the
 ancestral moral graph used for this separation. -/
-private theorem separated_after_cut {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem separated_after_cut {ι : Type*} [Fintype ι] [DecidableEq ι]
     {G : Graph ι} {t : ι} {X W : Finset ι}
     (h : t ∉ ancestors G (X ∪ W)) :
     DSep (bar G {t}) X {t} W := by
@@ -222,909 +460,366 @@ private theorem separated_after_cut {ι : Type*} [Fintype ι] [DecidableEq ι]
     exact disjoint_singleton_left.mpr (fun hm => htX (mem_sdiff.mp hm).1)
 
 
-/-- Conditioning on a root preserves separation. In the enlarged ancestral
-graph the only possible new vertex is the root itself. It is blocked, and
-has no parents to connect by moralization. -/
-private theorem condition_root {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {G : Graph ι} {t : ι} {X Y K : Finset ι}
-    (hr : G t = ∅) (hd : DSep G X Y K) : DSep G X Y ({t} ∪ K) := by
-  have hroot : ancestors G {t} = {t} := by
-    unfold ancestors
-    exact Function.iterate_fixed (by simp [addParents, hr]) _
-  let L := {t} ∪ K
-  have go (U W : Finset ι) (h : DSepDir G U W K) : DSepDir G U W L := by
-    let D := ancestors G (U ∪ W ∪ L)
-    let E := ancestors G (U ∪ W ∪ K)
-    have hDE : D = E ∪ {t} := by
-      unfold D L E
-      rw [union_comm {t} K, ← union_assoc, ancestors_union_shape13, hroot]
-    have old {i : ι} (hi : i ∈ D) (hni : i ∉ L) : i ∈ E := by
-      rw [hDE] at hi
-      exact (mem_union.mp hi).resolve_right (fun e => hni (mem_union_left _ e))
-    have edge {i j : ι} (hi : i ∉ L) (hj : j ∉ L) (he : moralAdj G D i j) :
-        moralAdj G E i j := by
-      refine ⟨old he.1 hi, old he.2.1 hj, ?_⟩
-      rcases he.2.2 with hij | hji | ⟨c, hc, hic, hjc⟩
-      · exact Or.inl hij
-      · exact Or.inr (Or.inl hji)
-      · rw [hDE, mem_union, mem_singleton] at hc
-        rcases hc with hc | rfl
-        · exact Or.inr (Or.inr ⟨c, hc, hic, hjc⟩)
-        · simp [hr] at hic
-    have avoid {j : ι} (hj : j ∉ L) : j ∉ K := fun e => hj (mem_union_right _ e)
-    have reach (m : ℕ) : ∀ j ∈ (addNeighbours G D L)^[m] (U \ L),
-        j ∉ L ∧ j ∈ (addNeighbours G E K)^[m] (U \ K) := by
-      induction m with
-      | zero =>
-        intro j hj
-        obtain ⟨hu, hl⟩ := mem_sdiff.mp hj
-        exact ⟨hl, mem_sdiff.mpr ⟨hu, avoid hl⟩⟩
-      | succ m ih =>
-        intro j hj
-        rw [Function.iterate_succ_apply', addNeighbours, mem_union, mem_filter] at hj
-        rw [Function.iterate_succ_apply']
-        rcases hj with hj | ⟨_, hl, i, hi, hij⟩
-        · exact ⟨(ih j hj).1, mem_union_left _ (ih j hj).2⟩
-        · exact ⟨hl, mem_union_right _ (mem_filter.mpr
-            ⟨mem_univ _, avoid hl, i, (ih i hi).2, edge (ih i hi).1 hl hij⟩)⟩
-    apply disjoint_left.mpr
-    intro j h1 h2
-    obtain ⟨hw, hl⟩ := mem_sdiff.mp h2
-    exact disjoint_left.mp h (reach _ j h1).2 (mem_sdiff.mpr ⟨hw, avoid hl⟩)
-  exact ⟨go X Y hd.1, go Y X hd.2⟩
-
-
-noncomputable section
-set_option maxHeartbeats 1500000
-set_option maxRecDepth 4000
-
-variable {ι : Type} [Fintype ι] [DecidableEq ι]
-variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
-variable {G : Graph ι} (M : Model G V)
-variable {A B J K S U X Y Z : Finset ι} {t y : ι}
-
-open Function
-
--- Split an assignment sum into two disjoint blocks, including empty blocks.
-private theorem split_sum (h : Disjoint A B) (x : ∀ i, V i) (f : (∀ i, V i) → ℝ) :
-    ∑ w ∈ off (A ∪ B) x, f w =
-    ∑ z ∈ off B x, ∑ w ∈ off A z, f w := by
-  induction A using Finset.induction_on generalizing f with
-  | empty => simp [off_empty]
-  | @insert i A hi ih =>
-    rw [disjoint_insert_left] at h
-    rw [insert_union, sum_off_insert (by simp [hi, h.1]), ih h.2]
-    simp only [sum_off_insert hi]
-
-private theorem sum_marg (h : Disjoint A B) (x : ∀ i, V i) (f : (∀ i, V i) → ℝ) :
-    ∑ z ∈ off A x, marg f (A ∪ B) z = marg f B x := by
-  induction A using Finset.induction_on with
-  | empty => simp [off_empty]
-  | @insert i A hi ih =>
-    rw [disjoint_insert_left] at h
-    rw [insert_union, sum_off_insert hi]
-    simp only [sum_marg_insert f (show i ∉ A ∪ B by simp [hi, h.1]), ih h.2]
-
-private theorem agree {w z : ∀ i, V i} (hw : w ∈ off A z) (h : Disjoint A B) :
-    ∀ i ∈ B, w i = z i :=
-  fun i hi => (mem_filter.mp hw).2 i (fun ha => disjoint_left.mp h ha hi)
-
-private theorem fixed_cond {w z : ∀ i, V i} (hw : w ∈ off A z)
-    (h : Disjoint A (B ∪ S)) : cond M.joint B S w = cond M.joint B S z :=
-  cond_congr _ _ _ (agree hw h)
-
-private theorem obs_pos (S : Finset ι) (z : ∀ i, V i) :
-    0 < marg M.joint S z := by
-  simpa only [M.doJoint_empty] using M.marg_doJoint_pos ∅ S z
-
-private theorem chain (f : (∀ i, V i) → ℝ) (A B J : Finset ι) (z : ∀ i, V i)
-    (h : 0 < marg f (A ∪ J) z) :
-    cond f (A ∪ B) J z = cond f A J z * cond f B (A ∪ J) z := by
-  unfold cond
-  rw [div_mul_div_comm, mul_comm (marg f J z), mul_div_mul_left _ _ h.ne',
-      union_comm A B, union_assoc]
-
-private theorem total (f : (∀ i, V i) → ℝ) (h : Disjoint A (S ∪ J))
-    (x : ∀ i, V i) (hp : ∀ z ∈ off A x, 0 < marg f (A ∪ J) z) :
-    (∑ z ∈ off A x, cond f A J z * cond f S (A ∪ J) z) = cond f S J x := by
-  have hj := (disjoint_union_right.mp h).2
-  conv_rhs => rw [cond, ← sum_marg h x f, Finset.sum_div]
-  refine sum_congr rfl fun z hz => ?_
-  rw [← chain f A S J z (hp z hz), cond, union_assoc,
-    marg_congr f J (agree hz hj)]
-
-private def avg (A J : Finset ι) (f : (∀ i, V i) → ℝ) (x : ∀ i, V i) : ℝ :=
-  ∑ z ∈ off A x, cond M.joint A J z * f z
-
-private theorem avg_const {f : (∀ i, V i) → ℝ} {x : ∀ i, V i} {c : ℝ}
-    (h : Disjoint A J) (hf : ∀ z ∈ off A x, f z = c) :
-    avg M A J f x = c := by
-  have hn : ∑ z ∈ off A x, cond M.joint A J z = 1 := by
-    calc
-      _ = ∑ z ∈ off A x, marg M.joint (A ∪ J) z / marg M.joint J x := by
-        refine sum_congr rfl fun z hz => ?_
-        rw [cond, marg_congr _ J (agree hz h)]
-      _ = 1 := by rw [← Finset.sum_div, sum_marg h, div_self (obs_pos M _ _).ne']
-  unfold avg
-  conv_rhs => rw [← one_mul c, ← hn, Finset.sum_mul]
-  exact sum_congr rfl fun z hz => by rw [hf z hz]
-
-private theorem avg_total (h : Disjoint A S) (x : ∀ i, V i) :
-    avg M A ∅ (cond M.joint S A) x = cond M.joint S ∅ x := by
-  simpa only [avg, union_empty] using
-    total M.joint (A := A) (S := S) (J := ∅) (by simpa) x (fun _ _ => obs_pos M _ _)
-
-private theorem avg_scale {f g : (∀ i, V i) → ℝ} {x : ∀ i, V i} {c : ℝ}
-    (h : ∀ z ∈ off A x, f z = g z * c) :
-    avg M A J f x = avg M A J g x * c := by
-  unfold avg
-  rw [Finset.sum_mul]
-  exact sum_congr rfl fun z hz => by rw [h z hz, mul_assoc]
-
-private theorem avg_pair (ha : Disjoint A (B ∪ K)) (J : Finset ι)
-    (f : (∀ i, V i) → ℝ) (x : ∀ i, V i) :
-    (∑ z ∈ off (A ∪ B) x, cond M.joint A J z * (cond M.joint B K z * f z)) =
-      avg M B K (avg M A J f) x := by
-  rw [split_sum (disjoint_union_right.mp ha).1]
-  unfold avg
-  refine sum_congr rfl fun z _ => ?_
-  rw [Finset.mul_sum]
-  exact sum_congr rfl fun w hw => by rw [fixed_cond M hw ha, mul_left_comm]
-
--- The same average handles the joint target {t,y} and the outcome alone.
--- J,K are the shared blocks. U is the extra conditioning set.
-private def mix (A B J K S U : Finset ι) (x : ∀ i, V i) : ℝ :=
-  ∑ z ∈ off (A ∪ B) x, cond M.joint A J z * (cond M.joint B K z *
-    cond M.joint S (A ∪ (B ∪ (J ∪ (K ∪ U)))) z)
-
-private def plain (A B S U : Finset ι) := mix M A B ∅ ∅ S U
-
-private theorem swap (A B J K S U : Finset ι) :
-    mix M A B J K S U = mix M B A K J S U := by
-  funext x
-  unfold mix
-  rw [union_comm A B, show A ∪ (B ∪ (J ∪ (K ∪ U))) = B ∪ (A ∪ (K ∪ (J ∪ U))) by ac_rfl]
-  exact sum_congr rfl fun z _ => mul_left_comm _ _ _
-
-private theorem nested (hab : Disjoint A B) (S U : Finset ι) :
-    plain M A B S U =
-    avg M B ∅ (avg M A ∅ (cond M.joint S (U ∪ (A ∪ B)))) := by
-  funext x
-  unfold plain mix
-  simp only [empty_union, show A ∪ (B ∪ U) = U ∪ (A ∪ B) by ac_rfl]
-  exact avg_pair M (by simpa using hab) ∅ _ x
-
-
-private def Stable (y : ι) (g : (∀ i, V i) → ℝ) :=
-  ∀ (z : ∀ i, V i) (u : V y), g (update z y u) = g z
-
-private theorem stable_sum {g : (∀ i, V i) → ℝ} (hy : y ∉ A) (hg : Stable y g) :
-    Stable y (fun z => ∑ w ∈ off A z, g w) := by
-  induction A using Finset.induction_on generalizing g with
-  | empty => simpa only [off_empty, sum_singleton] using hg
-  | @insert i A hi ih =>
-    simp only [Finset.mem_insert, not_or] at hy
-    simp only [sum_off_insert hi]
-    apply ih hy.2
-    intro z u
-    exact sum_congr rfl fun v _ => by rw [update_comm hy.1, hg]
-
-private theorem stable_cond (h : y ∉ S ∪ U) : Stable y (cond M.joint S U) := by
-  intro z u
-  exact cond_congr _ _ _ fun i hi => update_of_ne (by rintro rfl; exact h hi) _ _
-
-private theorem stable_avg {g : (∀ i, V i) → ℝ} (hy : y ∉ A) (hg : Stable y g) :
-    Stable y (avg M A ∅ g) := by
-  apply stable_sum hy
-  intro z u
-  simp only [hg z, stable_cond M (show y ∉ A ∪ ∅ by simpa) z u]
-
-private def Scaled (t y : ι) (f : (∀ i, V i) → ℝ) : Prop :=
-  ∃ g, Stable y g ∧ ∀ x, f x = g x * M.effect t y x
-
-private theorem fixed_effect {w z : ∀ i, V i} (hw : w ∈ off A z)
-    (ht : t ∉ A) (hy : y ∉ A) : M.effect t y w = M.effect t y z := by
-  unfold Model.effect
-  rw [M.doJoint_congr {t} (agree hw (disjoint_singleton_right.mpr ht))]
-  exact marg_congr _ _ (agree hw (disjoint_singleton_right.mpr hy))
-
-private theorem scaled_avg {f : (∀ i, V i) → ℝ} (ht : t ∉ A) (hy : y ∉ A)
-    (h : Scaled M t y f) : Scaled M t y (avg M A ∅ f) := by
-  obtain ⟨g, hg, hh⟩ := h
-  refine ⟨avg M A ∅ g, stable_avg M hy hg, fun x => avg_scale M fun z hz => ?_⟩
-  rw [hh, fixed_effect M hz ht hy]
-
-private def q (t y : ι) (A B : Finset ι) :=
-  plain M A B ({t} ∪ {y}) ∅
-
-private theorem swap_q (t y : ι) (A B : Finset ι) : q M t y A B = q M t y B A :=
-  swap M A B ∅ ∅ _ _
-
-private def integrand (t y : ι) (A B : Finset ι) (z : ∀ i, V i) : ℝ :=
-  cond M.joint A ∅ z * (cond M.joint B ∅ z *
-    (cond M.joint {t} (A ∪ B) z * cond M.joint {y} ({t} ∪ (A ∪ B)) z))
-
-private theorem sum_q (t y : ι) (A B : Finset ι) (x : ∀ i, V i) :
-    ∑ z ∈ off (A ∪ B) x, integrand M t y A B z = q M t y A B x := by
-  unfold q plain mix integrand
-  simp only [union_empty]
-  refine sum_congr rfl fun z _ => ?_
-  rw [chain _ _ _ _ _ (obs_pos M _ _)]
-
-private theorem normalize (hG : Acyclic G) (hty : t ≠ y) (hy : y ∉ A ∪ B)
-    (h : Scaled M t y (q M t y A B)) (x : ∀ i, V i) :
-    (∑ z ∈ off (A ∪ B) x, integrand M t y A B z) /
-      (∑ z ∈ off ({y} ∪ (A ∪ B)) x, integrand M t y A B z) = M.effect t y x := by
-  have hp (z : ∀ i, V i) : 0 < integrand M t y A B z := by
-    have cp (S D : Finset ι) : 0 < cond M.joint S D z :=
-      div_pos (obs_pos M _ _) (obs_pos M _ _)
-    exact mul_pos (cp _ _) (mul_pos (cp _ _) (mul_pos (cp _ _) (cp _ _)))
-  have den : 0 < ∑ z ∈ off ({y} ∪ (A ∪ B)) x, integrand M t y A B z :=
-    Finset.sum_pos' (fun z _ => (hp z).le) ⟨x, by simp [off], hp x⟩
-  obtain ⟨g, hg, hc⟩ := h
-  have sumY : (∑ u : V y, M.effect t y (update x y u)) = 1 := by
-    have he (u : V y) : M.doJoint {t} (update x y u) = M.doJoint {t} x :=
-      M.doJoint_congr _ (by simp [hty])
-    simp only [Model.effect, he]
-    rw [← LawfulSingleton.insert_empty_eq y, sum_marg_insert _ (notMem_empty y),
-      marg_empty, M.sum_doJoint hG]
-  have eqden : ∑ z ∈ off ({y} ∪ (A ∪ B)) x, integrand M t y A B z = g x := by
-    rw [union_comm {y}, split_sum (disjoint_singleton_right.mpr hy),
-      ← LawfulSingleton.insert_empty_eq y, sum_off_insert (notMem_empty y), off_empty,
-      sum_singleton]
-    simp only [sum_q, hc, hg x, ← Finset.mul_sum, sumY, mul_one]
-  rw [eqden] at den
-  rw [sum_q, hc, eqden, mul_div_cancel_left₀ _ den.ne']
-
-variable (dc : DoCalculus ι V) (hG : Acyclic G)
-include dc hG
-
-private theorem drop_obs (h : DSep G S U X)
-    (hsu : Disjoint S U) (hsx : Disjoint S X) (hux : Disjoint U X) (x : ∀ i, V i) :
-    cond M.joint S (U ∪ X) x = cond M.joint S X x := by
-  have e := dc.rule1 G hG M ∅ S U X x x (by simp) (by simp) (by simp) (by simp)
-    hsu hsx hux (by simpa using h)
-  simpa only [M.doJoint_empty] using e
-
-private theorem exchange (h : DSep (under G X) X S U)
-    (hxs : Disjoint X S) (hsu : Disjoint S U) (hxu : Disjoint X U) (x : ∀ i, V i) :
-    cond M.joint S (X ∪ U) x = cond (M.doJoint X x) S U x := by
-  have e := dc.rule2 G hG M ∅ S X U x x (by simp) (by simp) (by simp) (by simp)
-    hxs.symm hsu hxu (by simpa using h.symm)
-  simpa only [M.doJoint_empty, empty_union] using e
-
-private theorem remove_do (h : DSep (bar G (X ∪ B)) B S X)
-    (hxs : Disjoint X S) (hbx : Disjoint B X) (hbs : Disjoint B S) (x : ∀ i, V i) :
-    cond (M.doJoint (X ∪ B) x) S ∅ x = cond (M.doJoint X x) S ∅ x := by
-  have cut : bar (bar G X) B = bar G (X ∪ B) := by
-    funext i
-    by_cases hi : i ∈ B <;> simp [bar, hi]
-  exact dc.rule3 G hG M X S B ∅ x x (fun _ _ => rfl)
-    hxs hbx.symm (by simp) hbs.symm (by simp) (by simp)
-    (by simpa only [ancestors_empty, sdiff_empty, cut, union_empty] using h.symm)
-
-private theorem adjust (hxa : Disjoint X A) (hxs : Disjoint X S) (has : Disjoint A S)
-    (h₁ : DSep (bar G X) X A ∅) (h₂ : DSep (under G X) X S A) (x : ∀ i, V i) :
-    avg M A ∅ (cond M.joint S (X ∪ A)) x = cond (M.doJoint X x) S ∅ x := by
-  have inv (z) (hz : z ∈ off A x) : M.doJoint X z = M.doJoint X x :=
-    M.doJoint_congr _ (agree hz hxa.symm)
-  have hm (z : ∀ i, V i) :
-      cond (M.doJoint X z) A ∅ z = cond M.joint A ∅ z := by
-    simpa only [empty_union, M.doJoint_empty] using
-      remove_do M dc hG (X := ∅) (S := A) (B := X) (by simpa using h₁)
-        (by simp) (by simp) hxa z
-  have hp (z) (hz : z ∈ off A x) : 0 < marg (M.doJoint X x) (A ∪ ∅) z := by
-    rw [← inv z hz]
-    exact M.marg_doJoint_pos _ _ _
-  rw [← total (M.doJoint X x) (S := S) (by simpa) x hp]
-  refine sum_congr rfl fun z hz => ?_
-  rw [union_empty, ← inv z hz, hm, exchange M dc hG h₂ hxs has.symm hxa]
-
-private theorem unconfounded (hty : t ≠ y) (h : DSep (under G {t}) {t} {y} ∅)
-    (x : ∀ i, V i) : cond M.joint {y} {t} x = M.effect t y x := by
-  rw [M.effect_eq_cond hG]
-  simpa only [union_empty] using exchange M dc hG h (by simp [hty]) (by simp) (by simp) x
-
-
--- Either the response is constant in A, or its weight is the conditional
--- law of A given the entire remaining conditioning set.
-private theorem reduce_avg (has : Disjoint A S) (haj : Disjoint A J)
-    (hae : Disjoint A B) (hs : Disjoint S (B ∪ J)) (hbj : Disjoint B J)
-    (h : DSep G S A (B ∪ J) ∨ DSep G A B J) (x : ∀ i, V i) :
-    avg M A J (cond M.joint S (A ∪ (B ∪ J))) x = cond M.joint S (B ∪ J) x := by
-  have hh := disjoint_union_right.mpr ⟨hae, haj⟩
-  rcases h with h | h
-  · apply avg_const M haj
-    intro z hz
-    rw [drop_obs M dc hG h has.symm hs hh]
-    exact fixed_cond M hz (disjoint_union_right.mpr ⟨has, hh⟩)
-  · have eq := drop_obs M dc hG h hae haj hbj
-    simpa only [avg, eq] using total M.joint (S := S) (J := B ∪ J)
-      (disjoint_union_right.mpr ⟨has, hh⟩) x (fun _ _ => obs_pos M _ _)
-
-private theorem scaled_joint (hty : t ≠ y) (hta : t ∉ A) (htb : t ∉ B)
-    (hya : y ∉ A) (hyb : y ∉ B) (hab : Disjoint A B)
-    (h₀ : DSep (under G {t}) {t} {y} ∅)
-    (h : DSep G A B ∅ ∨ DSep G A ({t} ∪ {y}) B) :
-    Scaled M t y (q M t y A B) := by
-  have ha : Disjoint A ({t} ∪ {y}) := by simp [hta, hya]
-  have hb : Disjoint B ({t} ∪ {y}) := by simp [htb, hyb]
-  have e := reduce_avg M dc hG ha (J := ∅) (by simp) hab (by simpa using hb.symm)
-    (by simp) (by rw [union_empty]; exact h.symm.imp_left DSep.symm)
-  rw [q, nested M hab, empty_union]
-  simp only [union_empty] at e
-  refine ⟨cond M.joint {t} ∅, stable_cond M (by simp [hty.symm]), fun x => ?_⟩
-  rw [funext e, avg_total M hb, chain _ _ _ _ _ (obs_pos M _ _), union_empty,
-    unconfounded M dc hG hty h₀]
-
-private theorem scaled_outcome (hty : t ≠ y) (hta : t ∉ A) (htb : t ∉ B)
-    (hya : y ∉ A) (hyb : y ∉ B) (hab : Disjoint A B)
-    (h₀ : DSep (under G {t}) {t} {y} ∅) (h : DSep G {y} (A ∪ B) {t}) :
-    Scaled M t y (q M t y A B) := by
-  have e := drop_obs M dc hG h (by simp [hya, hyb]) (by simp [hty.symm])
-    (by simp [hta, htb])
-  rw [q, nested M hab, empty_union]
-  apply scaled_avg M htb hyb
-  apply scaled_avg M hta hya
-  refine ⟨cond M.joint {t} (A ∪ B), stable_cond M (by simp [hty.symm, hya, hyb]),
-    fun x => ?_⟩
-  rw [chain _ _ _ _ _ (obs_pos M _ _), union_comm {t} (A ∪ B), e,
-    unconfounded M dc hG hty h₀]
-
-private theorem scaled_adjust (hty : t ≠ y) (hta : t ∉ A) (htb : t ∉ B)
-    (hya : y ∉ A) (hyb : y ∉ B) (hab : Disjoint A B)
-    (h₁ : DSep (bar G {t}) {t} A ∅) (h₂ : DSep (under G {t}) {t} {y} A)
-    (h₃ : DSep G {t} A B) (h₄ : DSep G {y} B ({t} ∪ A)) :
-    Scaled M t y (q M t y A B) := by
-  have et := drop_obs M dc hG h₃ (by simp [hta]) (by simp [htb]) hab
-  have ey := drop_obs M dc hG h₄ (by simp [hyb]) (by simp [hty.symm, hya])
-    (by simp [htb, hab.symm])
-  rw [q, nested M hab, empty_union]
-  apply scaled_avg M htb hyb
-  refine ⟨cond M.joint {t} B, stable_cond M (by simp [hty.symm, hyb]), fun x => ?_⟩
-  rw [M.effect_eq_cond hG, ← adjust M dc hG (by simp [hta]) (by simp [hty])
-    (by simp [hya]) h₁ h₂, mul_comm]
-  apply avg_scale M
-  intro z hz
-  rw [chain _ _ _ _ _ (obs_pos M _ _), et,
-      show {t} ∪ (A ∪ B) = B ∪ ({t} ∪ A) by ac_rfl, ey,
-      fixed_cond M hz (show Disjoint A ({t} ∪ B) by simp [hta, hab]),
-      mul_comm]
-
-private theorem scaled_do (hty : t ≠ y) (hta : t ∉ A) (htb : t ∉ B)
-    (hya : y ∉ A) (hyb : y ∉ B) (hab : Disjoint A B)
-    (h₁ : DSep (bar G ({t} ∪ B)) B {y} {t})
-    (h₂ : DSep (under (bar G B) {t}) {t} {y} B)
-    (h₃ : DSep (bar G B) B A ∅) (h₄ : DSep (under G B) B ({t} ∪ {y}) A) :
-    Scaled M t y (q M t y A B) := by
-  have ed (z : ∀ i, V i) : cond (M.doJoint B z) {y} {t} z = M.effect t y z := by
-    have e := dc.rule2 G hG M B {y} {t} ∅ z z (fun _ _ => rfl)
-      (by simp [hyb]) (by simp [htb]) (by simp) (by simp [hty.symm])
-      (by simp) (by simp) (by simpa using h₂.symm)
-    have d := remove_do M dc hG h₁ (by simp [hty]) (by simp [htb]) (by simp [hyb]) z
-    rw [M.effect_eq_cond hG, ← d, union_comm ({t} : Finset ι) B]
-    simpa only [union_empty] using e
-  rw [q, nested M hab, empty_union, union_comm A B]
-  apply scaled_avg M htb hyb
-  refine ⟨fun z => cond (M.doJoint B z) {t} ∅ z, ?_, fun z => ?_⟩
-  · intro z u
-    have eb : M.doJoint B (update z y u) = M.doJoint B z :=
-      M.doJoint_congr _ fun i hi => update_of_ne (by rintro rfl; exact hyb hi) _ _
-    simp only [eb]
-    exact cond_congr _ _ _ (by simp [hty])
-  · rw [adjust M dc hG hab.symm (by simp [htb, hyb])
-        (by simp [hta, hya]) h₃ h₄,
-        chain _ _ _ _ _ (M.marg_doJoint_pos _ _ _), union_empty, ed]
-
-
--- Marginalize one block of the first role while keeping J,K fixed.
-private theorem mix_drop_block (hxa : Disjoint X A) (hxj : Disjoint X J)
-    (hxb : Disjoint X (B ∪ (K ∪ U))) (hxs : Disjoint X S)
-    (hs : Disjoint S (A ∪ (B ∪ (J ∪ (K ∪ U)))))
-    (hb : Disjoint (B ∪ (K ∪ U)) (A ∪ J))
-    (hd : DSep G S X (A ∪ (B ∪ (J ∪ (K ∪ U)))) ∨ DSep G X (B ∪ (K ∪ U)) (A ∪ J)) :
-    mix M (X ∪ A) B J K S U = mix M A B J K S U := by
-  have hxaj := disjoint_union_right.mpr ⟨hxa, hxj⟩
-  have hxbk : Disjoint X (B ∪ K) := by
-    simp only [disjoint_union_right] at hxb ⊢
-    exact ⟨hxb.1, hxb.2.1⟩
-  have hx : Disjoint X (A ∪ B) :=
-    disjoint_union_right.mpr ⟨hxa, (disjoint_union_right.mp hxb).1⟩
-  have he : A ∪ (B ∪ (J ∪ (K ∪ U))) = (B ∪ (K ∪ U)) ∪ (A ∪ J) := by ac_rfl
-  have red := reduce_avg M dc hG hxs hxaj hxb (he ▸ hs) hb (by rwa [← he])
-  funext x
-  unfold mix
-  rw [union_assoc X A B, split_sum hx]
-  refine sum_congr rfl fun z _ => ?_
-  rw [he, ← red z, avg, Finset.mul_sum, Finset.mul_sum]
-  refine sum_congr rfl fun w hw => ?_
-  rw [union_assoc X A, he, union_comm X A, chain _ A X J w (obs_pos M _ _),
-    fixed_cond M hw hxaj, fixed_cond M hw hxbk]
-  ac_rfl
-
-private def MayDrop (G : Graph ι) (A B J K S U : Finset ι) (v : ι) :=
-  DSep G S {v} (A ∪ (B ∪ (J ∪ (K ∪ U)))) ∨ DSep G {v} (B ∪ (K ∪ U)) (A ∪ J)
-
-private theorem mix_drop (ha : Disjoint A J)
-    (hab : Disjoint (A ∪ J) (B ∪ (K ∪ U)))
-    (hs : Disjoint S (A ∪ (B ∪ (J ∪ (K ∪ U)))))
-    {v : ι} (hv : v ∈ A) (hd : MayDrop G (A \ {v}) B J K S U v) :
-    mix M A B J K S U = mix M (A \ {v}) B J K S U := by
-  have hsub : {v} ⊆ A := singleton_subset_iff.mpr hv
-  have sub : A \ {v} ⊆ A := sdiff_subset
-  have ea : {v} ∪ (A \ {v}) = A := union_sdiff_of_subset hsub
-  have e := mix_drop_block M dc hG (X := {v}) (A := A \ {v}) disjoint_sdiff
-    (disjoint_of_subset_left hsub ha)
-    (disjoint_of_subset_left hsub (disjoint_union_left.mp hab).1)
-    (disjoint_of_subset_left hsub (disjoint_union_right.mp hs).1.symm)
-    (disjoint_of_subset_right (union_subset_union sub Subset.rfl) hs)
-    (disjoint_of_subset_right (union_subset_union sub Subset.rfl) hab.symm) hd
-  rwa [ea] at e
-
--- A removed shared variable is fixed throughout the inner average.
-private def MayForget (G : Graph ι) (A B J K S U : Finset ι) (v : ι) :=
-  DSep G S {v} (A ∪ (B ∪ (J ∪ (K ∪ U)))) ∧ DSep G A {v} J
-
-private theorem mix_forget (ha : Disjoint A J)
-    (hb : Disjoint J (B ∪ (K ∪ U)))
-    (hs : Disjoint S (A ∪ (B ∪ (J ∪ (K ∪ U)))))
-    {v : ι} (hv : v ∈ J) (hd : MayForget G A B (J \ {v}) K S U v) :
-    mix M A B J K S U = mix M A B (J \ {v}) K S U := by
-  have hsub : {v} ⊆ J := singleton_subset_iff.mpr hv
-  have sub : J \ {v} ⊆ J := sdiff_subset
-  have ea : {v} ∪ (J \ {v}) = J := union_sdiff_of_subset hsub
-  have e := drop_obs M dc hG hd.2 (disjoint_of_subset_right hsub ha)
-    (disjoint_of_subset_right sub ha) disjoint_sdiff
-  rw [ea] at e
-  have hvb := disjoint_of_subset_left hsub hb
-  simp only [disjoint_union_right] at hs hvb
-  have f := drop_obs M dc hG hd.1 (disjoint_of_subset_right hsub hs.2.2.1)
-    (by simp only [disjoint_union_right]; exact ⟨hs.1, hs.2.1,
-      disjoint_of_subset_right sub hs.2.2.1, hs.2.2.2⟩)
-    (by simp only [disjoint_union_right]; exact ⟨disjoint_of_subset_left hsub ha.symm,
-      hvb.1, disjoint_sdiff, hvb.2⟩)
-  rw [show {v} ∪ (A ∪ (B ∪ ((J \ {v}) ∪ (K ∪ U)))) =
-    A ∪ (B ∪ (({v} ∪ (J \ {v})) ∪ (K ∪ U))) by ac_rfl, ea] at f
-  unfold mix
-  simp only [e, f]
-
-private theorem plain_drop (ha : Disjoint A (B ∪ U)) (hs : Disjoint S (A ∪ (B ∪ U)))
-    {v : ι} (hv : v ∈ A)
-    (hd : DSep G S {v} ((A \ {v}) ∪ (B ∪ U)) ∨ DSep G {v} (B ∪ U) (A \ {v})) :
-    plain M A B S U = plain M (A \ {v}) B S U := by
-  apply mix_drop M dc hG (by simp) (by simpa using ha) (by simpa using hs) hv
-  simpa only [MayDrop, empty_union, union_empty] using hd
-
-
-
--- Factor the joint average into an outer sum over shared variables
--- and an inner average over A and B given their respective shared parts.
-private theorem scaled_shared (hta : t ∉ A ∪ B) (htj : t ∉ J ∪ K)
-    (hyj : y ∉ J ∪ K) (hty : t ≠ y) (hd : Disjoint (A ∪ B) (J ∪ K))
-    (hjk : Disjoint J K)
-    (hw : DSep G {t} (A ∪ B) (J ∪ K))
-    (hm : ∀ x, mix M A B J K {y} {t} x = M.effect t y x) :
-    Scaled M t y (q M t y (A ∪ J) (B ∪ K)) := by
-  have et := drop_obs M dc hG hw (by simp [hta]) (by simp [htj]) hd
-  have ee : q M t y (A ∪ J) (B ∪ K) =
-      avg M K ∅ (avg M J ∅ (fun z => cond M.joint {t} (J ∪ K) z * M.effect t y z)) := by
-    funext x
-    rw [← avg_pair M (by simpa using hjk)]
-    unfold q plain mix
-    simp only [union_empty]
-    rw [show A ∪ J ∪ (B ∪ K) = A ∪ B ∪ (J ∪ K) by ac_rfl, split_sum hd]
-    refine sum_congr rfl fun z _ => ?_
-    rw [← hm z, mix, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-    refine sum_congr rfl fun w hw' => ?_
-    have hj := (disjoint_union_right.mp hd).1
-    have hk := (disjoint_union_right.mp hd).2
-    rw [union_comm A J, union_comm B K,
-      chain _ J A ∅ w (obs_pos M _ _), chain _ K B ∅ w (obs_pos M _ _),
-      chain _ {t} {y} _ w (obs_pos M _ _), union_empty, union_empty, et,
-      fixed_cond M hw' (show Disjoint (A ∪ B) (J ∪ ∅) by simpa using hj),
-      fixed_cond M hw' (show Disjoint (A ∪ B) (K ∪ ∅) by simpa using hk),
-      fixed_cond M hw' (show Disjoint (A ∪ B) ({t} ∪ (J ∪ K)) from
-        disjoint_union_right.mpr ⟨disjoint_singleton_right.mpr hta, hd⟩),
-      show {t} ∪ (A ∪ B ∪ (J ∪ K)) = A ∪ (B ∪ (J ∪ (K ∪ {t}))) by ac_rfl]
-    ac_rfl
-  rw [ee]
-  simp only [mem_union, not_or] at htj hyj
-  apply scaled_avg M htj.2 hyj.2
-  apply scaled_avg M htj.1 hyj.1
-  exact ⟨_, stable_cond M (by simp [hty.symm, hyj]), fun _ => rfl⟩
-
-private theorem adjust_anc (hty : t ≠ y) (hta : t ∉ A) (hya : y ∉ A)
-    (hn : t ∉ ancestors G A) (he : DSep (under G {t}) {y} {t} A) (x : ∀ i, V i) :
-    avg M A ∅ (cond M.joint {y} ({t} ∪ A)) x = M.effect t y x := by
-  rw [M.effect_eq_cond hG]
-  exact adjust M dc hG (by simp [hta]) (by simp [hty]) (by simp [hya])
-    (DSep.symm (separated_after_cut (by simpa))) he.symm x
-
-private theorem one_adjust (hty : t ≠ y) (hta : t ∉ A) (htb : t ∉ B)
-    (hya : y ∉ A) (hyb : y ∉ B) (hab : Disjoint A B)
-    (hc : DSep G {y} B ({t} ∪ A)) (hn : t ∉ ancestors G A)
-    (he : DSep (under G {t}) {y} {t} A) (x : ∀ i, V i) :
-    plain M A B {y} {t} x = M.effect t y x := by
-  have ey := drop_obs M dc hG hc (by simp [hyb]) (by simp [hty.symm, hya])
-    (by simp [htb, hab.symm])
-  rw [nested M hab, show {t} ∪ (A ∪ B) = B ∪ ({t} ∪ A) by ac_rfl, funext ey,
-    funext (adjust_anc M dc hG hty hta hya hn he)]
-  exact avg_const M (by simp) fun z hz => fixed_effect M hz htb hyb
-
-private theorem two_adjust (hty : t ≠ y) (hta : t ∉ A) (htb : t ∉ B)
-    (hya : y ∉ A) (hyb : y ∉ B) (hab : Disjoint A B)
-    (hc : DSep G A B ∅) (hn : t ∉ ancestors G A) (hn' : t ∉ ancestors G B)
-    (he : DSep (under G {t}) {y} {t} (A ∪ B)) (x : ∀ i, V i) :
-    plain M A B {y} {t} x = M.effect t y x := by
-  have hna : t ∉ ancestors G (A ∪ B) := by rw [ancestors_union_shape13]; simp [hn, hn']
-  have ha := drop_obs M dc hG hc hab (by simp) (by simp)
-  simp only [union_empty] at ha
-  rw [← adjust_anc M dc hG hty (by simp [hta, htb]) (by simp [hya, hyb]) hna he]
-  unfold plain mix avg
-  simp only [empty_union, show A ∪ (B ∪ {t}) = {t} ∪ (A ∪ B) by ac_rfl]
-  refine sum_congr rfl fun z _ => ?_
-  rw [show cond M.joint (A ∪ B) ∅ z = cond M.joint B ∅ z * cond M.joint A ∅ z by
-    rw [union_comm, chain _ _ _ _ _ (obs_pos M _ _), union_empty, ha]]
-  ac_rfl
-
-private theorem no_adjust (hty : t ≠ y) (hta : t ∉ A) (htb : t ∉ B)
-    (hya : y ∉ A) (hyb : y ∉ B) (hab : Disjoint A B)
-    (hc : DSep G {y} (A ∪ B) {t}) (he : DSep (under G {t}) {y} {t} ∅)
-    (x : ∀ i, V i) : plain M A B {y} {t} x = M.effect t y x := by
-  have ey := drop_obs M dc hG hc (by simp [hya, hyb]) (by simp [hty.symm])
-    (by simp [hta, htb])
-  rw [nested M hab, union_comm {t}, funext ey, funext (unconfounded M dc hG hty he.symm)]
-  apply avg_const M (by simp)
-  intro z hz
-  rw [← fixed_effect M hz htb hyb]
-  exact avg_const M (by simp) fun w hw => fixed_effect M hw hta hya
-
-private theorem no_treat (hty : t ≠ y) (hn : t ∉ ancestors G {y})
-    (x : ∀ i, V i) : plain M ∅ ∅ {y} ∅ x = M.effect t y x := by
-  have hs : DSep (bar G {t}) {y} {t} ∅ := separated_after_cut (by simpa)
-  have e := remove_do M dc hG (X := ∅) (B := {t}) (S := {y})
-    (by simpa using hs.symm) (by simp) (by simp) (by simp [hty]) x
-  rw [M.effect_eq_cond hG]
-  have emp : cond M.joint ∅ ∅ x = 1 := by
-    rw [cond, union_empty, div_self (obs_pos M _ _).ne']
-  simpa only [plain, mix, empty_union, off_empty, sum_singleton, emp, one_mul,
-    M.doJoint_empty] using e.symm
-
-/- Rule 3 for the marginal of any set of non-descendants. -/
-include dc hG in
-private theorem unchanged {t : ι} {B : Finset ι} (htb : Disjoint {t} B)
-    (hn : t ∉ ancestors G B) (z : ∀ i, V i) :
-    cond (M.doJoint {t} z) B ∅ z = cond M.joint B ∅ z := by
-  have sep : DSep (bar G {t}) B {t} ∅ :=
-    separated_after_cut (by simpa only [union_empty] using hn)
-  simpa only [empty_union, Model.doJoint_empty] using
-    dc.rule3 G hG M ∅ B {t} ∅ z z (fun _ _ => rfl) (by simp) (by simp)
-      (by simp) htb.symm (by simp) (by simp) (by
-        simpa only [bar_empty, ancestors_empty, sdiff_empty, empty_union] using sep)
-
-/- In the second step the two weights are still observational. Only the
-outcome conditional uses the interventional law. -/
-private noncomputable def doAverage (t : ι) (Y A B : Finset ι) (x : ∀ i, V i) : ℝ :=
-  ∑ z ∈ off (A ∪ B) x, cond M.joint A ∅ z *
-    (cond M.joint B ∅ z * cond (M.doJoint {t} z) Y (A ∪ B) z)
-
-omit dc hG in
-private theorem doAverage_swap (t : ι) (Y A B : Finset ι) (x : ∀ i, V i) :
-    doAverage M t Y A B x = doAverage M t Y B A x := by
-  unfold doAverage
-  rw [union_comm A B]
-  exact sum_congr rfl fun _ _ => mul_left_comm _ _ _
-
-private theorem do_markov {t : ι} {Y Z K : Finset ι}
-    (hty : Disjoint {t} Y) (htz : Disjoint {t} Z) (htk : Disjoint {t} K)
-    (hyz : Disjoint Y Z) (hyk : Disjoint Y K) (hzk : Disjoint Z K)
-    (hs : DSep (bar G {t}) Y Z K) (z : ∀ i, V i) :
-    cond (M.doJoint {t} z) Y (Z ∪ K) z = cond (M.doJoint {t} z) Y K z :=
-  dc.rule1 G hG M {t} Y Z K z z (fun _ _ => rfl) hty htz htk hyz hyk hzk
-    (condition_root (by simp [bar]) hs)
-
-/- If S and A are both non-descendants, Rule 3 also applies to the
-conditional weight of S given A. -/
-private theorem unchanged_given {t : ι} {S A : Finset ι}
-    (hts : Disjoint {t} S) (hta : Disjoint {t} A) (hsa : Disjoint S A)
-    (ha : t ∉ ancestors G A) (hs : t ∉ ancestors G S) (z : ∀ i, V i) :
-    cond (M.doJoint {t} z) S A z = cond M.joint S A z := by
-  have sep : DSep (bar G {t}) S {t} A := by
-    apply separated_after_cut
-    rw [ancestors_union_shape13, mem_union]
-    exact not_or.mpr ⟨hs, ha⟩
-  have cut : ({t} : Finset ι) \ ancestors G A = {t} :=
-    sdiff_eq_left.mpr (disjoint_singleton_left.mpr ha)
-  simpa only [empty_union, Model.doJoint_empty] using
-    dc.rule3 G hG M ∅ S {t} A z z (fun _ _ => rfl) (by simp) (by simp)
-      (by simp) hts.symm hsa hta (by simpa only [bar_empty, cut, empty_union] using sep)
-
-/- For the first removal rule, the weight is exactly the interventional
-conditional needed for total probability. For the other rule, the outcome
-ignores S and the observational weight sums to one. -/
-private theorem do_collapse {t : ι} {S Y A B : Finset ι}
-    (hts : Disjoint {t} S) (hty : Disjoint {t} Y)
-    (hta : Disjoint {t} A) (htb : Disjoint {t} B)
-    (hsa : Disjoint S A) (hsb : Disjoint S B) (hab : Disjoint A B)
-    (hsy : Disjoint S Y) (hy : Disjoint Y (A ∪ B))
-    (hd : (DSep (bar G {t}) S B A ∧ t ∉ ancestors G A ∧ t ∉ ancestors G S) ∨
-      DSep (bar G {t}) S Y (A ∪ B)) (x : ∀ i, V i) :
-    ∑ z ∈ off S x, cond M.joint S A z * cond (M.doJoint {t} z) Y (S ∪ (A ∪ B)) z =
-      cond (M.doJoint {t} x) Y (A ∪ B) x := by
-  have hw := disjoint_union_right.mpr ⟨hsa, hsb⟩
-  have fixed (z : ∀ i, V i) (hz : z ∈ off S x) :
-      M.doJoint {t} z = M.doJoint {t} x :=
-    M.doJoint_congr {t} (agree hz hts.symm)
-  rcases hd with ⟨hsep, ha, hs⟩ | hsep
-  · have weight (z : ∀ i, V i) :
-        cond (M.doJoint {t} z) S (A ∪ B) z = cond M.joint S A z := by
-      rw [union_comm, do_markov M dc hG hts htb hta hsb hsa hab.symm hsep,
-        unchanged_given M dc hG hts hta hsa ha hs]
-    have hp : ∀ z ∈ off S x, 0 < marg (M.doJoint {t} x) (S ∪ (A ∪ B)) z := by
-      intro z hz
-      rw [← fixed z hz]
-      exact M.marg_doJoint_pos _ _ _
-    rw [← total _ (disjoint_union_right.mpr ⟨hsy, hw⟩) x hp]
-    exact sum_congr rfl fun z hz => by rw [← weight, fixed z hz]
-  · have ht := disjoint_union_right.mpr ⟨hta, htb⟩
-    have e (z : ∀ i, V i) (hz : z ∈ off S x) :
-        cond (M.doJoint {t} z) Y (S ∪ (A ∪ B)) z = cond (M.doJoint {t} x) Y (A ∪ B) x := by
-      rw [do_markov M dc hG hty hts ht hsy.symm hy hw hsep.symm, fixed z hz]
-      exact cond_congr _ _ _ (agree hz (disjoint_union_right.mpr ⟨hsy, hw⟩))
-    exact avg_const M hsa e
-
-private theorem do_drop_part {t : ι} {S Y A B : Finset ι}
-    (hts : Disjoint {t} S) (hty : Disjoint {t} Y)
-    (hta : Disjoint {t} A) (htb : Disjoint {t} B)
-    (hsa : Disjoint S A) (hsb : Disjoint S B) (hab : Disjoint A B)
-    (hsy : Disjoint S Y) (hy : Disjoint Y (A ∪ B))
-    (hd : (DSep (bar G {t}) S B A ∧ t ∉ ancestors G A ∧ t ∉ ancestors G S) ∨
-      DSep (bar G {t}) S Y (A ∪ B)) (x : ∀ i, V i) :
-    doAverage M t Y (S ∪ A) B x = doAverage M t Y A B x := by
-  unfold doAverage
-  rw [union_assoc S A B, split_sum (disjoint_union_right.mpr ⟨hsa, hsb⟩)]
-  refine sum_congr rfl fun z _ => ?_
-  rw [← do_collapse M dc hG hts hty hta htb hsa hsb hab hsy hy hd z,
-    Finset.mul_sum, Finset.mul_sum]
-  refine sum_congr rfl fun w hw => ?_
-  rw [union_comm S A, chain M.joint A S ∅ w (obs_pos M _ _),
-    cond_congr M.joint A ∅ (agree hw (by simpa only [union_empty] using hsa)),
-    cond_congr M.joint B ∅ (agree hw (by simpa only [union_empty] using hsb)),
-    union_empty]
-  ac_rfl
-
+theorem self_empty (ha : ¬ ∃ i ∈ A, i ∈ ancestors G A) : A = ∅ := by
+  apply eq_empty_iff_forall_notMem.mpr
+  intro i hi
+  apply ha
+  refine ⟨i, hi, ?_⟩
+  unfold ancestors
+  induction Fintype.card ι with
+  | zero => exact hi
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact mem_union_left _ ih
 
 end
 
-
-noncomputable section Context
-set_option maxHeartbeats 1500000
-set_option maxRecDepth 4000
-
+noncomputable section
+set_option maxHeartbeats 700000
 variable {ι : Type} [Fintype ι] [DecidableEq ι]
-variable {G : Graph ι} {A B J K S X Y Z : Finset ι} {t y : ι}
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι}
+variable {A B S U Z X Y T J K : Finset ι} {f g : Fn V}
 
--- Moving some endpoints into the conditioning set, or dropping them,
--- only shrinks the ancestral graph and the reachable sets.
-private theorem dir_shrink {U V W : Finset ι} (h : DSepDir G X Y Z)
-    (hu : U ⊆ X) (hv : V ⊆ Y) (hz : Z ⊆ W)
-    (hw : U ∪ V ∪ W ⊆ X ∪ Y ∪ Z) : DSepDir G U V W := by
-  have ha : ancestors G (U ∪ V ∪ W) ⊆ ancestors G (X ∪ Y ∪ Z) := by
-    have e := ancestors_union_shape13 G (U ∪ V ∪ W) (X ∪ Y ∪ Z)
-    rw [union_eq_right.mpr hw] at e
-    exact union_eq_right.mp e.symm
-  have reach (k : ℕ) :
-      (addNeighbours G (ancestors G (U ∪ V ∪ W)) W)^[k] (U \ W) ⊆
-      (addNeighbours G (ancestors G (X ∪ Y ∪ Z)) Z)^[k] (X \ Z) := by
+-- Compare the two searches in the ancestral moral graphs. This allows
+-- shrinking an endpoint, moving part of it to the conditioning set,
+-- and conditioning on roots in an intervention graph.
+theorem restrictDir {G' : Graph ι} {X' Y' S' : Finset ι}
+    (h : DSepDir G X Y S) (hx : X' ⊆ X) (hy : Y' ⊆ Y) (hs : S ⊆ S')
+    (hm : ∀ i j, i ∉ S' → j ∉ S' →
+      moralAdj G' (ancestors G' (X' ∪ Y' ∪ S')) i j →
+      moralAdj G (ancestors G (X ∪ Y ∪ S)) i j) :
+    DSepDir G' X' Y' S' := by
+  let L := addNeighbours G' (ancestors G' (X' ∪ Y' ∪ S')) S'
+  let R := addNeighbours G (ancestors G (X ∪ Y ∪ S)) S
+  have sub (k : ℕ) : ∀ i ∈ L^[k] (X' \ S'), i ∈ R^[k] (X \ S) ∧ i ∉ S' := by
     induction k with
     | zero =>
       intro i hi
       obtain ⟨a,b⟩ := mem_sdiff.mp hi
-      exact mem_sdiff.mpr ⟨hu a, fun e => b (hz e)⟩
+      exact ⟨mem_sdiff.mpr ⟨hx a, fun e => b (hs e)⟩, b⟩
     | succ k ih =>
       rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-      intro j hj
-      rcases mem_union.mp hj with old | new
-      · exact mem_union_left _ (ih old)
-      obtain ⟨_, hj, i, hi, ai, aj, he⟩ := mem_filter.mp new
-      refine mem_union_right _ (mem_filter.mpr
-        ⟨mem_univ _, fun e => hj (hz e), i, ih hi, ha ai, ha aj, ?_⟩)
-      rcases he with p | p | ⟨c,hc,p,q⟩
-      · exact .inl p
-      · exact .inr (.inl p)
-      · exact .inr (.inr ⟨c, ha hc, p, q⟩)
-  apply disjoint_left.mpr
-  intro j hj he
-  obtain ⟨a,b⟩ := mem_sdiff.mp he
-  exact disjoint_left.mp h (reach _ hj) (mem_sdiff.mpr ⟨hv a, fun e => b (hz e)⟩)
+      intro i hi
+      rcases mem_union.mp hi with hi | hi
+      · exact ⟨mem_union_left _ (ih i hi).1, (ih i hi).2⟩
+      obtain ⟨ni,j,hj,he⟩ := (mem_filter.mp hi).2
+      exact ⟨mem_union_right _ (mem_filter.mpr ⟨mem_univ _, fun e => ni (hs e),
+        j, (ih j hj).1, hm _ _ (ih j hj).2 ni he⟩), ni⟩
+  exact Disjoint.mono (fun i hi => (sub (Fintype.card ι) i hi).1)
+    (fun _ hj => mem_sdiff.mpr ⟨hy (mem_sdiff.mp hj).1,
+      fun e => (mem_sdiff.mp hj).2 (hs e)⟩) h
 
-private theorem split_sep (h : DSep G S (A ∪ J) K) :
-    DSep G S J (A ∪ K) ∧ DSep G S A K := by
-  refine ⟨⟨dir_shrink h.1 Subset.rfl subset_union_right subset_union_right ?_,
-    dir_shrink h.2 subset_union_right Subset.rfl subset_union_right ?_⟩,
-    ⟨dir_shrink h.1 Subset.rfl subset_union_left Subset.rfl ?_,
-    dir_shrink h.2 subset_union_left Subset.rfl Subset.rfl ?_⟩⟩
-  · exact (show S ∪ J ∪ (A ∪ K) = S ∪ (A ∪ J) ∪ K by ac_rfl).subset
-  · exact (show J ∪ S ∪ (A ∪ K) = A ∪ J ∪ S ∪ K by ac_rfl).subset
-  · exact union_subset_union (union_subset_union Subset.rfl subset_union_left) Subset.rfl
-  · exact union_subset_union (union_subset_union subset_union_left Subset.rfl) Subset.rfl
+theorem sepPart {B' S' : Finset ι} (h : DSep G A B S)
+    (hb : B' ⊆ B) (hs : S ⊆ S') (he : B' ∪ S' ⊆ B ∪ S) :
+    DSep G A B' S' := by
+  have sub : ancestors G (A ∪ B' ∪ S') ⊆ ancestors G (A ∪ B ∪ S) := by
+    have eq : A ∪ B' ∪ S' ∪ (A ∪ B ∪ S) = A ∪ B ∪ S := by
+      rw [union_assoc A B', union_assoc A B S, union_eq_right]
+      exact union_subset_union Subset.rfl he
+    exact union_eq_right.mp (by rw [← ancestors_union_shape13, eq])
+  have hm (i j : ι) (m : moralAdj G (ancestors G (A ∪ B' ∪ S')) i j) :
+      moralAdj G (ancestors G (A ∪ B ∪ S)) i j := by
+    refine ⟨sub m.1, sub m.2.1, m.2.2.imp_right (Or.imp_right ?_)⟩
+    rintro ⟨c,hc,e⟩
+    exact ⟨c,sub hc,e⟩
+  refine ⟨restrictDir (G' := G) h.1 Subset.rfl hb hs (fun i j _ _ => hm i j),
+    restrictDir (G' := G) h.2 hb Subset.rfl hs ?_⟩
+  rw [union_comm B' A, union_comm B A]
+  exact fun i j _ _ => hm i j
 
-variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
-variable (M : Model G V) (dc : DoCalculus ι V) (hG : Acyclic G)
+theorem sepFirst (h : DSep G Y (A ∪ B) S) : DSep G Y A S :=
+  sepPart h subset_union_left Subset.rfl (union_subset_union subset_union_left Subset.rfl)
 
--- Split the second marginal into the context K and the remaining block B.
-private theorem avg_split (hb : Disjoint B K) (f : (∀ i, V i) → ℝ) :
-    avg M (B ∪ K) ∅ f = avg M K ∅ (avg M B K f) := by
+theorem sepRootDir (h : DSepDir (bar G T) Y B S) :
+    DSepDir (bar G T) Y B (T ∪ S) := by
+  refine restrictDir (G' := bar G T) h Subset.rfl Subset.rfl subset_union_right ?_
+  have root : ancestors (bar G T) T = T := by
+    unfold ancestors
+    apply Function.iterate_fixed
+    ext i
+    simp only [addParents, mem_union, mem_filter, mem_univ, true_and]
+    refine or_iff_left ?_
+    rintro ⟨c,hc,hic⟩
+    simp [bar,hc] at hic
+  intro i j hi hj
+  rw [show Y ∪ B ∪ (T ∪ S) = T ∪ (Y ∪ B ∪ S) by ac_rfl, ancestors_union_shape13, root]
+  rintro ⟨ai,aj,e⟩
+  refine ⟨(mem_union.mp ai).resolve_left (fun e => hi (mem_union_left _ e)),
+    (mem_union.mp aj).resolve_left (fun e => hj (mem_union_left _ e)),
+    e.imp_right (Or.imp_right ?_)⟩
+  rintro ⟨c,hc,hic,hjc⟩
+  rcases mem_union.mp hc with hc | hc
+  · simp [bar,hc] at hic
+  · exact ⟨c,hc,hic,hjc⟩
+
+theorem sepRoot (h : DSep (bar G T) Y B S) : DSep (bar G T) Y B (T ∪ S) :=
+  ⟨sepRootDir h.1, sepRootDir h.2⟩
+
+variable (M : Model G V)
+
+theorem act_chain (T A B S : Finset ι) :
+    act M T (A ∪ B) S = act M T A S * act M T B (A ∪ S) :=
+  funext fun x => chain _ _ _ _ x (M.marg_doJoint_pos _ _ _)
+
+theorem av_act (hat : Disjoint A T) (ha : Disjoint A (Y ∪ S))
+    (hw : P M A Z = act M T A S) :
+    av M A Z (act M T Y (A ∪ S)) = act M T Y S := by
+  rw [av, hw, ← act_chain, total_act M hat ha]
+
+theorem act_pos (T A S : Finset ι) (x : ∀ j, V j) :
+    0 < act M T A S x :=
+  div_pos (M.marg_doJoint_pos _ _ _) (M.marg_doJoint_pos _ _ _)
+
+theorem act_empty (Y S : Finset ι) : act M ∅ Y S = P M Y S := by
   funext x
-  unfold avg
-  rw [split_sum hb]
-  refine sum_congr rfl fun z _ => ?_
-  rw [Finset.mul_sum]
-  refine sum_congr rfl fun w hw => ?_
-  rw [union_comm B K, chain _ K B ∅ w (obs_pos M _ _), union_empty,
-    fixed_cond M hw (show Disjoint B (K ∪ ∅) by simpa), mul_assoc]
+  simp only [act, Model.doJoint_empty, P]
 
-private theorem stable_do (h : y ∉ A) (hs : y ∉ S ∪ J) :
-    Stable y (fun z => cond (M.doJoint A z) S J z) := by
-  intro z u
-  have e : M.doJoint A (Function.update z y u) = M.doJoint A z :=
-    M.doJoint_congr _ fun i hi => Function.update_of_ne (by rintro rfl; exact h hi) _ _
-  simp only [e]
-  exact cond_congr _ _ _ fun i hi => Function.update_of_ne (by rintro rfl; exact hs hi) _ _
+omit [Fintype ι] in
+theorem bar_twice (G : Graph ι) (A T : Finset ι) : bar (bar G T) A = bar G (A ∪ T) := by
+  funext i
+  by_cases hi : i ∈ A <;> simp [bar, hi]
 
+omit [Fintype ι] in
+theorem barSub (G : Graph ι) (T : Finset ι) : (bar G T).Sub G := by
+  intro i
+  by_cases hi : i ∈ T <;> simp [bar,hi]
+
+theorem noAncBar (ha : ¬ ∃ i ∈ A, i ∈ ancestors G S) (T : Finset ι) :
+    ¬ ∃ i ∈ A, i ∈ ancestors (bar G T) S := by
+  rintro ⟨i,hi,hi'⟩
+  exact ha ⟨i, hi, parentClosure_mono (barSub G T) _ _ hi'⟩
+
+theorem noAncUnion (ha : ¬ ∃ i ∈ A, i ∈ ancestors G J)
+    (hb : ¬ ∃ i ∈ A, i ∈ ancestors G K) : ¬ ∃ i ∈ A, i ∈ ancestors G (J ∪ K) := by
+  rw [ancestors_union_shape13]
+  rintro ⟨i,hi,h⟩
+  exact (mem_union.mp h).elim (fun e => ha ⟨i,hi,e⟩) (fun e => hb ⟨i,hi,e⟩)
+
+variable (dc : DoCalculus ι V) (hG : Acyclic G)
 include dc hG
 
--- Remove observations J by Rule 1 and then the intervention on A by
--- Rule 3, retaining both the intervention X and observations K.
-private theorem drop_context
-    (hax : Disjoint A X) (has : Disjoint A S) (haj : Disjoint A J) (hak : Disjoint A K)
-    (hxs : Disjoint X S) (hxj : Disjoint X J) (hxk : Disjoint X K)
-    (hsj : Disjoint S J) (hsk : Disjoint S K) (hjk : Disjoint J K)
-    (hn : Disjoint A (ancestors G K))
-    (h : DSep (bar G (A ∪ X)) S (A ∪ J) (X ∪ K)) (z : ∀ i, V i) :
-    cond (M.doJoint (A ∪ X) z) S (J ∪ K) z = cond (M.doJoint X z) S K z := by
-  obtain ⟨hj, ha⟩ := split_sep h
-  rw [← union_assoc] at hj
-  have cut : bar (bar G X) A = bar G (A ∪ X) := by
+theorem act_obs (hty : Disjoint T Y) (htx : Disjoint T X) (hts : Disjoint T S)
+    (hyx : Disjoint Y X) (hys : Disjoint Y S) (hxs : Disjoint X S)
+    (hs : DSep (bar G T) Y X (T ∪ S)) :
+    act M T Y (X ∪ S) = act M T Y S :=
+  funext fun z => dc.rule1 G hG M T Y X S z z (fun _ _ => rfl) hty htx hts hyx hys hxs hs
+
+theorem act_exchange (hty : Disjoint T Y) (htx : Disjoint T X) (hts : Disjoint T S)
+    (hyx : Disjoint Y X) (hys : Disjoint Y S) (hxs : Disjoint X S)
+    (hs : DSep (under (bar G T) X) Y X (T ∪ S)) :
+    act M T Y (X ∪ S) = act M (T ∪ X) Y S :=
+  funext fun z => dc.rule2 G hG M T Y X S z z (fun _ _ => rfl) hty htx hts hyx hys hxs hs
+
+theorem act_drop (hty : Disjoint T Y) (htx : Disjoint T X) (hts : Disjoint T S)
+    (hyx : Disjoint Y X) (hys : Disjoint Y S) (hxs : Disjoint X S)
+    (hn : ¬ ∃ i ∈ X, i ∈ ancestors (bar G T) S)
+    (hs : DSep (bar G (X ∪ T)) Y X (T ∪ S)) :
+    act M (X ∪ T) Y S = act M T Y S := by
+  have e : X \ ancestors (bar G T) S = X :=
+    sdiff_eq_left.mpr (disjoint_left.mpr fun i hi ha => hn ⟨i,hi,ha⟩)
+  rw [union_comm X T]
+  exact funext fun z => dc.rule3 G hG M T Y X S z z (fun _ _ => rfl)
+    hty htx hts hyx hys hxs (by rw [e, bar_twice]; exact hs)
+
+end
+noncomputable section
+set_option maxHeartbeats 800000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι}
+variable {A B S U Z X Y T J K : Finset ι}
+
+-- Deleting arrows preserves both directions of separation.
+theorem sepDirSub {G' : Graph ι} (hg : G'.Sub G) (h : DSepDir G X Y S) :
+    DSepDir G' X Y S := by
+  let N := ancestors G (X ∪ Y ∪ S)
+  let N' := ancestors G' (X ∪ Y ∪ S)
+  have sub : N' ⊆ N := parentClosure_mono hg (X ∪ Y ∪ S) (Fintype.card ι)
+  have edge {i j : ι} (e : moralAdj G' N' i j) : moralAdj G N i j := by
+    obtain ⟨hi,hj,e⟩ := e
+    refine ⟨sub hi, sub hj, ?_⟩
+    rcases e with e | e | ⟨c,hc,ei,ej⟩
+    · exact Or.inl (hg i e)
+    · exact Or.inr (Or.inl (hg j e))
+    · exact Or.inr (Or.inr ⟨c,sub hc,hg c ei,hg c ej⟩)
+  exact restrictDir h Subset.rfl Subset.rfl Subset.rfl (fun i j _ _ => edge)
+
+theorem sepUnder (h : DSep G Y X S) : DSep (under G X) Y X S := by
+  have sub : (under G X).Sub G := fun _ => sdiff_subset
+  exact ⟨sepDirSub sub h.1, sepDirSub sub h.2⟩
+
+variable (M : Model G V) (dc : DoCalculus ι V) (hG : Acyclic G)
+include dc hG
+
+-- If an observation can be discarded, Rule 2 first lets us
+-- replace the corresponding action by that observation.
+theorem irrelevant_action (hty : Disjoint T Y) (htx : Disjoint T X)
+    (hts : Disjoint T S) (hyx : Disjoint Y X) (hys : Disjoint Y S)
+    (hxs : Disjoint X S) (hs : DSep (bar G T) Y X (T ∪ S)) :
+    act M T Y S = act M (T ∪ X) Y S :=
+  (act_obs M dc hG hty htx hts hyx hys hxs hs).symm.trans
+    (act_exchange M dc hG hty htx hts hyx hys hxs (sepUnder hs))
+
+
+end
+
+noncomputable section
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 4000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι}
+variable {A B C D E X U T Y : Finset ι}
+variable (M : Model G V)
+
+def value (X U A B C D : Finset ι) : Fn V :=
+  av M (A ∪ C) ∅ (av M (B ∪ D) ∅ (act M (A ∪ B ∪ X) U (C ∪ D)))
+
+theorem value_swap (X U A B C D : Finset ι)
+    (h : Disjoint (A ∪ C) (B ∪ D)) :
+    value M X U A B C D = value M X U B A D C := by
+  unfold value
+  rw [av_comm0 M h, union_comm A B, union_comm C D]
+
+theorem value_context
+    (he : Disjoint E (A ∪ (B ∪ (C ∪ (D ∪ (X ∪ U))))))
+    (hb : Disjoint (B ∪ D) (A ∪ C))
+    (hw : P M E (A ∪ C) = act M (A ∪ B ∪ X) E (C ∪ D)) :
+    value M X U A B (C ∪ E) D = value M X U A B C D := by
+  have ea : A ∪ (C ∪ E) = (A ∪ C) ∪ E := by ac_rfl
+  have ec : (C ∪ E) ∪ D = E ∪ (C ∪ D) := by ac_rfl
+  have h := he
+  simp only [disjoint_union_right] at h
+  unfold value
+  rw [ea, ec, av_split0 M (jd h.1.symm h.2.2.1.symm),
+    av_comm M (A := E) (B := B ∪ D) (S := ∅) (Z := A ∪ C)
+      (de (dj h.2.1 h.2.2.2.1)) (by simpa using jd (dj h.2.1.symm (disjoint_union_left.mp hb).1) (dj h.2.2.2.1.symm (disjoint_union_left.mp hb).2)),
+    av_act M (dj (dj h.1 h.2.1) h.2.2.2.2.1) (dj h.2.2.2.2.2 (dj h.2.2.1 h.2.2.2.1)) hw]
+
+theorem value_action
+    (he : Disjoint E (A ∪ (B ∪ (C ∪ (D ∪ (X ∪ U))))))
+    (hk : act M ((A ∪ E) ∪ B ∪ X) U (C ∪ D) = act M (A ∪ B ∪ X) U (C ∪ D)) :
+    value M X U (A ∪ E) B C D = value M X U A B C D := by
+  have h := he
+  simp only [disjoint_union_right] at h
+  unfold value
+  rw [hk, show (A ∪ E) ∪ C = (A ∪ C) ∪ E by ac_rfl,
+    av_split0 M (jd h.1.symm h.2.2.1.symm),
+    av_const M (dj h.1 h.2.2.1)
+      (av_free M (de (dj h.2.1 h.2.2.2.1))
+        (act_free M (dj (dj h.1 h.2.1) h.2.2.2.2.1)
+          (dj h.2.2.2.2.2 (dj h.2.2.1 h.2.2.2.1))))]
+
+variable (dc : DoCalculus ι V) (hG : Acyclic G)
+include dc hG
+
+theorem partWeight {F : Finset ι}
+    (hEA : Disjoint E A) (hEB : Disjoint E B) (hEF : Disjoint E F)
+    (hEC : Disjoint E C) (hED : Disjoint E D)
+    (hAB : Disjoint A B) (hAF : Disjoint A F) (hAC : Disjoint A C)
+    (hAD : Disjoint A D) (hBF : Disjoint B F) (hBC : Disjoint B C)
+    (hBD : Disjoint B D) (hFC : Disjoint F C) (hFD : Disjoint F D)
+    (hCD : Disjoint C D)
+    (h₁ : DSep (under G A) E A C)
+    (hn : ¬ ∃ i ∈ F, i ∈ ancestors (bar G A) C)
+    (h₂ : DSep (bar G (A ∪ F)) E (B ∪ F) (C ∪ A))
+    (h₃ : DSep (bar G (A ∪ B ∪ F)) E D (C ∪ A ∪ B ∪ F)) :
+    P M E (A ∪ C) = act M (A ∪ B ∪ F) E (C ∪ D) := by
+  have e₁ := exchange M dc hG h₁ hEA hEC hAC
+  have e₂ := act_drop M dc hG hEA.symm hAF hAC hEF hEC hFC hn
+    (by rw [union_comm F A]; exact sepFirst (A := F) (B := B) (by simpa only [union_comm B F, union_comm C A] using h₂))
+  have s₂ : DSep (bar G (A ∪ F)) E B ((A ∪ F) ∪ C) := by
+    exact sepPart h₂ subset_union_left (by intro i hi; simp only [mem_union] at hi ⊢; tauto)
+      (by intro i hi; simp only [mem_union] at hi ⊢; tauto)
+  have e₃ := irrelevant_action M dc hG (jd hEA.symm hEF.symm)
+    (jd hAB hBF.symm) (jd hAC hFC) hEB hEC hBC s₂
+  have e₄ := act_obs M dc hG (jd (jd hEA.symm hEB.symm) hEF.symm)
+    (jd (jd hAD hBD) hFD) (jd (jd hAC hBC) hFC) hED hEC hCD.symm
+    (by simpa only [show C ∪ A ∪ B ∪ F = (A ∪ B ∪ F) ∪ C by ac_rfl] using h₃)
+  rw [union_comm D C] at e₄
+  rw [e₁, ← e₂, union_comm F A, e₃, show (A ∪ F) ∪ B = A ∪ B ∪ F by ac_rfl, ← e₄]
+
+end
+
+noncomputable section
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 4000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι} {A B C D E X U T S : Finset ι}
+variable (M : Model G V)
+
+theorem value_contextIgnore
+    (he : Disjoint E (A ∪ (B ∪ (C ∪ (D ∪ (X ∪ U))))))
+    (hk : act M (A ∪ B ∪ X) U (E ∪ (C ∪ D)) = act M (A ∪ B ∪ X) U (C ∪ D)) :
+    value M X U A B (C ∪ E) D = value M X U A B C D := by
+  have h := he
+  simp only [disjoint_union_right] at h
+  unfold value
+  rw [show (C ∪ E) ∪ D = E ∪ (C ∪ D) by ac_rfl, hk,
+    show A ∪ (C ∪ E) = (A ∪ C) ∪ E by ac_rfl,
+    av_split0 M (jd h.1.symm h.2.2.1.symm),
+    av_const M (dj h.1 h.2.2.1)
+      (av_free M (de (dj h.2.1 h.2.2.2.1))
+        (act_free M (dj (dj h.1 h.2.1) h.2.2.2.2.1)
+          (dj h.2.2.2.2.2 (dj h.2.2.1 h.2.2.2.1))))]
+
+private def randomized (A : Finset ι) (x : ∀ i, V i) : Model (bar G A) V where
+  cpt i w := if i ∈ A then M.cpt i x else M.cpt i w
+  local_ i w w' e := by
+    by_cases h : i ∈ A
+    · simp [h]
+    · simp only [ite_eq_right h]
+      exact M.local_ i w w' (by simpa [bar,h] using e)
+  pos i w v := by split <;> exact M.pos _ _ _
+  norm i w := by split <;> exact M.norm _ _
+
+private theorem randomized_do (A X : Finset ι) (x z : ∀ i, V i) :
+    (randomized M A x).doJoint (A ∪ X) z = M.doJoint (A ∪ X) z := by
+  funext w
+  unfold Model.doJoint
+  split
+  · apply prod_congr rfl
+    intro i hi
+    have hit : i ∉ A := fun h => (mem_sdiff.mp hi).2 (mem_union_left _ h)
+    simp [randomized,hit]
+  · rfl
+
+variable (dc : DoCalculus ι V) (hG : Acyclic G)
+include dc hG
+
+theorem action_free_subset
+    (hAU : Disjoint A U) (hAX : Disjoint A X) (hAS : Disjoint A S)
+    (hXU : Disjoint X U) (hXS : Disjoint X S) (hUS : Disjoint U S)
+    (hs : DSep (bar G (A ∪ X)) U A (X ∪ S)) :
+    Free A (act M (A ∪ X) U S) := by
+  intro x z hz
+  let N := randomized M A x
+  have hk : Acyclic (bar G A) := by
+    obtain ⟨r,hr⟩ := hG
+    exact ⟨r,fun i j hj => hr i j (barSub G A i hj)⟩
+  have cut : bar (bar (bar G A) X) (A \ ancestors (bar (bar G A) X) S) =
+      bar G (A ∪ X) := by
     funext i
-    by_cases hi : i ∈ A <;> simp [bar, hi]
-  have sub : (bar G X).Sub G := by
-    intro i
-    unfold bar
-    split <;> simp
-  have diff : A \ ancestors (bar G X) K = A :=
-    sdiff_eq_left.mpr (disjoint_of_subset_right (parentClosure_mono sub K _) hn)
-  rw [dc.rule1 G hG M (A ∪ X) S J K z z (fun _ _ => rfl)
-    (disjoint_union_left.mpr ⟨has, hxs⟩) (disjoint_union_left.mpr ⟨haj, hxj⟩)
-    (disjoint_union_left.mpr ⟨hak, hxk⟩) hsj hsk hjk hj, union_comm A X]
-  exact dc.rule3 G hG M X S A K z z (fun _ _ => rfl) hxs hax.symm hxk
-    has.symm hsk hak (by rwa [diff, cut])
+    by_cases ha : i ∈ A <;> by_cases hx : i ∈ X <;> simp [bar, ha, hx]
+  have eq : act M (A ∪ X) U S = act N X U S := by
+    funext w
+    have e := dc.rule3 (bar G A) hk N X U A S w w (fun _ _ => rfl)
+      hXU hAX.symm hXS hAU.symm hUS hAS (by rw [cut]; exact hs)
+    rw [union_comm X A, randomized_do M A X x w] at e
+    exact e
+  rw [eq]
+  exact act_free N hAX (dj hAU hAS) x z hz
 
--- The adjusted joint law at fixed A, J, K is obtained by averaging
--- over B with the observational conditional weight P(B | K).
-private theorem context_joint
-    (hab : Disjoint A B) (haj : Disjoint A J) (hak : Disjoint A K)
-    (hbj : Disjoint B J) (hbk : Disjoint B K) (hjk : Disjoint J K)
-    (has : Disjoint A S) (hbs : Disjoint B S) (hjs : Disjoint J S) (hks : Disjoint K S)
-    (hn : Disjoint A (ancestors G K))
-    (hb : DSep (bar G A) B (A ∪ J) K)
-    (he : DSep (under G A) A S (B ∪ (J ∪ K))) :
-    avg M B K (cond M.joint S (A ∪ (B ∪ (J ∪ K)))) =
-    fun z => cond (M.doJoint A z) S (J ∪ K) z := by
-  have weight := drop_context M dc hG (X := ∅) (by simp) hab haj hak
-    (by simp) (by simp) (by simp) hbj hbk hjk hn (by simpa using hb)
-  simp only [union_empty, M.doJoint_empty] at weight
-  have e := exchange M dc hG he has (by simp [hbs.symm, hjs.symm, hks.symm])
-    (by simp [hab, haj, hak])
-  funext z
-  have fix (w : ∀ i, V i) (hw : w ∈ off B z) : M.doJoint A w = M.doJoint A z :=
-    M.doJoint_congr _ (agree hw hab.symm)
-  have hp (w) (hw : w ∈ off B z) : 0 < marg (M.doJoint A z) (B ∪ (J ∪ K)) w := by
-    rw [← fix w hw]
-    exact M.marg_doJoint_pos _ _ _
-  rw [← total _ (S := S) (by simp [hbs, hbj, hbk]) z hp]
-  exact sum_congr rfl fun w hw => by rw [e, ← weight, fix w hw]
+end
 
--- With K unaffected by treatment, its observed marginal averages the
--- interventional conditional back to the effect.
-private theorem avg_do_effect (ht : t ∉ K) (hy : y ∉ K)
-    (hn : t ∉ ancestors G K) (x : ∀ i, V i) :
-    avg M K ∅ (fun z => cond (M.doJoint {t} z) {y} K z) x = M.effect t y x := by
-  have ht' := disjoint_singleton_left.mpr ht
-  have fix (z : ∀ i, V i) (hz : z ∈ off K x) : M.doJoint {t} z = M.doJoint {t} x :=
-    M.doJoint_congr _ (agree hz ht'.symm)
-  have hp (z) (hz : z ∈ off K x) : 0 < marg (M.doJoint {t} x) (K ∪ ∅) z := by
-    rw [← fix z hz]
-    exact M.marg_doJoint_pos _ _ _
-  rw [M.effect_eq_cond hG, ← total _ (S := {y}) (by simp [hy]) x hp]
-  refine sum_congr rfl fun z hz => ?_
-  rw [union_empty, ← fix z hz, unchanged M dc hG ht' hn]
-
-private theorem scaled_inner (hty : t ≠ y)
-    (hta : t ∉ A) (htj : t ∉ J) (htk : t ∉ K)
-    (hya : y ∉ A) (hyj : y ∉ J) (hyk : y ∉ K)
-    (haj : Disjoint A J) (hak : Disjoint A K) (hjk : Disjoint J K)
-    (hn : Disjoint A (ancestors G K))
-    (he : DSep (under (bar G A) {t}) {t} {y} (A ∪ (J ∪ K)))
-    (h : DSep (bar G (A ∪ {t})) {y} (A ∪ (J ∪ K)) {t} ∨
-      ((t ∉ ancestors G K ∧ DSep (bar G A) {t} K (A ∪ J)) ∧
-        DSep (bar G (A ∪ {t})) {y} (A ∪ J) ({t} ∪ K))) :
-    Scaled M t y
-      (avg M K ∅ (fun z => cond (M.doJoint A z) ({t} ∪ {y}) (J ∪ K) z)) := by
-  have ex (z : ∀ i, V i) :
-      cond (M.doJoint A z) ({t} ∪ {y}) (J ∪ K) z =
-      cond (M.doJoint A z) {t} (J ∪ K) z *
-        cond (M.doJoint (A ∪ {t}) z) {y} (J ∪ K) z := by
-    rw [chain _ _ _ _ _ (M.marg_doJoint_pos _ _ _)]
-    congr 1
-    exact dc.rule2 G hG M A {y} {t} (J ∪ K) z z (fun _ _ => rfl)
-      (by simp [hya]) (by simp [hta]) (by simp [haj, hak]) (by simp [hty.symm])
-      (by simp [hyj, hyk]) (by simp [htj, htk]) he.symm
-  rcases h with h | ⟨⟨hnt,ht⟩,h⟩
-  · have ey := drop_context M dc hG (A := A) (X := {t}) (S := {y}) (J := J ∪ K)
-      (K := ∅) (by simp [hta]) (by simp [hya]) (by simp [haj, hak]) (by simp)
-      (by simp [hty]) (by simp [htj, htk]) (by simp) (by simp [hyj, hyk])
-      (by simp) (by simp) (by simp) (by simpa only [union_empty] using h)
-    simp only [union_empty] at ey
-    apply scaled_avg M htk hyk
-    refine ⟨_, stable_do M (S := {t}) (J := J ∪ K) hya
-      (by simp [hty.symm, hyj, hyk]), fun z => ?_⟩
-    simp only [ex, ey, M.effect_eq_cond hG]
-  · have ey := drop_context M dc hG (A := A) (X := {t}) (S := {y}) (J := J) (K := K)
-      (by simp [hta]) (by simp [hya]) haj hak (by simp [hty]) (by simp [htj])
-      (by simp [htk]) (by simp [hyj]) (by simp [hyk]) hjk hn h
-    have et (z : ∀ i, V i) : cond (M.doJoint A z) {t} (J ∪ K) z =
-        cond (M.doJoint A z) {t} J z := by
-      rw [union_comm J K]
-      exact dc.rule1 G hG M A {t} K J z z (fun _ _ => rfl)
-        (by simp [hta]) hak haj (by simp [htk]) (by simp [htj]) hjk.symm ht
-    refine ⟨_, stable_do M (S := {t}) (J := J) hya (by simp [hty.symm, hyj]), fun x => ?_⟩
-    rw [← avg_do_effect M dc hG htk hyk hnt x, mul_comm]
-    apply avg_scale M
-    intro z hz
-    have fix : M.doJoint A z = M.doJoint A x := M.doJoint_congr _ (agree hz hak.symm)
-    have same : cond (M.doJoint A z) {t} J z = cond (M.doJoint A x) {t} J x := by
-      rw [fix]
-      exact cond_congr _ _ _ (agree hz (by simp [htk, hjk.symm]))
-    rw [ex, ey, et, same, mul_comm]
-
--- J and K are the parts split from the two original roles. The argument
--- applies in either order of the roles.
-private theorem scaled_context (hty : t ≠ y)
-    (hta : t ∉ A) (htb : t ∉ B) (htj : t ∉ J) (htk : t ∉ K)
-    (hya : y ∉ A) (hyb : y ∉ B) (hyj : y ∉ J) (hyk : y ∉ K)
-    (hab : Disjoint A B) (haj : Disjoint A J) (hak : Disjoint A K)
-    (hbj : Disjoint B J) (hbk : Disjoint B K) (hjk : Disjoint J K)
-    (hb : DSep (bar G A) B (A ∪ J) K)
-    (hna : ¬ ∃ i ∈ A, i ∈ ancestors G K)
-    (ha : DSep (under G A) A ({t} ∪ {y}) (B ∪ (J ∪ K)))
-    (he : DSep (under (bar G A) {t}) {t} {y} (A ∪ (J ∪ K)))
-    (h : DSep (bar G (A ∪ {t})) {y} (A ∪ (J ∪ K)) {t} ∨
-      ((t ∉ ancestors G K ∧ DSep (bar G A) {t} K (A ∪ J)) ∧
-        DSep (bar G (A ∪ {t})) {y} (A ∪ J) ({t} ∪ K))) :
-    Scaled M t y (q M t y (A ∪ J) (B ∪ K)) := by
-  have hn : Disjoint A (ancestors G K) :=
-    disjoint_left.mpr fun i hi h => hna ⟨i, hi, h⟩
-  have hd : Disjoint (B ∪ K) (A ∪ J) := by
-    simp [hab.symm, hbj, hak.symm, hjk.symm]
-  have e := context_joint M dc hG hab haj hak hbj hbk hjk
-    (by simp [hta, hya]) (by simp [htb, hyb]) (by simp [htj, hyj])
-    (by simp [htk, hyk]) hn hb ha
-  rw [swap_q, q, nested M hd, empty_union, avg_split M hbk,
-    show B ∪ K ∪ (A ∪ J) = A ∪ (B ∪ (J ∪ K)) by ac_rfl, e]
-  exact scaled_avg M (by simp [hta, htj]) (by simp [hya, hyj])
-    (scaled_inner M dc hG hty hta htj htk hya hyj hyk haj hak hjk hn he h)
-
-end Context
-
-section Bindings
-
+noncomputable section
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 4000
 variable {n : ℕ} {t y : Fin n} {G : Graph (Fin n)}
 variable {V : Fin n → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
 variable (M : Model G V) (dc : DoCalculus (Fin n) V) (hG : Acyclic G)
-
 private theorem bind_remove {k : ℕ} {R : Fin (k+2) → Finset (Fin n)}
     (h : Binding R t y) (i : Fin k) (v : Fin n) : Binding (remove R i v) t y := by
   have sub (j) : remove R i v j ⊆ R j := by
@@ -1137,18 +832,6 @@ private theorem bind_remove {k : ℕ} {R : Fin (k+2) → Finset (Fin n)}
   · rw [remove, Function.update_of_ne (show (1 : Fin (k+2)) ≠ i.succ.succ from fun e => Fin.succ_ne_zero i (Fin.succ_inj.mp e.symm)), h.outcome]
   · exact fun a b e => disjoint_of_subset_left (sub a)
       (disjoint_of_subset_right (sub b) (h.disjoint a b e))
-
-variable {R : Fin 4 → Finset (Fin n)}
-
-private theorem four (h : Binding R t y) :
-    t ≠ y ∧ t ∉ R 2 ∧ t ∉ R 3 ∧ y ∉ R 2 ∧ y ∉ R 3 ∧ Disjoint (R 2) (R 3) := by
-  have d := h.disjoint
-  refine ⟨?_, ?_, ?_, ?_, ?_, d 2 3 (by decide)⟩
-  · simpa [h.treatment, h.outcome] using d 0 1 (by decide)
-  · simpa [h.treatment] using d 0 2 (by decide)
-  · simpa [h.treatment] using d 0 3 (by decide)
-  · simpa [h.outcome] using d 1 2 (by decide)
-  · simpa [h.outcome] using d 1 3 (by decide)
 
 private theorem empty_of_not_anc {S : Finset (Fin n)}
     (h : ¬ ∃ i ∈ S, i ∈ ancestors G S) : S = ∅ := by
@@ -1163,360 +846,6 @@ private theorem empty_of_not_anc {S : Finset (Fin n)}
     rw [Function.iterate_succ_apply']
     exact mem_union_left _ ih
 
-include dc hG
-
-private theorem baseC (hr : Binding R t y) (hc : C.HoldsSets G R) :
-    Scaled M t y (q M t y (R 2) (R 3)) := by
-  obtain ⟨hty, hta, htb, hya, hyb, hab⟩ := four hr
-  simp only [C, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_cons,
-    List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty, bar_empty, under_empty,
-    hr.treatment, hr.outcome] at hc
-  rcases hc with ⟨h₀, h⟩ | ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩ |
-    ⟨h₁, h₂, h₃, h₄⟩ | ⟨h₁, h₂, h₃, h₄⟩
-  · rcases h with h | h | h | h
-    · exact scaled_joint M dc hG hty hta htb hya hyb hab h₀ (.inl h)
-    · exact scaled_outcome M dc hG hty hta htb hya hyb hab h₀ h
-    · exact scaled_joint M dc hG hty hta htb hya hyb hab h₀ (.inr h)
-    · rw [swap_q]
-      exact scaled_joint M dc hG hty htb hta hyb hya hab.symm h₀ (.inr h)
-  · exact scaled_adjust M dc hG hty hta htb hya hyb hab h₁ h₂ h₃ h₄
-  · rw [swap_q]
-    exact scaled_adjust M dc hG hty htb hta hyb hya hab.symm h₁ h₂ h₃ h₄
-  · exact scaled_do M dc hG hty hta htb hya hyb hab h₁ h₂ h₃ h₄
-  · rw [swap_q]
-    exact scaled_do M dc hG hty htb hta hyb hya hab.symm h₁ h₂ h₃ h₄
-
-private theorem baseE₁ (hr : Binding R t y) (hc : C_E1.HoldsSets G R) (x : ∀ i, V i) :
-    plain M (R 2) (R 3) {y} {t} x = M.effect t y x := by
-  obtain ⟨hty, hta, htb, hya, hyb, hab⟩ := four hr
-  simp only [C_E1, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_cons,
-    List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty, bar_empty, under_empty,
-    hr.treatment, hr.outcome, mem_singleton, exists_eq_left] at hc
-  rcases hc with ⟨hc, he⟩ | ⟨hc, hn, he⟩ | ⟨hc, hn, he⟩ | ⟨hc, hn, hn', he⟩
-  · exact no_adjust M dc hG hty hta htb hya hyb hab hc he x
-  · exact one_adjust M dc hG hty hta htb hya hyb hab hc hn he x
-  · rw [plain, swap]
-    exact one_adjust M dc hG hty htb hta hyb hya hab.symm hc hn he x
-  · exact two_adjust M dc hG hty hta htb hya hyb hab hc hn hn' he x
-
-private theorem baseE₂ (hr : Binding R t y) (hc : E₂.HoldsSets G R) (x : ∀ i, V i) :
-    plain M (R 2) (R 3) {y} ∅ x = M.effect t y x := by
-  simp only [E₂, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_nil,
-    biUnion_empty, bar_empty, under_empty, hr.treatment, hr.outcome, mem_singleton,
-    exists_eq_left] at hc
-  rw [empty_of_not_anc hc.2.1, empty_of_not_anc hc.2.2]
-  exact no_treat M dc hG (four hr).1 hc.1 x
-
--- The three pruning relations differ only in their target S and
--- additional observations U.
-private theorem prune_avg {S U : Finset (Fin n)} (hab : Disjoint (R 2) (R 3))
-    (hu : Disjoint (R 2 ∪ R 3) U) (hs : Disjoint S (R 2 ∪ (R 3 ∪ U)))
-    (i : Fin 2) (v : Fin n) (hv : v ∈ R i.succ.succ)
-    (hd : DSep G S {v} (U ∪ (remove R i v 2 ∪ remove R i v 3)) ∨
-      DSep G (U ∪ R (if i = 0 then 3 else 2)) {v} (remove R i v i.succ.succ)) :
-    plain M (R 2) (R 3) S U = plain M (remove R i v 2) (remove R i v 3) S U := by
-  rw [disjoint_union_left] at hu
-  rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
-  · apply plain_drop M dc hG (disjoint_union_right.mpr ⟨hab, hu.1⟩) hs hv
-    change DSep G S {v} (U ∪ ((R 2 \ {v}) ∪ R 3)) ∨
-      DSep G (U ∪ R 3) {v} (R 2 \ {v}) at hd
-    rw [show U ∪ ((R 2 \ {v}) ∪ R 3) = (R 2 \ {v}) ∪ (R 3 ∪ U) by ac_rfl,
-        union_comm U (R 3)] at hd
-    exact hd.imp_right DSep.symm
-  · change plain M _ _ _ _ = plain M (R 2) (R 3 \ {v}) S U
-    unfold plain
-    rw [swap M (R 2) (R 3), swap M (R 2) (R 3 \ {v})]
-    rw [union_left_comm] at hs
-    apply plain_drop M dc hG (disjoint_union_right.mpr ⟨hab.symm, hu.2⟩) hs hv
-    change DSep G S {v} (U ∪ (R 2 ∪ (R 3 \ {v}))) ∨
-      DSep G (U ∪ R 2) {v} (R 3 \ {v}) at hd
-    rw [show U ∪ (R 2 ∪ (R 3 \ {v})) = (R 3 \ {v}) ∪ (R 2 ∪ U) by ac_rfl,
-        union_comm U (R 2)] at hd
-    exact hd.imp_right DSep.symm
-
-
-private theorem prune_q (hr : Binding R t y) (i : Fin 2) (v : Fin n)
-    (hv : v ∈ R i.succ.succ) (hd : (D i).HoldsSets G (isolateRole R i v)) :
-    q M t y (R 2) (R 3) = q M t y (remove R i v 2) (remove R i v 3) := by
-  obtain ⟨_, hta, htb, hya, hyb, hab⟩ := four hr
-  apply prune_avg M dc hG (S := {t} ∪ {y}) (U := ∅) hab (by simp)
-    (by simp [hta, htb, hya, hyb]) i v hv
-  rw [← hr.treatment, ← hr.outcome, empty_union, empty_union]
-  rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
-  all_goals
-    simp only [D, Matrix.cons_val_zero, Matrix.cons_val_one, Crit.HoldsSets,
-      Mut.graphSets, roleUnion, List.toFinset_cons, List.toFinset_nil, biUnion_insert,
-      biUnion_empty, union_empty, bar_empty, under_empty] at hd
-    exact hd
-
-private theorem pruned₂ (hr : Binding R t y) (hc : Crit.Pruned E₂ DE₂ G R)
-    (x : ∀ i, V i) : plain M (R 2) (R 3) {y} ∅ x = M.effect t y x := by
-  induction hc with
-  | base R h => exact baseE₂ M dc hG hr h x
-  | step R i v hv hd _ ih =>
-    obtain ⟨_, _, _, hya, hyb, hab⟩ := four hr
-    refine Eq.trans (congrFun (prune_avg M dc hG hab (U := ∅) (S := {y})
-      (by simp) (by simp [hya, hyb]) i v hv ?_) x) (ih (bind_remove hr i v))
-    rw [← hr.outcome, empty_union, empty_union]
-    rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
-    all_goals
-      simp only [DE₂, Matrix.cons_val_zero, Matrix.cons_val_one, Crit.HoldsSets,
-        Mut.graphSets, roleUnion, List.toFinset_cons, List.toFinset_nil, biUnion_insert,
-        biUnion_empty, union_empty, bar_empty, under_empty] at hd
-      exact hd
-
-
-omit dc hG in
-private theorem outcome_ne : ∀ i : Fin 2, (1 : Fin 4) ≠ i.succ.succ := by decide
-
-omit dc hG in
-private theorem isolated_disjoint (hR : Binding (k := 2) R t y) {i : Fin 2} {v : Fin n}
-    (hv : v ∈ R i.succ.succ) (j : Fin 4) :
-    Disjoint {v} (remove R i v j) := by
-  by_cases hj : j = i.succ.succ
-  · subst j
-    rw [remove, Function.update_self]
-    exact disjoint_sdiff
-  · rw [remove, Function.update_of_ne hj]
-    exact disjoint_of_subset_left (singleton_subset_iff.mpr hv) (hR.disjoint _ _ (Ne.symm hj))
-
-omit dc hG in
-private theorem regroup_id (R : Fin 4 → Finset (Fin n)) :
-    regroup ![[0], [1], [2], [3]] R = R := by
-  have hs : ∀ i : Fin 4, (![[0], [1], [2], [3]] : Fin 4 → List (Fin 4)) i = [i] :=
-    by decide
-  funext i
-  simp only [regroup, hs, roleUnion, List.toFinset_cons, List.toFinset_nil,
-    biUnion_insert, biUnion_empty, union_empty]
-
-private theorem do_removal (hR : Binding (k := 2) R t y) (i : Fin 2) (v : Fin n)
-    (hv : v ∈ R i.succ.succ) (hd : (D_E1_2 i).HoldsSets G (isolateRole R i v))
-    (x : ∀ j, V j) :
-    doAverage M t (R 1) (R 2) (R 3) x =
-      doAverage M t (remove R i v 1) (remove R i v 2) (remove R i v 3) x := by
-  let P := remove R i v
-  have hp : Binding (k := 2) P t y := bind_remove hR i v
-  have hs : ∀ j, Disjoint {v} (P j) := isolated_disjoint hR hv
-  have orig (j : Fin 4) (hj : j ≠ i.succ.succ) : R j = P j := by
-    unfold P remove
-    rw [Function.update_of_ne hj]
-  have restore : R i.succ.succ = {v} ∪ P i.succ.succ := by
-    unfold P remove
-    rw [Function.update_self, union_sdiff_of_subset (singleton_subset_iff.mpr hv)]
-  have ht : isolateRole R i v 0 = {t} := hp.treatment
-  have hts : Disjoint ({t} : Finset (Fin n)) {v} := by
-    rw [← hp.treatment]
-    exact (hs 0).symm
-  have htr (j : Fin 4) (hj : 0 ≠ j) : Disjoint {t} (P j) := by
-    rw [← hp.treatment]
-    exact hp.disjoint 0 j hj
-  have hya := hp.disjoint 1 2 (by decide)
-  have hyb := hp.disjoint 1 3 (by decide)
-  have hab := hp.disjoint 2 3 (by decide)
-  rw [orig 1 (outcome_ne i)]
-  have hi : i = 0 ∨ i = 1 := by omega
-  rcases hi with rfl | rfl
-  · change R 2 = {v} ∪ P 2 at restore
-    rw [restore, orig 3 (by decide)]
-    refine do_drop_part M dc hG hts (htr 1 (by decide)) (htr 2 (by decide))
-      (htr 3 (by decide)) (hs 2) (hs 3) hab (hs 1)
-      (disjoint_union_right.mpr ⟨hya, hyb⟩) ?_ x
-    simp only [D_E1_2, Matrix.cons_val_zero, Crit.HoldsSets, Mut.graphSets, roleUnion,
-      List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty,
-      under_empty, bar_empty, ht, mem_singleton, exists_eq_left] at hd
-    exact hd
-  · change R 3 = {v} ∪ P 3 at restore
-    rw [restore, orig 2 (by decide), doAverage_swap,
-      doAverage_swap M t (P 1) (P 2) (P 3)]
-    refine do_drop_part M dc hG hts (htr 1 (by decide)) (htr 3 (by decide))
-      (htr 2 (by decide)) (hs 3) (hs 2) hab.symm (hs 1)
-      (disjoint_union_right.mpr ⟨hyb, hya⟩) ?_ x
-    rw [union_comm (P 3) (P 2)]
-    simp only [D_E1_2, Matrix.cons_val_one, Matrix.cons_val_zero, Crit.HoldsSets,
-      Mut.graphSets, roleUnion, List.toFinset_cons, List.toFinset_nil, biUnion_insert,
-      biUnion_empty, union_empty, under_empty, bar_empty, ht, mem_singleton,
-      exists_eq_left] at hd
-    exact hd
-
-private theorem do_pruned (hR : Binding (k := 2) R t y)
-    (hc : Crit.Pruned C_E1_2 D_E1_2 G R) (x : ∀ i, V i) :
-    doAverage M t (R 1) (R 2) (R 3) x = M.effect t y x := by
-  induction hc with
-  | base R hc =>
-    simp only [C_E1_2, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_nil,
-      biUnion_empty, bar_empty, under_empty] at hc
-    have hone : cond M.joint ∅ ∅ x = 1 := by
-      rw [cond, empty_union, div_self (obs_pos M _ _).ne']
-    rw [empty_of_not_anc hc.1, empty_of_not_anc hc.2, hR.outcome,
-      doAverage, empty_union, off_empty, sum_singleton, hone, one_mul, one_mul,
-      M.effect_eq_cond hG]
-  | step R i v hv hd _ ih =>
-    rw [do_removal M dc hG hR i v hv hd x]
-    exact ih (bind_remove hR i v)
-
-private theorem pruned₁ (hr : Binding R t y) (hc : H_E1 n G R)
-    (x : ∀ i, V i) : plain M (R 2) (R 3) {y} {t} x = M.effect t y x := by
-  unfold H_E1 at hc
-  induction hc with
-  | base R h =>
-    rcases h with h | ⟨hw, he⟩ | ⟨hw, he⟩
-    · exact baseE₁ M dc hG hr h x
-    · rw [regroup_id] at he
-      obtain ⟨hty, hta, htb, hya, hyb, hab⟩ := four hr
-      simp only [W_E1_1, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_cons,
-        List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty, bar_empty, under_empty,
-        hr.treatment, hr.outcome] at hw
-      have e := drop_obs M dc hG hw (by simp [hty.symm]) (by simp [hya, hyb])
-        (by simp [hta, htb])
-      rw [← pruned₂ M dc hG hr he x, nested M hab, nested M hab, empty_union, funext e]
-    · rw [regroup_id] at he
-      obtain ⟨hty, hta, htb, hya, hyb, hab⟩ := four hr
-      simp only [W_E1_2, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_cons,
-        List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty, bar_empty,
-        hr.treatment, hr.outcome] at hw
-      have e := exchange M dc hG hw (by simp [hty]) (by simp [hya, hyb]) (by simp [hta, htb])
-      rw [← do_pruned M dc hG hr he x, hr.outcome]
-      unfold plain mix doAverage
-      simp only [empty_union, show R 2 ∪ (R 3 ∪ {t}) = {t} ∪ (R 2 ∪ R 3) by ac_rfl, e]
-  | step R i v hv hd _ ih =>
-    obtain ⟨hty, hta, htb, hya, hyb, hab⟩ := four hr
-    refine Eq.trans (congrFun (prune_avg M dc hG hab (U := {t}) (S := {y})
-      (by simp [hta, htb]) (by simp [hya, hyb, hty.symm]) i v hv ?_) x)
-      (ih (bind_remove hr i v))
-    rw [← hr.treatment, ← hr.outcome, or_comm]
-    rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
-    all_goals
-      simp only [D_E1, Matrix.cons_val_zero, Matrix.cons_val_one, Crit.HoldsSets,
-        Mut.graphSets, roleUnion, List.toFinset_cons, List.toFinset_nil, biUnion_insert,
-        biUnion_empty, union_empty, bar_empty, under_empty] at hd
-      exact hd
-
-variable {P : Fin 6 → Finset (Fin n)}
-
-omit dc hG in
-private theorem vec2 (a b c d : Crit 7) : ![a,b,c,d] 2 = c := rfl
-
-omit dc hG in
-private theorem vec3 (a b c d : Crit 7) : ![a,b,c,d] 3 = d := rfl
-
-private theorem cancel_step (hr : Binding P t y) (b : Bool) (i : Fin 4) (v : Fin n)
-    (hv : v ∈ P i.succ.succ)
-    (hd : ((bif b then D₁ else D₂) i).HoldsSets G (isolateRole P i v)) :
-    mix M (P 2) (P 3) (P 4) (P 5) (P 1) (bif b then P 0 else ∅) =
-    mix M (remove P i v 2) (remove P i v 3) (remove P i v 4) (remove P i v 5)
-      (P 1) (bif b then P 0 else ∅) := by
-  let U := bif b then P 0 else ∅
-  have hu (j : Fin 6) (hj : j ≠ 0) : Disjoint (P j) U := by
-    cases b
-    · exact disjoint_empty_right _
-    · exact hr.disjoint j 0 hj
-  have ha := hr.disjoint 2 4 (by decide)
-  have hb := hr.disjoint 3 5 (by decide)
-  have hab : Disjoint (P 2 ∪ P 4) (P 3 ∪ (P 5 ∪ U)) := by
-    simp only [disjoint_union_left, disjoint_union_right]
-    repeat' first | apply And.intro | exact hu _ (by decide) | exact hr.disjoint _ _ (by decide)
-  have hba : Disjoint (P 3 ∪ P 5) (P 2 ∪ (P 4 ∪ U)) := by
-    simp only [disjoint_union_left, disjoint_union_right]
-    repeat' first | apply And.intro | exact hu _ (by decide) | exact hr.disjoint _ _ (by decide)
-  have hs : Disjoint (P 1) (P 2 ∪ (P 3 ∪ (P 4 ∪ (P 5 ∪ U)))) := by
-    simp only [disjoint_union_right]
-    repeat' first | apply And.intro | exact hu _ (by decide) | exact hr.disjoint _ _ (by decide)
-  have hs' : Disjoint (P 1) (P 3 ∪ (P 2 ∪ (P 5 ∪ (P 4 ∪ U)))) := by
-    rw [union_left_comm (P 3) (P 2), union_left_comm (P 5) (P 4)]
-    exact hs
-  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl
-  · apply mix_drop M dc hG ha hab hs hv
-    cases b
-    · simp only [Bool.cond_false, D₂, Matrix.cons_val_zero, Crit.HoldsSets, Mut.graphSets,
-        roleUnion, List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
-        union_empty, bar_empty, under_empty] at hd
-      simp only [MayDrop, U, Bool.cond_false, union_empty]
-      exact hd
-    · simp only [Bool.cond_true, D₁, Matrix.cons_val_zero, Crit.HoldsSets, Mut.graphSets,
-        roleUnion, List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
-        union_empty, bar_empty, under_empty] at hd
-      exact hd
-  · rw [swap M (P 2), swap M (remove P 1 v 2)]
-    apply mix_drop M dc hG hb hba hs' hv
-    rw [MayDrop, union_left_comm (P 3 \ {v}) (P 2), union_left_comm (P 5) (P 4)]
-    cases b
-    · simp only [Bool.cond_false, D₂, Matrix.cons_val_one, Matrix.cons_val_zero, Crit.HoldsSets,
-        Mut.graphSets, roleUnion, List.toFinset_cons, List.toFinset_nil, biUnion_insert,
-        biUnion_empty, union_empty, bar_empty, under_empty] at hd
-      simp only [U, Bool.cond_false, union_empty]
-      exact hd
-    · simp only [Bool.cond_true, D₁, Matrix.cons_val_one, Matrix.cons_val_zero, Crit.HoldsSets,
-        Mut.graphSets, roleUnion, List.toFinset_cons, List.toFinset_nil, biUnion_insert,
-        biUnion_empty, union_empty, bar_empty, under_empty] at hd
-      exact hd
-  · apply mix_forget M dc hG ha (disjoint_union_left.mp hab).2 hs hv
-    cases b
-    · simp only [Bool.cond_false, D₂, vec2, Crit.HoldsSets, Mut.graphSets, roleUnion,
-        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty,
-        bar_empty, under_empty] at hd
-      simp only [MayForget, U, Bool.cond_false, union_empty]
-      exact hd
-    · simp only [Bool.cond_true, D₁, vec2, Crit.HoldsSets, Mut.graphSets, roleUnion,
-        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty,
-        bar_empty, under_empty] at hd
-      exact hd
-  · rw [swap M (P 2), swap M (remove P 3 v 2)]
-    apply mix_forget M dc hG hb (disjoint_union_left.mp hba).2 hs' hv
-    rw [MayForget, union_left_comm (P 3) (P 2), union_left_comm (P 5 \ {v}) (P 4)]
-    cases b
-    · simp only [Bool.cond_false, D₂, vec3, Crit.HoldsSets, Mut.graphSets, roleUnion,
-        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty,
-        bar_empty, under_empty] at hd
-      simp only [U, Bool.cond_false, union_empty]
-      exact hd
-    · simp only [Bool.cond_true, D₁, vec3, Crit.HoldsSets, Mut.graphSets, roleUnion,
-        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty,
-        bar_empty, under_empty] at hd
-      exact hd
-
-
-private theorem cancel_treatment (hr : Binding P t y) (hl : L.HoldsSets G P) :
-    mix M (P 2) (P 3) (P 4) (P 5) (P 1) (P 0) =
-    mix M (P 2) (P 3) (P 4) (P 5) (P 1) ∅ := by
-  simp only [L, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_cons,
-    List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty, bar_empty,
-    under_empty] at hl
-  have e := drop_obs M dc hG hl (hr.disjoint 1 0 (by decide))
-    (by simp only [disjoint_union_right]; repeat' first | apply And.intro | exact hr.disjoint _ _ (by decide))
-    (by simp only [disjoint_union_right]; repeat' first | apply And.intro | exact hr.disjoint _ _ (by decide))
-  unfold mix
-  rw [show P 2 ∪ (P 3 ∪ (P 4 ∪ (P 5 ∪ P 0))) =
-    P 0 ∪ (P 2 ∪ (P 3 ∪ (P 4 ∪ P 5))) by ac_rfl]
-  simp only [e, union_empty]
-
-private theorem cancelled (hr : Binding P t y) {b : Bool}
-    (hc : CancelsTwo L D₁ D₂ H_E1 (E₂.pruned DE₂) n G b P)
-    (x : ∀ i, V i) :
-    mix M (P 2) (P 3) (P 4) (P 5) (P 1) (bif b then P 0 else ∅) x =
-      M.effect t y x := by
-  induction hc with
-  | done b P h5 h4 he =>
-    change P 5 = ∅ at h5
-    change P 4 = ∅ at h4
-    have hb : Binding (k := 2) (fun i => P i.castSucc.castSucc) t y := by
-      refine ⟨hr.treatment, hr.outcome, fun i j hij => hr.disjoint _ _ ?_⟩
-      simpa using hij
-    rw [h5, h4, hr.outcome, hr.treatment]
-    cases b
-    · exact pruned₂ M dc hG hb he x
-    · exact pruned₁ M dc hG hb he x
-  | treatment P hl _ ih =>
-    rw [Bool.cond_true, cancel_treatment M dc hG hr hl]
-    exact ih hr
-  | step b P i v hv hd _ ih =>
-    rw [cancel_step M dc hG hr b i v hv hd]
-    have hb := bind_remove hr i v
-    have e := ih hb
-    rw [hb.outcome, hb.treatment, ← hr.outcome, ← hr.treatment] at e
-    exact e
-
-
-omit dc hG in
 private theorem bind_split {k : ℕ} {Q : Fin (k + 2) → Finset (Fin n)}
     (h : Binding Q t y) (i : Fin k) {J : Finset (Fin n)} (hj : J ⊆ Q i.succ.succ) :
     Binding (isolateSet Q i J) t y := by
@@ -1562,97 +891,1107 @@ private theorem bind_split {k : ℕ} {Q : Fin (k + 2) → Finset (Fin n)}
         exact disjoint_of_subset_left (sub j) (disjoint_of_subset_right (sub l)
           (h.disjoint j l (fun e => he (congrArg Fin.castSucc e))))
 
-private theorem baseCancel (hr : Binding R t y)
-    (hc : GraphCond.cancelTwo 0 1 W L D₁ D₂ H_E1 (E₂.pruned DE₂) n G R) :
-    Scaled M t y (q M t y (R 2) (R 3)) := by
-  obtain ⟨J, hj, K, hk, hw, hc⟩ := hc
-  have hp := bind_split (bind_split hr 0 hj) (Fin.castSucc (1 : Fin 2)) hk
-  change J ⊆ R 2 at hj
-  change K ⊆ R 3 at hk
-  simp only [W, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_cons,
+end
+
+noncomputable section
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 4000
+variable {n k : ℕ} {t y : Fin n} {G : Graph (Fin n)}
+variable {V : Fin n → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable (M : Model G V) (dc : DoCalculus (Fin n) V) (hG : Acyclic G)
+
+private theorem bind_isolate {R : Fin (k+2) → Finset (Fin n)}
+    (h : Binding R t y) {i : Fin k} {v : Fin n} (hv : v ∈ R i.succ.succ) :
+    Binding (isolateRole R i v) t y :=
+  bind_split h i (singleton_subset_iff.mpr hv)
+
+include hG in
+private theorem deep_base {R : Fin 6 → Finset (Fin n)}
+    (hr : Binding R t y) (hc : C_1_1_1.HoldsSets G R) :
+    value M {t} {y} (R 2) (R 3) (R 4) (R 5) = M.effect t y := by
+  simp only [C_1_1_1, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_nil,
+    biUnion_empty, bar_empty, under_empty] at hc
+  rw [empty_of_not_anc hc.1, empty_of_not_anc hc.2.1,
+    empty_of_not_anc hc.2.2.1, empty_of_not_anc hc.2.2.2]
+  simp only [value, empty_union, av_empty]
+  funext x
+  exact (M.effect_eq_cond hG t y x).symm
+
+end
+
+noncomputable section
+set_option maxHeartbeats 2000000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι} {A B C D E X U : Finset ι}
+variable (M : Model G V) (dc : DoCalculus ι V) (hG : Acyclic G)
+include dc hG
+
+theorem value_action_rule
+    (he : Disjoint E (A ∪ (B ∪ (C ∪ (D ∪ (X ∪ U))))))
+    (hiU : Disjoint (A ∪ B ∪ X) U) (hiS : Disjoint (A ∪ B ∪ X) (C ∪ D))
+    (huS : Disjoint U (C ∪ D))
+    (hc : DSep (bar G (A ∪ B ∪ X)) U E ((A ∪ B ∪ X) ∪ (C ∪ D)) ∨
+      ((¬ ∃ i ∈ E, i ∈ ancestors G C) ∧ (¬ ∃ i ∈ E, i ∈ ancestors G D)) ∧
+      DSep (bar G (E ∪ (A ∪ B ∪ X))) U E ((A ∪ B ∪ X) ∪ (C ∪ D))) :
+    value M X U (A ∪ E) B C D = value M X U A B C D := by
+  apply value_action M he
+  have h := he
+  simp only [disjoint_union_right] at h
+  have hei := dj (dj h.1 h.2.1) h.2.2.2.2.1
+  have hes := dj h.2.2.1 h.2.2.2.1
+  rw [show (A ∪ E) ∪ B ∪ X = E ∪ (A ∪ B ∪ X) by ac_rfl]
+  rcases hc with hs | ⟨⟨hnc,hnd⟩,hs⟩
+  · rw [union_comm E]
+    exact (irrelevant_action M dc hG hiU hei.symm hiS h.2.2.2.2.2.symm huS hes hs).symm
+  · exact act_drop M dc hG hiU hei.symm hiS h.2.2.2.2.2.symm huS hes
+      (noAncBar (noAncUnion hnc hnd) _) hs
+
+theorem value_context_rule
+    (he : Disjoint E (A ∪ (B ∪ (C ∪ (D ∪ (X ∪ U))))))
+    (hb : Disjoint (B ∪ D) (A ∪ C))
+    (hiU : Disjoint (A ∪ B ∪ X) U) (hiS : Disjoint (A ∪ B ∪ X) (C ∪ D))
+    (huS : Disjoint U (C ∪ D))
+    (hc : DSep (bar G (A ∪ B ∪ X)) U E ((A ∪ B ∪ X) ∪ (C ∪ D)) ∨
+      P M E (A ∪ C) = act M (A ∪ B ∪ X) E (C ∪ D)) :
+    value M X U A B (C ∪ E) D = value M X U A B C D := by
+  rcases hc with hs | hw
+  · apply value_contextIgnore M he
+    have h := he
+    simp only [disjoint_union_right] at h
+    exact act_obs M dc hG hiU (dj (dj h.1 h.2.1) h.2.2.2.2.1).symm hiS
+      h.2.2.2.2.2.symm huS (dj h.2.2.1 h.2.2.2.1) hs
+  · exact value_context M he hb hw
+
+end
+
+noncomputable section
+set_option maxHeartbeats 2000000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι} {A B C D E F T : Finset ι}
+variable (M : Model G V) (dc : DoCalculus ι V) (hG : Acyclic G)
+include dc hG
+
+theorem partWeightCore
+    (hEA : Disjoint E A) (hEB : Disjoint E B) (hEF : Disjoint E F)
+    (hEC : Disjoint E C) (hAB : Disjoint A B) (hAF : Disjoint A F)
+    (hAC : Disjoint A C) (hBF : Disjoint B F) (hBC : Disjoint B C)
+    (hFC : Disjoint F C)
+    (h₁ : DSep (under G A) E A C)
+    (hn : ¬ ∃ i ∈ F, i ∈ ancestors (bar G A) C)
+    (h₂ : DSep (bar G (A ∪ F)) E (B ∪ F) (C ∪ A)) :
+    P M E (A ∪ C) = act M (A ∪ B ∪ F) E C := by
+  have e₁ := exchange M dc hG h₁ hEA hEC hAC
+  have e₂ := act_drop M dc hG hEA.symm hAF hAC hEF hEC hFC hn
+    (by rw [union_comm F A]; exact sepFirst (A := F) (B := B) (by simpa only [union_comm B F, union_comm C A] using h₂))
+  have s₂ : DSep (bar G (A ∪ F)) E B ((A ∪ F) ∪ C) := by
+    exact sepPart h₂ subset_union_left (by intro i hi; simp only [mem_union] at hi ⊢; tauto)
+      (by intro i hi; simp only [mem_union] at hi ⊢; tauto)
+  have e₃ := irrelevant_action M dc hG (jd hEA.symm hEF.symm)
+    (jd hAB hBF.symm) (jd hAC hFC) hEB hEC hBC s₂
+  rw [e₁, ← e₂, union_comm F A, e₃, show (A ∪ F) ∪ B = A ∪ B ∪ F by ac_rfl]
+
+theorem partWeightPost
+    (hEA : Disjoint E A) (hEB : Disjoint E B) (hEF : Disjoint E F)
+    (hEC : Disjoint E C) (hED : Disjoint E D) (hET : Disjoint E T)
+    (hAB : Disjoint A B) (hAF : Disjoint A F) (hAC : Disjoint A C)
+    (hAD : Disjoint A D) (hAT : Disjoint A T)
+    (hBF : Disjoint B F) (hBC : Disjoint B C) (hBD : Disjoint B D)
+    (hBT : Disjoint B T) (hFC : Disjoint F C) (hFD : Disjoint F D)
+    (hFT : Disjoint F T) (hCD : Disjoint C D) (hCT : Disjoint C T)
+    (hDT : Disjoint D T)
+    (h₁ : DSep (under G A) E A C)
+    (hn : ¬ ∃ i ∈ F, i ∈ ancestors (bar G A) C)
+    (h₂ : DSep (bar G (A ∪ F)) E (B ∪ F) (C ∪ A))
+    (ht : ((¬ ∃ i ∈ T, i ∈ ancestors (bar G (A ∪ B ∪ F)) C) ∧
+      DSep (bar G (A ∪ B ∪ F ∪ T)) E T (C ∪ A ∪ B ∪ F)) ∨
+      DSep (bar G (A ∪ B ∪ F)) E T (C ∪ A ∪ B ∪ F))
+    (h₃ : DSep (bar G (A ∪ B ∪ F ∪ T)) E D (C ∪ A ∪ B ∪ F ∪ T)) :
+    P M E (A ∪ C) = act M (A ∪ (B ∪ F) ∪ T) E (C ∪ D) := by
+  have e₁ := partWeightCore M dc hG hEA hEB hEF hEC hAB hAF hAC hBF hBC hFC h₁ hn h₂
+  have e₂ : act M (A ∪ B ∪ F) E C = act M (A ∪ B ∪ F ∪ T) E C := by
+    have hIE := jd (jd hEA.symm hEB.symm) hEF.symm
+    have hIT := jd (jd hAT hBT) hFT
+    have hIC := jd (jd hAC hBC) hFC
+    rcases ht with ⟨hnt,hst⟩ | hst
+    · rw [union_comm (A ∪ B ∪ F) T]
+      exact (act_drop M dc hG hIE hIT hIC hET hEC hCT.symm hnt
+        (by simpa only [union_comm T (A ∪ B ∪ F), show C ∪ A ∪ B ∪ F = (A ∪ B ∪ F) ∪ C by ac_rfl] using hst)).symm
+    · exact irrelevant_action M dc hG hIE hIT hIC hET hEC hCT.symm
+        (by simpa only [show C ∪ A ∪ B ∪ F = (A ∪ B ∪ F) ∪ C by ac_rfl] using hst)
+  have e₃ := act_obs M dc hG (jd (jd (jd hEA.symm hEB.symm) hEF.symm) hET.symm)
+    (jd (jd (jd hAD hBD) hFD) hDT.symm)
+    (jd (jd (jd hAC hBC) hFC) hCT.symm) hED hEC hCD.symm
+    (by simpa only [show C ∪ A ∪ B ∪ F ∪ T = (A ∪ B ∪ F ∪ T) ∪ C by ac_rfl] using h₃)
+  rw [union_comm D C] at e₃
+  rw [e₁,e₂,← e₃, show A ∪ (B ∪ F) ∪ T = A ∪ B ∪ F ∪ T by ac_rfl]
+
+end
+
+noncomputable section
+set_option maxHeartbeats 2000000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι} {A B E U T Y : Finset ι}
+variable (M : Model G V)
+
+def qObs (U A B : Finset ι) : Fn V := av M A ∅ (av M B ∅ (P M U (A ∪ B)))
+
+theorem qObs_total (hAB : Disjoint A B) (U : Finset ι) :
+    qObs M U A B = total (A ∪ B) (P M A ∅ * (P M B ∅ * P M U (A ∪ B))) := by
+  unfold qObs av
+  rw [← total_mul (Pfree M (by simpa using hAB.symm)), ← total_union hAB]
+
+theorem qObs_swap (hAB : Disjoint A B) (U : Finset ι) :
+    qObs M U A B = qObs M U B A := by
+  unfold qObs
+  rw [av_comm0 M hAB, union_comm A B]
+
+theorem qObs_pos (U A B : Finset ι) (x : ∀ i, V i) : 0 < qObs M U A B x :=
+  av_pos M _ _ (av_pos M _ _ (Ppos M _ _)) x
+
+theorem total_qObs (hYT : Disjoint Y T) (hYA : Disjoint Y A) (hYB : Disjoint Y B) :
+    total Y (qObs M (T ∪ Y) A B) = qObs M T A B := by
+  unfold qObs av
+  rw [total_comm hYA, total_mul (Pfree M (de hYA)),
+    total_comm hYB, total_mul (Pfree M (de hYB))]
+  simp only [P]
+  rw [union_comm T Y, total_cond M.joint (dj hYT (dj hYA hYB))]
+
+variable (dc : DoCalculus ι V) (hG : Acyclic G)
+include dc hG
+
+theorem qObs_drop
+    (hEA : Disjoint E A) (hEB : Disjoint E B) (hEU : Disjoint E U)
+    (hAB : Disjoint A B) (hUA : Disjoint U A) (hUB : Disjoint U B)
+    (hc : DSep G U E (A ∪ B) ∨ DSep G E B A) :
+    qObs M U (A ∪ E) B = qObs M U A B := by
+  unfold qObs
+  rw [av_split0 M hEA.symm, show (A ∪ E) ∪ B = E ∪ (B ∪ A) by ac_rfl,
+    av_comm M (A := E) (B := B) (Z := A) (S := ∅) (de hEB) (by simpa using dj hEB.symm hAB.symm),
+    collapse M dc hG (dj hEU (dj hEB hEA)) (dj hUB hUA) hAB.symm
+      (by simpa only [union_comm A B] using hc), union_comm B A]
+
+end
+
+noncomputable section
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 4000
+variable {n : ℕ} {t y : Fin n} {G : Graph (Fin n)}
+variable {V : Fin n → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable (M : Model G V) (dc : DoCalculus (Fin n) V) (hG : Acyclic G)
+
+private theorem eval_F {R : Fin 4 → Finset (Fin n)} (hr : Binding R t y) :
+    (F.bindSets R).eval M.joint =
+      qObs M ({t} ∪ {y}) (R 2) (R 3) / qObs M {t} (R 2) (R 3) := by
+  have hab := hr.disjoint 2 3 (by decide)
+  have hya : Disjoint ({y} : Finset (Fin n)) (R 2) := by
+    rw [← hr.outcome]; exact hr.disjoint 1 2 (by decide)
+  have hyb : Disjoint ({y} : Finset (Fin n)) (R 3) := by
+    rw [← hr.outcome]; exact hr.disjoint 1 3 (by decide)
+  have hyt : Disjoint ({y} : Finset (Fin n)) {t} := by
+    rw [← hr.treatment, ← hr.outcome]; exact hr.disjoint 1 0 (by decide)
+  have num : (SetFormula.sum (R 2 ∪ R 3)
+      (.mul (.prob (R 2) ∅) (.mul (.prob (R 3) ∅)
+      (.mul (.prob {t} (R 2 ∪ R 3)) (.prob {y} ({t} ∪ (R 2 ∪ R 3))))))).eval M.joint =
+      qObs M ({t} ∪ {y}) (R 2) (R 3) := by
+    rw [qObs_total M hab]
+    funext x
+    simp only [SetFormula.eval, total, off, P, Pi.mul_apply]
+    apply sum_congr rfl
+    intro z hz
+    rw [chain _ _ _ _ z (obs_pos M _ _)]
+  have den : (SetFormula.sum ({y} ∪ (R 2 ∪ R 3))
+      (.mul (.prob (R 2) ∅) (.mul (.prob (R 3) ∅)
+      (.mul (.prob {t} (R 2 ∪ R 3)) (.prob {y} ({t} ∪ (R 2 ∪ R 3))))))).eval M.joint =
+      qObs M {t} (R 2) (R 3) := by
+    rw [← total_qObs M hyt hya hyb, ← num]
+    change total ({y} ∪ (R 2 ∪ R 3)) _ = total {y} (total (R 2 ∪ R 3) _)
+    exact total_union (dj hya hyb) _
+  simp only [F, Formula.bindSets, biUnion_insert, singleton_biUnion,
+    biUnion_empty, union_empty, hr.treatment, hr.outcome]
+  funext x
+  change _ / _ = _
+  rw [congrFun num x, congrFun den x]
+  rfl
+
+include dc hG in
+private theorem outer_remove {R : Fin 4 → Finset (Fin n)} (hr : Binding R t y)
+    (i : Fin 2) (v : Fin n) (hv : v ∈ R i.succ.succ)
+    (hd : (D i).HoldsSets G (isolateRole R i v))
+    (U : Finset (Fin n)) (hu : U ⊆ {t} ∪ {y}) :
+    qObs M U (R 2) (R 3) = qObs M U (remove R i v 2) (remove R i v 3) := by
+  have hP := bind_isolate hr hv
+  have d := hP.disjoint
+  have hU (j : Fin 5) (hj : j ≠ 0) (hj' : j ≠ 1) : Disjoint U (isolateRole R i v j) := by
+    apply disjoint_of_subset_left hu
+    rw [disjoint_union_left, ← hP.treatment, ← hP.outcome]
+    exact ⟨d 0 j hj.symm, d 1 j hj'.symm⟩
+  have hs : DSep G U {v} (remove R i v 2 ∪ remove R i v 3) ∨
+      DSep G (R (if i = 0 then 3 else 2)) {v} (remove R i v i.succ.succ) := by
+    have shr (Z S : Finset (Fin n)) (h : DSep G ({t} ∪ {y}) Z S) : DSep G U Z S := by
+      exact (sepPart h.symm hu Subset.rfl (union_subset_union hu Subset.rfl)).symm
+    rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
+    all_goals
+      simp only [D, Matrix.cons_val_zero, Matrix.cons_val_one, Crit.HoldsSets,
+        Mut.graphSets, roleUnion, List.toFinset_cons, List.toFinset_nil,
+        biUnion_insert, biUnion_empty, union_empty, bar_empty, under_empty,
+        hP.treatment, hP.outcome] at hd
+      exact hd.imp_left (shr _ _)
+  rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
+  · change qObs M U (R 2) (R 3) = qObs M U (R 2 \ {v}) (R 3)
+    have ea : (R 2 \ {v}) ∪ {v} = R 2 := sdiff_union_of_subset (singleton_subset_iff.mpr hv)
+    conv_lhs => rw [← ea]
+    apply qObs_drop M dc hG
+      (by exact d 4 2 (by decide)) (by exact d 4 3 (by decide))
+      (hU 4 (by decide) (by decide)).symm (by exact d 2 3 (by decide))
+      (hU 2 (by decide) (by decide)) (hU 3 (by decide) (by decide))
+    exact hs.imp_right DSep.symm
+  · change qObs M U (R 2) (R 3) = qObs M U (R 2) (R 3 \ {v})
+    rw [qObs_swap M (hr.disjoint 2 3 (by decide)),
+      qObs_swap M (disjoint_of_subset_right sdiff_subset (hr.disjoint 2 3 (by decide)))]
+    have ea : (R 3 \ {v}) ∪ {v} = R 3 := sdiff_union_of_subset (singleton_subset_iff.mpr hv)
+    conv_lhs => rw [← ea]
+    apply qObs_drop M dc hG
+      (by exact d 4 3 (by decide)) (by exact d 4 2 (by decide))
+      (hU 4 (by decide) (by decide)).symm (by exact d 3 2 (by decide))
+      (hU 3 (by decide) (by decide)) (hU 2 (by decide) (by decide))
+    change DSep G U {v} ((R 3 \ {v}) ∪ R 2) ∨ DSep G {v} (R 2) (R 3 \ {v})
+    change DSep G U {v} (R 2 ∪ (R 3 \ {v})) ∨ DSep G (R 2) {v} (R 3 \ {v}) at hs
+    exact hs.imp (fun h => by simpa only [union_comm] using h) DSep.symm
+
+end
+
+noncomputable section
+set_option maxHeartbeats 2000000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι} {A B C D U : Finset ι}
+variable (M : Model G V) (dc : DoCalculus ι V) (hG : Acyclic G)
+include dc hG
+
+theorem qObs_to_value
+    (huI : Disjoint U (A ∪ B)) (huS : Disjoint U (C ∪ D))
+    (hiS : Disjoint (A ∪ B) (C ∪ D))
+    (h : DSep (under G (A ∪ B)) U (A ∪ B) (C ∪ D)) :
+    qObs M U (A ∪ C) (B ∪ D) = value M ∅ U A B C D := by
+  unfold qObs value
+  rw [union_empty, show (A ∪ C) ∪ (B ∪ D) = (A ∪ B) ∪ (C ∪ D) by ac_rfl,
+    exchange M dc hG h huI huS hiS]
+
+end
+
+noncomputable section
+set_option maxHeartbeats 2000000
+set_option maxRecDepth 4000
+variable {n : ℕ} {t y : Fin n} {G : Graph (Fin n)}
+variable {V : Fin n → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable (M : Model G V) (dc : DoCalculus (Fin n) V) (hG : Acyclic G)
+
+private theorem regroup_six (P : Fin 6 → Finset (Fin n)) :
+    regroup ![[0], [1], [2], [3], [4], [5]] P = P := by
+  funext i
+  have hi : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 := by revert i; decide
+  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [regroup, roleUnion]
+
+include dc hG in
+private theorem outer_step {R : Fin 4 → Finset (Fin n)} (hr : Binding R t y)
+    (hstep : ∀ (Q : Fin 6 → Finset (Fin n)), Binding Q t y → H_1 n G Q →
+      value M ∅ ({t} ∪ {y}) (Q 2) (Q 3) (Q 4) (Q 5) =
+        value M ∅ {t} (Q 2) (Q 3) (Q 4) (Q 5) * M.effect t y)
+    (hc : GraphCond.viaTwo 0 1 W_1 ![[0], [1], [2], [3], [4], [5]] H_1 n G R) :
+    qObs M ({t} ∪ {y}) (R 2) (R 3) = qObs M {t} (R 2) (R 3) * M.effect t y := by
+  obtain ⟨S,hS,S',hS',hw,hm⟩ := hc
+  let P := isolateSet (isolateSet R 0 S) 1 S'
+  have hp : Binding P t y := bind_split (bind_split hr 0 hS) 1 hS'
+  change W_1.HoldsSets G P at hw
+  change H_1 n G (regroup ![[0],[1],[2],[3],[4],[5]] P) at hm
+  rw [regroup_six] at hm
+  have ea : P 2 ∪ P 4 = R 2 := by
+    change (R 2 \ S) ∪ S = R 2
+    exact sdiff_union_of_subset hS
+  have eb : P 3 ∪ P 5 = R 3 := by
+    change (R 3 \ S') ∪ S' = R 3
+    exact sdiff_union_of_subset hS'
+  simp only [W_1, Crit.HoldsSets, Mut.graphSets, roleUnion, List.toFinset_cons,
     List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty, bar_empty,
-    under_empty] at hw
-  change DSep G (R 0) ((R 2 \ J) ∪ (R 3 \ K)) (J ∪ K) at hw
-  rw [hr.treatment] at hw
-  have hm := cancelled M dc hG hp hc
-  change ∀ x, mix M (R 2 \ J) (R 3 \ K) J K (R 1) (R 0) x = M.effect t y x at hm
-  rw [hr.treatment, hr.outcome] at hm
-  obtain ⟨hty, hta, htb, hya, hyb, hab⟩ := four hr
-  have hd : Disjoint ((R 2 \ J) ∪ (R 3 \ K)) (J ∪ K) := by
-    rw [disjoint_union_left, disjoint_union_right, disjoint_union_right]
-    exact ⟨⟨sdiff_disjoint, disjoint_of_subset_left sdiff_subset
-        (disjoint_of_subset_right hk hab)⟩,
-      disjoint_of_subset_left sdiff_subset (disjoint_of_subset_right hj hab.symm),
-      sdiff_disjoint⟩
-  have hjk := disjoint_of_subset_left hj (disjoint_of_subset_right hk hab)
-  have e := scaled_shared M dc hG
-    (show t ∉ (R 2 \ J) ∪ (R 3 \ K) by simp [hta, htb])
-    (show t ∉ J ∪ K by simp [mt (@hj t) hta, mt (@hk t) htb])
-    (show y ∉ J ∪ K by simp [mt (@hj y) hya, mt (@hk y) hyb])
-    hty hd hjk hw hm
-  rwa [sdiff_union_of_subset hj, sdiff_union_of_subset hk] at e
+    hp.treatment, hp.outcome] at hw
+  have d := hp.disjoint
+  have red (U : Finset (Fin n)) (hu : U ⊆ {t} ∪ {y}) :
+      qObs M U (R 2) (R 3) = value M ∅ U (P 2) (P 3) (P 4) (P 5) := by
+    rw [← ea, ← eb]
+    apply qObs_to_value M dc hG
+    · apply disjoint_of_subset_left hu
+      rw [← hp.treatment, ← hp.outcome]
+      exact jd (dj (d 0 2 (by decide)) (d 0 3 (by decide)))
+        (dj (d 1 2 (by decide)) (d 1 3 (by decide)))
+    · apply disjoint_of_subset_left hu
+      rw [← hp.treatment, ← hp.outcome]
+      exact jd (dj (d 0 4 (by decide)) (d 0 5 (by decide)))
+        (dj (d 1 4 (by decide)) (d 1 5 (by decide)))
+    · exact jd (dj (d 2 4 (by decide)) (d 2 5 (by decide)))
+        (dj (d 3 4 (by decide)) (d 3 5 (by decide)))
+    · exact (sepPart hw hu Subset.rfl (union_subset_union hu Subset.rfl)).symm
+  rw [red _ Subset.rfl, red _ subset_union_left]
+  exact hstep P hp hm
 
-
-private theorem via_parts (hr : Binding P t y)
-    (hw : W_1.HoldsSets G P ∨ W_2.HoldsSets G P) :
-    Scaled M t y (q M t y (P 2 ∪ P 4) (P 3 ∪ P 5)) := by
-  have hty : t ≠ y := by
-    simpa [hr.treatment, hr.outcome] using hr.disjoint 0 1 (by decide)
-  have ht (i : Fin 6) (hi : 0 ≠ i) : t ∉ P i := by
-    simpa [hr.treatment] using hr.disjoint 0 i hi
-  have hy (i : Fin 6) (hi : 1 ≠ i) : y ∉ P i := by
-    simpa [hr.outcome] using hr.disjoint 1 i hi
-  simp only [W_1, W_2, Crit.HoldsSets, Mut.graphSets, roleUnion,
-    List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty, union_empty,
-    bar_empty, under_empty, hr.treatment, hr.outcome, mem_singleton, exists_eq_left] at hw
-  rcases hw with ⟨hb, hn, ha, he, h⟩ | ⟨hb, hn, ha, he, h⟩
-  · refine scaled_context M dc hG hty ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hb hn ha he h
-    all_goals first | exact ht _ (by decide) | exact hy _ (by decide)
-                    | exact hr.disjoint _ _ (by decide)
-  · rw [swap_q]
-    refine scaled_context M dc hG hty ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hb hn ha he h
-    all_goals first | exact ht _ (by decide) | exact hy _ (by decide)
-                    | exact hr.disjoint _ _ (by decide)
-
-private theorem baseVia (hr : Binding R t y) {w : Crit 6} {c : GraphCond 4}
-    (hw : w = W_1 ∨ w = W_2)
-    (hc : GraphCond.viaTwo 0 1 w ![[0], [1], [2], [3]] c n G R) :
-    Scaled M t y (q M t y (R 2) (R 3)) := by
-  obtain ⟨J, hj, K, hk, h, _⟩ := hc
-  have hp := bind_split (bind_split hr 0 hj) (Fin.castSucc (1 : Fin 2)) hk
-  have e := via_parts M dc hG hp (by
-    rcases hw with rfl | rfl
-    · exact .inl h
-    · exact .inr h)
-  change J ⊆ R 2 at hj
-  change K ⊆ R 3 at hk
-  change Scaled M t y (q M t y ((R 2 \ J) ∪ J) ((R 3 \ K) ∪ K)) at e
-  rwa [sdiff_union_of_subset hj, sdiff_union_of_subset hk] at e
-
-private theorem scaled_pruned (hr : Binding R t y) (hc : H n G R) :
-    Scaled M t y (q M t y (R 2) (R 3)) := by
-  unfold H at hc
+include dc hG in
+theorem outer_pruned {R : Fin 4 → Finset (Fin n)} (hr : Binding R t y)
+    (hstep : ∀ (Q : Fin 6 → Finset (Fin n)), Binding Q t y → H_1 n G Q →
+      value M ∅ ({t} ∪ {y}) (Q 2) (Q 3) (Q 4) (Q 5) =
+        value M ∅ {t} (Q 2) (Q 3) (Q 4) (Q 5) * M.effect t y)
+    (hc : H n G R) :
+    qObs M ({t} ∪ {y}) (R 2) (R 3) = qObs M {t} (R 2) (R 3) * M.effect t y := by
   induction hc with
-  | base R h =>
-    rcases h with h | h | h | h
-    · exact baseC M dc hG hr h
-    · exact baseCancel M dc hG hr h
-    · exact baseVia M dc hG hr (w := W_1) (.inl rfl) h
-    · exact baseVia M dc hG hr (w := W_2) (.inr rfl) h
+  | base R hc =>
+    rcases hc with hfalse | hs
+    · exact hfalse.elim
+    · exact outer_step M dc hG hr hstep hs
   | step R i v hv hd _ ih =>
-    rw [prune_q M dc hG hr i v hv hd]
+    rw [outer_remove M dc hG hr i v hv hd _ Subset.rfl,
+      outer_remove M dc hG hr i v hv hd _ subset_union_left]
     exact ih (bind_remove hr i v)
 
-end Bindings
+/-- The remaining proof obligation is precisely the six-role interventional stage. -/
+theorem sufficient_of_interventional_stage
+    (hstage : DoCalculusAll → ∀ (n : ℕ) (G : Graph (Fin n)), Acyclic G →
+      ∀ (Q : Fin 6 → Finset (Fin n)) (t y : Fin n), Binding Q t y → H_1 n G Q →
+      ∀ (card : Fin n → ℕ) (M : Model G (fun i => Fin (card i))),
+        value M ∅ ({t} ∪ {y}) (Q 2) (Q 3) (Q 4) (Q 5) =
+          value M ∅ {t} (Q 2) (Q 3) (Q 4) (Q 5) * M.effect t y) :
+    Formula.SetSufficient F H := by
+  intro hdo n G hG R t y hr hc card M x
+  have hs := outer_pruned M (hdo n card) hG hr
+    (fun Q hQ hH => hstage hdo n G hG Q t y hQ hH card M) hc
+  rw [congrFun (eval_F M hr) x]
+  simp only [Pi.div_apply]
+  rw [congrFun hs x]
+  exact mul_div_cancel_left₀ _ (qObs_pos M _ _ _ x).ne'
+
+end
+
+noncomputable section
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 4000
+variable {n : ℕ} {t y : Fin n} {G : Graph (Fin n)}
+variable {V : Fin n → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable (M : Model G V) (dc : DoCalculus (Fin n) V) (hG : Acyclic G)
+
+include dc hG in
+private theorem deep_remove {R : Fin 6 → Finset (Fin n)} (hr : Binding R t y)
+    (i : Fin 4) (v : Fin n) (hv : v ∈ R i.succ.succ)
+    (hd : D_1_1_1 i n G (isolateRole R i v)) :
+    value M {t} {y} (R 2) (R 3) (R 4) (R 5) =
+      value M {t} {y} (remove R i v 2) (remove R i v 3)
+        (remove R i v 4) (remove R i v 5) := by
+  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl
+  · let Q := isolateRole R (0 : Fin 4) v
+    have hq : Binding Q t y := bind_isolate hr hv
+    have d := hq.disjoint
+    change D_1_1_1 0 n G Q at hd
+    simp only [D_1_1_1, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, Matrix.cons_val_succ,
+      GraphCond.or, Crit.sets, Crit.HoldsSets, Mut.graphSets, roleUnion,
+      List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+      union_empty, under_empty, bar_empty] at hd
+    have ea : Q 2 ∪ Q 6 = R 2 := by
+      change (R 2 \ {v}) ∪ {v} = R 2
+      exact sdiff_union_of_subset (singleton_subset_iff.mpr hv)
+    change value M {t} {y} (R 2) (R 3) (R 4) (R 5) =
+      value M {t} {y} (Q 2) (Q 3) (Q 4) (Q 5)
+    conv_lhs => rw [← ea]
+    change value M {t} {y} (Q 2 ∪ Q 6) (Q 3) (Q 4) (Q 5) = _
+    rw [← hq.treatment, ← hq.outcome]
+    apply value_action_rule M dc hG
+    all_goals
+      try { (try simp only [disjoint_union_left, disjoint_union_right,
+        disjoint_empty_left, disjoint_empty_right]); repeat' first | apply And.intro | (apply d; decide) }
+    simpa only [union_assoc, union_left_comm, union_comm] using hd
+  · let Q := isolateRole R (1 : Fin 4) v
+    have hq : Binding Q t y := bind_isolate hr hv
+    have d := hq.disjoint
+    change D_1_1_1 1 n G Q at hd
+    simp only [D_1_1_1, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, Matrix.cons_val_succ,
+      GraphCond.or, Crit.sets, Crit.HoldsSets, Mut.graphSets, roleUnion,
+      List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+      union_empty, under_empty, bar_empty] at hd
+    have ea : Q 3 ∪ Q 6 = R 3 := by
+      change (R 3 \ {v}) ∪ {v} = R 3
+      exact sdiff_union_of_subset (singleton_subset_iff.mpr hv)
+    change value M {t} {y} (R 2) (R 3) (R 4) (R 5) =
+      value M {t} {y} (Q 2) (Q 3) (Q 4) (Q 5)
+    rw [value_swap M _ _ _ _ _ _ (by
+      simp only [disjoint_union_left, disjoint_union_right]
+      exact ⟨⟨hr.disjoint 2 3 (by decide), hr.disjoint 4 3 (by decide)⟩,
+        ⟨hr.disjoint 2 5 (by decide), hr.disjoint 4 5 (by decide)⟩⟩),
+      value_swap M _ _ (Q 2) (Q 3) _ _ (by
+      simp only [disjoint_union_left, disjoint_union_right]
+      exact ⟨⟨d 2 3 (by decide), d 4 3 (by decide)⟩,
+        ⟨d 2 5 (by decide), d 4 5 (by decide)⟩⟩)]
+    conv_lhs => rw [← ea]
+    change value M {t} {y} (Q 3 ∪ Q 6) (Q 2) (Q 5) (Q 4) = _
+    rw [← hq.treatment, ← hq.outcome]
+    apply value_action_rule M dc hG
+    all_goals
+      try { (try simp only [disjoint_union_left, disjoint_union_right,
+        disjoint_empty_left, disjoint_empty_right]); repeat' first | apply And.intro | (apply d; decide) }
+    rcases hd with hs | ⟨⟨h1,h2⟩,hs⟩
+    · left; simpa only [union_assoc, union_left_comm, union_comm] using hs
+    · right; refine ⟨⟨h2,h1⟩, ?_⟩
+      simpa only [union_assoc, union_left_comm, union_comm] using hs
+  · let Q := isolateRole R (2 : Fin 4) v
+    have hq : Binding Q t y := bind_isolate hr hv
+    have d := hq.disjoint
+    change D_1_1_1 2 n G Q at hd
+    simp only [D_1_1_1, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, Matrix.cons_val_succ,
+      GraphCond.or, Crit.sets, GraphCond.somePart] at hd
+    have ec : Q 4 ∪ Q 6 = R 4 := by
+      change (R 4 \ {v}) ∪ {v} = R 4
+      exact sdiff_union_of_subset (singleton_subset_iff.mpr hv)
+    change value M {t} {y} (R 2) (R 3) (R 4) (R 5) =
+      value M {t} {y} (Q 2) (Q 3) (Q 4) (Q 5)
+    conv_lhs => rw [← ec]
+    change value M {t} {y} (Q 2) (Q 3) (Q 4 ∪ Q 6) (Q 5) = _
+    rw [← hq.treatment, ← hq.outcome]
+    apply value_context_rule M dc hG
+    all_goals
+      try { (try simp only [disjoint_union_left, disjoint_union_right,
+        disjoint_empty_left, disjoint_empty_right]); repeat' first | apply And.intro | (apply d; decide) }
+    rcases hd with hs | ⟨S, hS, hw⟩
+    · left
+      simp only [Crit.HoldsSets, Mut.graphSets, roleUnion,
+        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+        union_empty, under_empty, bar_empty] at hs
+      simpa only [union_assoc, union_left_comm, union_comm] using hs
+    · right
+      change S ⊆ Q 3 at hS
+      let Qp := isolateSet Q (1 : Fin 5) S
+      have hp : Binding Qp t y := bind_split hq _ hS
+      have dp := hp.disjoint
+      change Crit.HoldsSets G Qp _ at hw
+      simp only [Crit.HoldsSets, Mut.graphSets, roleUnion,
+        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+        union_empty, under_empty, bar_empty] at hw
+      have weight : P M (Qp 6) (Qp 2 ∪ Qp 4) =
+          act M (Qp 2 ∪ (Qp 3 ∪ Qp 7) ∪ Qp 0) (Qp 6) (Qp 4 ∪ Qp 5) := by
+        apply partWeightPost M dc hG
+        all_goals
+          try { apply dp; decide }
+        · simpa only [union_assoc] using hw.1
+        · simpa only [union_assoc] using hw.2.1
+        · simpa only [union_assoc] using hw.2.2.1
+        · simpa only [union_assoc] using hw.2.2.2.1
+        · simpa only [union_assoc] using hw.2.2.2.2
+      change P M (Q 6) (Q 2 ∪ Q 4) =
+        act M (Q 2 ∪ ((Q 3 \ S) ∪ S) ∪ Q 0) (Q 6) (Q 4 ∪ Q 5) at weight
+      rw [sdiff_union_of_subset hS] at weight
+      exact weight
+  · let Q := isolateRole R (3 : Fin 4) v
+    have hq : Binding Q t y := bind_isolate hr hv
+    have d := hq.disjoint
+    change D_1_1_1 3 n G Q at hd
+    simp only [D_1_1_1, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, Matrix.cons_val_succ,
+      GraphCond.or, Crit.sets, GraphCond.somePart] at hd
+    have ec : Q 5 ∪ Q 6 = R 5 := by
+      change (R 5 \ {v}) ∪ {v} = R 5
+      exact sdiff_union_of_subset (singleton_subset_iff.mpr hv)
+    change value M {t} {y} (R 2) (R 3) (R 4) (R 5) =
+      value M {t} {y} (Q 2) (Q 3) (Q 4) (Q 5)
+    rw [value_swap M _ _ _ _ _ _ (by
+      simp only [disjoint_union_left, disjoint_union_right]
+      exact ⟨⟨hr.disjoint 2 3 (by decide), hr.disjoint 4 3 (by decide)⟩,
+        ⟨hr.disjoint 2 5 (by decide), hr.disjoint 4 5 (by decide)⟩⟩),
+      value_swap M _ _ (Q 2) (Q 3) _ _ (by
+      simp only [disjoint_union_left, disjoint_union_right]
+      exact ⟨⟨d 2 3 (by decide), d 4 3 (by decide)⟩,
+        ⟨d 2 5 (by decide), d 4 5 (by decide)⟩⟩)]
+    conv_lhs => rw [← ec]
+    change value M {t} {y} (Q 3) (Q 2) (Q 5 ∪ Q 6) (Q 4) = _
+    rw [← hq.treatment, ← hq.outcome]
+    apply value_context_rule M dc hG
+    all_goals
+      try { (try simp only [disjoint_union_left, disjoint_union_right,
+        disjoint_empty_left, disjoint_empty_right]); repeat' first | apply And.intro | (apply d; decide) }
+    rcases hd with hs | ⟨S, hS, hw⟩
+    · left
+      simp only [Crit.HoldsSets, Mut.graphSets, roleUnion,
+        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+        union_empty, under_empty, bar_empty] at hs
+      simpa only [union_assoc, union_left_comm, union_comm] using hs
+    · right
+      change S ⊆ Q 2 at hS
+      let Qp := isolateSet Q (0 : Fin 5) S
+      have hp : Binding Qp t y := bind_split hq _ hS
+      have dp := hp.disjoint
+      change Crit.HoldsSets G Qp _ at hw
+      simp only [Crit.HoldsSets, Mut.graphSets, roleUnion,
+        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+        union_empty, under_empty, bar_empty] at hw
+      have weight : P M (Qp 6) (Qp 3 ∪ Qp 5) =
+          act M (Qp 3 ∪ (Qp 2 ∪ Qp 7) ∪ Qp 0) (Qp 6) (Qp 5 ∪ Qp 4) := by
+        apply partWeightPost M dc hG
+        all_goals
+          try { apply dp; decide }
+        · simpa only [union_assoc] using hw.1
+        · simpa only [union_assoc] using hw.2.1
+        · simpa only [union_assoc] using hw.2.2.1
+        · simpa only [union_assoc] using hw.2.2.2.1
+        · simpa only [union_assoc] using hw.2.2.2.2
+      change P M (Q 6) (Q 3 ∪ Q 5) =
+        act M (Q 3 ∪ ((Q 2 \ S) ∪ S) ∪ Q 0) (Q 6) (Q 5 ∪ Q 4) at weight
+      rw [sdiff_union_of_subset hS] at weight
+      exact weight
+
+include dc hG in
+private theorem deep_pruned {R : Fin 6 → Finset (Fin n)} (hr : Binding R t y)
+    (hc : GraphCond.PrunedBy C_1_1_1.sets D_1_1_1 n G R) :
+    value M {t} {y} (R 2) (R 3) (R 4) (R 5) = M.effect t y := by
+  induction hc with
+  | base R hc => exact deep_base M hG hr hc
+  | step R i v hv hd _ ih =>
+    rw [deep_remove M dc hG hr i v hv hd]
+    exact ih (bind_remove hr i v)
+
+end
+
+noncomputable section
+set_option maxHeartbeats 200000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι} {A B C D : Finset ι} {f g : Fn V}
+variable (M : Model G V)
+
+theorem av_independent (hab : Disjoint A B) (hw : P M B A = P M B ∅)
+    (f : Fn V) : av M (A ∪ B) ∅ f = av M A ∅ (av M B ∅ f) := by
+  rw [av_split0 M hab, av_change M hw]
+
+theorem four_average
+    (hab : Disjoint A B) (hcd : Disjoint C D) (hbc : Disjoint B C)
+    (hw : P M B A = P M B ∅) (hv : P M D C = P M D ∅) (f : Fn V) :
+    av M (A ∪ B) ∅ (av M (C ∪ D) ∅ f) =
+      av M A ∅ (av M C ∅ (av M B ∅ (av M D ∅ f))) := by
+  rw [av_independent M hab hw, av_independent M hcd hv, av_comm0 M hbc]
+
+theorem four_product
+    (hab : Disjoint A B) (hcd : Disjoint C D) (hbc : Disjoint B C)
+    (hba : Disjoint B A) (hda : Disjoint D A) (hdc : Disjoint D C)
+    (hac : Disjoint A C) (hbd : Disjoint B D)
+    (hw : P M B A = P M B ∅) (hv : P M D C = P M D ∅)
+    (hfA : Free A f) (hfC : Free C f) (hgB : Free B g) (hgD : Free D g) :
+    av M (A ∪ B) ∅ (av M (C ∪ D) ∅ (f * g)) =
+      av M (A ∪ B) ∅ (av M (C ∪ D) ∅ f) * av M A ∅ (av M C ∅ g) := by
+  rw [four_average M hab hcd hbc hw hv,
+    show f * g = g * f by exact mul_comm _ _,
+    av_mul M hgD, av_mul M hgB,
+    mul_comm g,
+    av_mul M (av_free M (de hbc.symm)
+      (av_free M (de hdc.symm) hfC)),
+    av_mul M (av_free M (de hba.symm)
+      (av_free M (de hda.symm) hfA)),
+    four_average M hab hcd hbc hw hv,
+    av_const M (disjoint_empty_right _) (av_free M (de hbc.symm)
+      (av_free M (de hdc.symm) hfC)),
+    av_const M (disjoint_empty_right _) (av_free M (de hba.symm)
+      (av_free M (de hda.symm) hfA))]
+
+end
+
+noncomputable section
+set_option maxHeartbeats 500000
+set_option maxRecDepth 4000
+variable {n : ℕ} {t y : Fin n} {G : Graph (Fin n)}
+variable {V : Fin n → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable (M : Model G V) (dc : DoCalculus (Fin n) V) (hG : Acyclic G)
+
+include dc hG in
+private theorem joint_context_left {Q : Fin 7 → Finset (Fin n)}
+    (hq : Binding Q t y) (hd : D_1 2 n G Q)
+    (U : Finset (Fin n)) (hu : U ⊆ {t} ∪ {y}) :
+    value M ∅ U (Q 2) (Q 3) (Q 4 ∪ Q 6) (Q 5) =
+      value M ∅ U (Q 2) (Q 3) (Q 4) (Q 5) := by
+  have d := hq.disjoint
+  have hU (j : Fin 7) (hj : j ≠ 0) (hj' : j ≠ 1) : Disjoint U (Q j) := by
+    apply disjoint_of_subset_left hu
+    rw [← hq.treatment, ← hq.outcome]
+    exact jd (d 0 j hj.symm) (d 1 j hj'.symm)
+  simp only [D_1, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons,
+    GraphCond.or, Crit.sets, GraphCond.somePart] at hd
+  refine value_context_rule (A := Q 2) (B := Q 3) (C := Q 4)
+    (D := Q 5) (E := Q 6) (X := ∅) (U := U) M dc hG ?_ ?_ ?_ ?_ ?_ ?_
+  · simp only [empty_union]
+    exact dj (d 6 2 (by decide)) (dj (d 6 3 (by decide))
+      (dj (d 6 4 (by decide)) (dj (d 6 5 (by decide))
+        (hU 6 (by decide) (by decide)).symm)))
+  · exact jd (dj (d 3 2 (by decide)) (d 3 4 (by decide)))
+      (dj (d 5 2 (by decide)) (d 5 4 (by decide)))
+  · simp only [union_empty]
+    exact jd (hU 2 (by decide) (by decide)).symm (hU 3 (by decide) (by decide)).symm
+  · simp only [union_empty]
+    exact jd (dj (d 2 4 (by decide)) (d 2 5 (by decide)))
+      (dj (d 3 4 (by decide)) (d 3 5 (by decide)))
+  · exact dj (hU 4 (by decide) (by decide)) (hU 5 (by decide) (by decide))
+  · rcases hd with hs | ⟨S, hS, hw⟩
+    · left
+      simp only [Crit.HoldsSets, Mut.graphSets, roleUnion,
+        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+        union_empty, under_empty, bar_empty, hq.treatment, hq.outcome] at hs
+      have hs' := (sepPart hs.symm hu Subset.rfl (union_subset_union hu Subset.rfl)).symm
+      simpa only [empty_union, union_empty, union_assoc, union_left_comm, union_comm] using hs'
+    · right
+      change S ⊆ Q 3 at hS
+      let Qp := isolateSet Q (1 : Fin 5) S
+      have hp : Binding Qp t y := bind_split hq _ hS
+      have dp := hp.disjoint
+      change Crit.HoldsSets G Qp _ at hw
+      simp only [Crit.HoldsSets, Mut.graphSets, roleUnion,
+        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+        union_empty, under_empty, bar_empty] at hw
+      have weight : P M (Qp 6) (Qp 2 ∪ Qp 4) =
+          act M (Qp 2 ∪ Qp 3 ∪ Qp 7) (Qp 6) (Qp 4 ∪ Qp 5) := by
+        apply partWeight (A := Qp 2) (B := Qp 3) (F := Qp 7) M dc hG
+          (dp 6 2 (by decide)) (dp 6 3 (by decide)) (dp 6 7 (by decide))
+          (dp 6 4 (by decide)) (dp 6 5 (by decide)) (dp 2 3 (by decide))
+          (dp 2 7 (by decide)) (dp 2 4 (by decide)) (dp 2 5 (by decide))
+          (dp 3 7 (by decide)) (dp 3 4 (by decide)) (dp 3 5 (by decide))
+          (dp 7 4 (by decide)) (dp 7 5 (by decide)) (dp 4 5 (by decide))
+        · simpa only [union_assoc] using hw.1
+        · simpa only [union_assoc] using hw.2.1
+        · simpa only [union_assoc] using hw.2.2.1
+        · simpa only [union_assoc] using hw.2.2.2
+      change P M (Q 6) (Q 2 ∪ Q 4) =
+        act M (Q 2 ∪ (Q 3 \ S) ∪ S) (Q 6) (Q 4 ∪ Q 5) at weight
+      rw [union_assoc, sdiff_union_of_subset hS] at weight
+      simpa only [union_empty] using weight
+
+include dc hG in
+private theorem joint_context_right {Q : Fin 7 → Finset (Fin n)}
+    (hq : Binding Q t y) (hd : D_1 3 n G Q)
+    (U : Finset (Fin n)) (hu : U ⊆ {t} ∪ {y}) :
+    value M ∅ U (Q 3) (Q 2) (Q 5 ∪ Q 6) (Q 4) =
+      value M ∅ U (Q 3) (Q 2) (Q 5) (Q 4) := by
+  have d := hq.disjoint
+  have hU (j : Fin 7) (hj : j ≠ 0) (hj' : j ≠ 1) : Disjoint U (Q j) := by
+    apply disjoint_of_subset_left hu
+    rw [← hq.treatment, ← hq.outcome]
+    exact jd (d 0 j hj.symm) (d 1 j hj'.symm)
+  simp only [D_1, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons,
+    GraphCond.or, Crit.sets, GraphCond.somePart] at hd
+  refine value_context_rule (A := Q 3) (B := Q 2) (C := Q 5)
+    (D := Q 4) (E := Q 6) (X := ∅) (U := U) M dc hG ?_ ?_ ?_ ?_ ?_ ?_
+  · simp only [empty_union]
+    exact dj (d 6 3 (by decide)) (dj (d 6 2 (by decide))
+      (dj (d 6 5 (by decide)) (dj (d 6 4 (by decide))
+        (hU 6 (by decide) (by decide)).symm)))
+  · exact jd (dj (d 2 3 (by decide)) (d 2 5 (by decide)))
+      (dj (d 4 3 (by decide)) (d 4 5 (by decide)))
+  · simp only [union_empty]
+    exact jd (hU 3 (by decide) (by decide)).symm (hU 2 (by decide) (by decide)).symm
+  · simp only [union_empty]
+    exact jd (dj (d 3 5 (by decide)) (d 3 4 (by decide)))
+      (dj (d 2 5 (by decide)) (d 2 4 (by decide)))
+  · exact dj (hU 5 (by decide) (by decide)) (hU 4 (by decide) (by decide))
+  · rcases hd with hs | ⟨S, hS, hw⟩
+    · left
+      simp only [Crit.HoldsSets, Mut.graphSets, roleUnion,
+        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+        union_empty, under_empty, bar_empty, hq.treatment, hq.outcome] at hs
+      have hs' := (sepPart hs.symm hu Subset.rfl (union_subset_union hu Subset.rfl)).symm
+      simpa only [empty_union, union_empty, union_assoc, union_left_comm, union_comm] using hs'
+    · right
+      change S ⊆ Q 2 at hS
+      let Qp := isolateSet Q (0 : Fin 5) S
+      have hp : Binding Qp t y := bind_split hq _ hS
+      have dp := hp.disjoint
+      change Crit.HoldsSets G Qp _ at hw
+      simp only [Crit.HoldsSets, Mut.graphSets, roleUnion,
+        List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+        union_empty, under_empty, bar_empty] at hw
+      have weight : P M (Qp 6) (Qp 3 ∪ Qp 5) =
+          act M (Qp 3 ∪ Qp 2 ∪ Qp 7) (Qp 6) (Qp 5 ∪ Qp 4) := by
+        apply partWeight (A := Qp 3) (B := Qp 2) (F := Qp 7) M dc hG
+          (dp 6 3 (by decide)) (dp 6 2 (by decide)) (dp 6 7 (by decide))
+          (dp 6 5 (by decide)) (dp 6 4 (by decide)) (dp 3 2 (by decide))
+          (dp 3 7 (by decide)) (dp 3 5 (by decide)) (dp 3 4 (by decide))
+          (dp 2 7 (by decide)) (dp 2 5 (by decide)) (dp 2 4 (by decide))
+          (dp 7 5 (by decide)) (dp 7 4 (by decide)) (dp 5 4 (by decide))
+        · simpa only [union_assoc] using hw.1
+        · simpa only [union_assoc] using hw.2.1
+        · simpa only [union_assoc] using hw.2.2.1
+        · simpa only [union_assoc] using hw.2.2.2
+      change P M (Q 6) (Q 3 ∪ Q 5) =
+        act M (Q 3 ∪ (Q 2 \ S) ∪ S) (Q 6) (Q 5 ∪ Q 4) at weight
+      rw [union_assoc, sdiff_union_of_subset hS] at weight
+      simpa only [union_empty] using weight
+
+include dc hG in
+private theorem joint_remove {R : Fin 6 → Finset (Fin n)} (hr : Binding R t y)
+    (i : Fin 4) (v : Fin n) (hv : v ∈ R i.succ.succ)
+    (hd : D_1 i n G (isolateRole R i v))
+    (U : Finset (Fin n)) (hu : U ⊆ {t} ∪ {y}) :
+    value M ∅ U (R 2) (R 3) (R 4) (R 5) =
+      value M ∅ U (remove R i v 2) (remove R i v 3)
+        (remove R i v 4) (remove R i v 5) := by
+  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl
+  · exact hd.elim
+  · exact hd.elim
+  · let Q := isolateRole R (2 : Fin 4) v
+    have hq : Binding Q t y := bind_isolate hr hv
+    have d := hq.disjoint
+    have ec : Q 4 ∪ Q 6 = R 4 := by
+      change (R 4 \ {v}) ∪ {v} = R 4
+      exact sdiff_union_of_subset (singleton_subset_iff.mpr hv)
+    change value M ∅ U (R 2) (R 3) (R 4) (R 5) =
+      value M ∅ U (Q 2) (Q 3) (Q 4) (Q 5)
+    conv_lhs => rw [← ec]
+    change value M ∅ U (Q 2) (Q 3) (Q 4 ∪ Q 6) (Q 5) = _
+    exact joint_context_left M dc hG hq hd U hu
+  · let Q := isolateRole R (3 : Fin 4) v
+    have hq : Binding Q t y := bind_isolate hr hv
+    have d := hq.disjoint
+    have ec : Q 5 ∪ Q 6 = R 5 := by
+      change (R 5 \ {v}) ∪ {v} = R 5
+      exact sdiff_union_of_subset (singleton_subset_iff.mpr hv)
+    change value M ∅ U (R 2) (R 3) (R 4) (R 5) =
+      value M ∅ U (Q 2) (Q 3) (Q 4) (Q 5)
+    rw [value_swap M _ _ _ _ _ _ (by
+      simp only [disjoint_union_left, disjoint_union_right]
+      exact ⟨⟨hr.disjoint 2 3 (by decide), hr.disjoint 4 3 (by decide)⟩,
+        ⟨hr.disjoint 2 5 (by decide), hr.disjoint 4 5 (by decide)⟩⟩),
+      value_swap M _ _ (Q 2) (Q 3) _ _ (by
+      simp only [disjoint_union_left, disjoint_union_right]
+      exact ⟨⟨d 2 3 (by decide), d 4 3 (by decide)⟩,
+        ⟨d 2 5 (by decide), d 4 5 (by decide)⟩⟩)]
+    conv_lhs => rw [← ec]
+    change value M ∅ U (Q 3) (Q 2) (Q 5 ∪ Q 6) (Q 4) = _
+    exact joint_context_right M dc hG hq hd U hu
+
+end
+
+noncomputable section
+set_option maxHeartbeats 200000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι} {A B X U S : Finset ι} {f : Fn V}
+
+theorem Free.subset (hf : Free A f) (h : B ⊆ A) : Free B f := by
+  intro x z hz
+  exact hf x z (mem_filter.mpr ⟨mem_univ _, fun j hj => (mem_filter.mp hz).2 j (fun e => hj (h e))⟩)
+
+theorem Free.union (hf : Free A f) (hg : Free B f) : Free (A ∪ B) f := by
+  intro x z hz
+  let w : ∀ j, V j := fun j => if j ∈ A then z j else x j
+  have e₁ : w ∈ off A x := mem_filter.mpr ⟨mem_univ _, fun j hj => by simp [w, hj]⟩
+  have e₂ : z ∈ off B w := by
+    apply mem_filter.mpr
+    refine ⟨mem_univ _, fun j hj => ?_⟩
+    by_cases ha : j ∈ A
+    · simp [w, ha]
+    · simpa [w, ha] using (mem_filter.mp hz).2 j (by simp [ha,hj])
+  exact (hg w z e₂).trans (hf x w e₁)
+
+variable (M : Model G V) (dc : DoCalculus ι V) (hG : Acyclic G)
+include dc hG
+
+theorem kernel_reduce
+    (hAX : Disjoint A X) (hAU : Disjoint A U) (hAB : Disjoint A B)
+    (hAS : Disjoint A S) (hXU : Disjoint X U) (hXB : Disjoint X B)
+    (hXS : Disjoint X S) (hUB : Disjoint U B) (hUS : Disjoint U S)
+    (hBS : Disjoint B S)
+    (hs : DSep (bar G (A ∪ X)) U (A ∪ B) (X ∪ S)) :
+    act M (A ∪ X) U (B ∪ S) = act M (A ∪ X) U S ∧
+      Free A (act M (A ∪ X) U S) := by
+  constructor
+  · apply act_obs M dc hG (jd hAU hXU) (jd hAB hXB) (jd hAS hXS) hUB hUS hBS
+    apply sepPart hs subset_union_right
+    · intro i hi; simp only [mem_union] at hi ⊢; tauto
+    · intro i hi; simp only [mem_union] at hi ⊢; tauto
+  · apply action_free_subset M dc hG hAU hAX hAS hXU hXS hUS
+    exact sepFirst hs
+
+end
+
+noncomputable section
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 4000
+variable {n : ℕ} {t y : Fin n} {G : Graph (Fin n)}
+variable {V : Fin n → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable (M : Model G V) (dc : DoCalculus (Fin n) V) (hG : Acyclic G)
+
+include dc hG in
+private theorem cancellation_kernels {Q : Fin 10 → Finset (Fin n)}
+    (hq : Binding Q t y) (hw : W_1_1_1.HoldsSets G Q) :
+    let I := (Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)
+    let f := act M I (Q 0) (Q 8 ∪ Q 9)
+    let g := act M (I ∪ Q 0) (Q 1) (Q 4 ∪ Q 5)
+    (act M I (Q 0 ∪ Q 1) ((Q 4 ∪ Q 5) ∪ (Q 8 ∪ Q 9)) = f * g) ∧
+    (act M I (Q 0) ((Q 4 ∪ Q 5) ∪ (Q 8 ∪ Q 9)) = f) ∧
+    Free (Q 2 ∪ Q 4) f ∧ Free (Q 3 ∪ Q 5) f ∧
+    Free (Q 6 ∪ Q 8) g ∧ Free (Q 7 ∪ Q 9) g := by
+  dsimp only
+  have d := hq.disjoint
+  simp only [W_1_1_1, Crit.HoldsSets, Mut.graphSets, roleUnion,
+    List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+    union_empty, under_empty, bar_empty] at hw
+  have hF := hw.2.1
+  have hK := hw.2.2.1
+  have redF : act M ((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) (Q 0)
+      ((Q 4 ∪ Q 5) ∪ (Q 8 ∪ Q 9)) =
+      act M ((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) (Q 0) (Q 8 ∪ Q 9) ∧
+      Free (Q 2 ∪ Q 3)
+        (act M ((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) (Q 0) (Q 8 ∪ Q 9)) := by
+    apply kernel_reduce M dc hG
+    all_goals
+      try { (try simp only [disjoint_union_left, disjoint_union_right]); repeat' first | apply And.intro | (apply d; decide) }
+    simpa only [union_assoc, union_left_comm, union_comm] using hF
+  have redK : act M ((Q 6 ∪ Q 7) ∪ (Q 2 ∪ Q 3 ∪ Q 0)) (Q 1)
+      ((Q 8 ∪ Q 9) ∪ (Q 4 ∪ Q 5)) =
+      act M ((Q 6 ∪ Q 7) ∪ (Q 2 ∪ Q 3 ∪ Q 0)) (Q 1) (Q 4 ∪ Q 5) ∧
+      Free (Q 6 ∪ Q 7)
+        (act M ((Q 6 ∪ Q 7) ∪ (Q 2 ∪ Q 3 ∪ Q 0)) (Q 1) (Q 4 ∪ Q 5)) := by
+    apply kernel_reduce M dc hG
+    all_goals
+      try { (try simp only [disjoint_union_left, disjoint_union_right]); repeat' first | apply And.intro | (apply d; decide) }
+    simpa only [union_assoc, union_left_comm, union_comm] using hK
+  have redK' : act M (((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) ∪ Q 0) (Q 1)
+      ((Q 4 ∪ Q 5) ∪ (Q 8 ∪ Q 9)) =
+      act M (((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) ∪ Q 0) (Q 1) (Q 4 ∪ Q 5) := by
+    simpa only [union_assoc, union_left_comm, union_comm] using redK.1
+  have fg : act M ((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) (Q 1)
+      (Q 0 ∪ ((Q 4 ∪ Q 5) ∪ (Q 8 ∪ Q 9))) =
+      act M (((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) ∪ Q 0) (Q 1)
+        ((Q 4 ∪ Q 5) ∪ (Q 8 ∪ Q 9)) := by
+    apply act_exchange M dc hG
+    all_goals
+      try { (try simp only [disjoint_union_left, disjoint_union_right]); repeat' first | apply And.intro | (apply d; decide) }
+    simpa only [union_assoc, union_left_comm, union_comm] using hw.1.symm
+  refine ⟨?_, redF.1, ?_, ?_, ?_, ?_⟩
+  · rw [act_chain, redF.1, fg, redK']
+  · apply Free.union (redF.2.subset subset_union_left)
+    apply act_free M
+    all_goals
+      simp only [disjoint_union_left, disjoint_union_right]
+      repeat' first | apply And.intro | (apply d; decide)
+  · apply Free.union (redF.2.subset subset_union_right)
+    apply act_free M
+    all_goals
+      simp only [disjoint_union_left, disjoint_union_right]
+      repeat' first | apply And.intro | (apply d; decide)
+  · have h : Free (Q 6)
+        (act M (((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) ∪ Q 0) (Q 1) (Q 4 ∪ Q 5)) := by
+      simpa only [union_assoc, union_left_comm, union_comm] using redK.2.subset subset_union_left
+    apply Free.union h
+    apply act_free M
+    all_goals
+      simp only [disjoint_union_left, disjoint_union_right]
+      repeat' first | apply And.intro | (apply d; decide)
+  · have h : Free (Q 7)
+        (act M (((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) ∪ Q 0) (Q 1) (Q 4 ∪ Q 5)) := by
+      simpa only [union_assoc, union_left_comm, union_comm] using redK.2.subset subset_union_right
+    apply Free.union h
+    apply act_free M
+    all_goals
+      simp only [disjoint_union_left, disjoint_union_right]
+      repeat' first | apply And.intro | (apply d; decide)
+
+end
+
+noncomputable section
+set_option maxHeartbeats 1000000
+variable {ι : Type} [Fintype ι] [DecidableEq ι]
+variable {V : ι → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable {G : Graph ι} {A B C D : Finset ι} {g : Fn V}
+variable (M : Model G V)
+
+theorem four_drop (hab : Disjoint A B) (hcd : Disjoint C D) (hbc : Disjoint B C)
+    (hw : P M B A = P M B ∅) (hv : P M D C = P M D ∅)
+    (hgB : Free B g) (hgD : Free D g) :
+    av M (A ∪ B) ∅ (av M (C ∪ D) ∅ g) = av M A ∅ (av M C ∅ g) := by
+  rw [four_average M hab hcd hbc hw hv,
+    av_const M (disjoint_empty_right _) hgD,
+    av_const M (disjoint_empty_right _) hgB]
+
+end
+
+noncomputable section
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 4000
+variable {n : ℕ} {t y : Fin n} {G : Graph (Fin n)}
+variable {V : Fin n → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable (M : Model G V) (dc : DoCalculus (Fin n) V) (hG : Acyclic G)
+
+include dc hG in
+private theorem cancellation_value {Q : Fin 10 → Finset (Fin n)}
+    (hq : Binding Q t y) (hw : W_1_1_1.HoldsSets G Q) :
+    value M ∅ ({t} ∪ {y}) (Q 2 ∪ Q 6) (Q 3 ∪ Q 7) (Q 4 ∪ Q 8) (Q 5 ∪ Q 9) =
+      value M ∅ {t} (Q 2 ∪ Q 6) (Q 3 ∪ Q 7) (Q 4 ∪ Q 8) (Q 5 ∪ Q 9) *
+        value M {t} {y} (Q 2 ∪ Q 6) (Q 3 ∪ Q 7) (Q 4) (Q 5) := by
+  have d := hq.disjoint
+  have hk := cancellation_kernels M dc hG hq hw
+  dsimp only at hk
+  have hab := hw
+  simp only [W_1_1_1, Crit.HoldsSets, Mut.graphSets, roleUnion,
+    List.toFinset_cons, List.toFinset_nil, biUnion_insert, biUnion_empty,
+    union_empty, under_empty, bar_empty] at hab
+  have w₁ : P M (Q 6 ∪ Q 8) (Q 2 ∪ Q 4) = P M (Q 6 ∪ Q 8) ∅ := by
+    apply indep M dc hG hab.2.2.2.1.symm
+    simp only [disjoint_union_left, disjoint_union_right]
+    repeat' first | apply And.intro | (apply d; decide)
+  have w₂ : P M (Q 7 ∪ Q 9) (Q 3 ∪ Q 5) = P M (Q 7 ∪ Q 9) ∅ := by
+    apply indep M dc hG hab.2.2.2.2.symm
+    simp only [disjoint_union_left, disjoint_union_right]
+    repeat' first | apply And.intro | (apply d; decide)
+  have w₃ : P M (Q 6) (Q 2 ∪ Q 4) = P M (Q 6) ∅ := by
+    apply indep M dc hG (sepFirst hab.2.2.2.1).symm
+    simp only [disjoint_union_left, disjoint_union_right]
+    repeat' first | apply And.intro | (apply d; decide)
+  have w₄ : P M (Q 7) (Q 3 ∪ Q 5) = P M (Q 7) ∅ := by
+    apply indep M dc hG (sepFirst hab.2.2.2.2).symm
+    simp only [disjoint_union_left, disjoint_union_right]
+    repeat' first | apply And.intro | (apply d; decide)
+  have drop : value M {t} {y} (Q 2 ∪ Q 6) (Q 3 ∪ Q 7) (Q 4) (Q 5) =
+      av M (Q 2 ∪ Q 4) ∅ (av M (Q 3 ∪ Q 5) ∅
+        (act M (((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) ∪ Q 0) (Q 1) (Q 4 ∪ Q 5))) := by
+    rw [← hq.treatment, ← hq.outcome]
+    unfold value
+    rw [show (Q 2 ∪ Q 6) ∪ Q 4 = (Q 2 ∪ Q 4) ∪ Q 6 by ac_rfl,
+      show (Q 3 ∪ Q 7) ∪ Q 5 = (Q 3 ∪ Q 5) ∪ Q 7 by ac_rfl,
+      show (Q 2 ∪ Q 6) ∪ (Q 3 ∪ Q 7) ∪ Q 0 =
+        ((Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7)) ∪ Q 0 by ac_rfl]
+    apply four_drop M _ _ _ w₃ w₄ (hk.2.2.2.2.1.subset subset_union_left)
+      (hk.2.2.2.2.2.subset subset_union_left)
+    all_goals
+      simp only [disjoint_union_left, disjoint_union_right]
+      repeat' first | apply And.intro | (apply d; decide)
+  rw [drop, ← hq.treatment, ← hq.outcome]
+  unfold value
+  rw [show (Q 2 ∪ Q 6) ∪ (Q 4 ∪ Q 8) = (Q 2 ∪ Q 4) ∪ (Q 6 ∪ Q 8) by ac_rfl,
+    show (Q 3 ∪ Q 7) ∪ (Q 5 ∪ Q 9) = (Q 3 ∪ Q 5) ∪ (Q 7 ∪ Q 9) by ac_rfl,
+    show (Q 2 ∪ Q 6) ∪ (Q 3 ∪ Q 7) ∪ ∅ = (Q 2 ∪ Q 3) ∪ (Q 6 ∪ Q 7) by simp only [union_empty]; ac_rfl,
+    show (Q 4 ∪ Q 8) ∪ (Q 5 ∪ Q 9) = (Q 4 ∪ Q 5) ∪ (Q 8 ∪ Q 9) by ac_rfl,
+    hk.1, hk.2.1]
+  apply four_product M _ _ _ _ _ _ _ _ w₁ w₂ hk.2.2.1 hk.2.2.2.1 hk.2.2.2.2.1 hk.2.2.2.2.2
+  all_goals
+    simp only [disjoint_union_left, disjoint_union_right]
+    repeat' first | apply And.intro | (apply d; decide)
+
+end
+
+noncomputable section
+set_option maxHeartbeats 1000000
+set_option maxRecDepth 4000
+variable {n : ℕ} {t y : Fin n} {G : Graph (Fin n)}
+variable {V : Fin n → Type} [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)]
+variable (M : Model G V) (dc : DoCalculus (Fin n) V) (hG : Acyclic G)
+
+private theorem bind_ten {Q : Fin 10 → Finset (Fin n)} (hq : Binding Q t y) :
+    Binding (regroup ![[0], [1], [2, 6], [3, 7], [4], [5]] Q) t y := by
+  constructor
+  · simpa [regroup, roleUnion] using hq.treatment
+  · simpa [regroup, roleUnion] using hq.outcome
+  · intro i j hij
+    rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by revert i j; decide) with
+      rfl | rfl | rfl | rfl | rfl | rfl
+    all_goals
+      rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 by revert j; decide) with
+        rfl | rfl | rfl | rfl | rfl | rfl
+    all_goals
+      first | exact (hij rfl).elim |
+        (try simp [regroup, roleUnion, disjoint_union_left, disjoint_union_right];
+         repeat' first | apply And.intro | (apply hq.disjoint; decide))
+
+
+include dc hG in
+private theorem middle_base {R : Fin 8 → Finset (Fin n)} (hr : Binding R t y)
+    (hc : GraphCond.viaTwo 2 3 W_1_1_1 ![[0], [1], [2, 6], [3, 7], [4], [5]]
+      (GraphCond.PrunedBy C_1_1_1.sets D_1_1_1) n G R) :
+    value M ∅ ({t} ∪ {y}) (R 2 ∪ R 6) (R 3 ∪ R 7) (R 4) (R 5) =
+      value M ∅ {t} (R 2 ∪ R 6) (R 3 ∪ R 7) (R 4) (R 5) * M.effect t y := by
+  obtain ⟨S,hS,S',hS',hw,hm⟩ := hc
+  let Q := isolateSet (isolateSet R 2 S) 3 S'
+  have hq : Binding Q t y := bind_split (bind_split hr 2 hS) 3 hS'
+  change W_1_1_1.HoldsSets G Q at hw
+  change GraphCond.PrunedBy C_1_1_1.sets D_1_1_1 n G
+    (regroup ![[0], [1], [2,6], [3,7], [4], [5]] Q) at hm
+  have he := deep_pruned M dc hG (bind_ten hq) hm
+  have he' : value M {t} {y} (Q 2 ∪ Q 6) (Q 3 ∪ Q 7) (Q 4) (Q 5) = M.effect t y := by
+    simpa [regroup, roleUnion] using he
+  have h := cancellation_value M dc hG hq hw
+  rw [he'] at h
+  have ea : Q 4 ∪ Q 8 = R 4 := by
+    change (R 4 \ S) ∪ S = R 4
+    exact sdiff_union_of_subset hS
+  have eb : Q 5 ∪ Q 9 = R 5 := by
+    change (R 5 \ S') ∪ S' = R 5
+    exact sdiff_union_of_subset hS'
+  rw [ea,eb] at h
+  exact h
+
+include dc hG in
+private theorem middle_pruned {R : Fin 8 → Finset (Fin n)} (hr : Binding R t y)
+    (hc : H_1_1 n G R) :
+    value M ∅ ({t} ∪ {y}) (R 2 ∪ R 6) (R 3 ∪ R 7) (R 4) (R 5) =
+      value M ∅ {t} (R 2 ∪ R 6) (R 3 ∪ R 7) (R 4) (R 5) * M.effect t y := by
+  induction hc with
+  | base R hc =>
+    rcases hc with hf | hs
+    · exact hf.elim
+    · exact middle_base M dc hG hr hs
+  | step R i v hv hd _ ih =>
+    have hf : D_1_1 i = .ff := by
+      rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 by omega) with
+        rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    rw [hf] at hd
+    exact hd.elim
+
+private theorem regroup_eight (Q : Fin 8 → Finset (Fin n)) :
+    regroup ![[0], [1], [2], [3], [4], [5], [6], [7]] Q = Q := by
+  funext i
+  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 by revert i; decide) with
+    rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [regroup, roleUnion]
+
+include dc hG in
+private theorem joint_base {R : Fin 6 → Finset (Fin n)} (hr : Binding R t y)
+    (hc : GraphCond.viaTwo 0 1 W_1_1 ![[0],[1],[2],[3],[4],[5],[6],[7]] H_1_1 n G R) :
+    value M ∅ ({t} ∪ {y}) (R 2) (R 3) (R 4) (R 5) =
+      value M ∅ {t} (R 2) (R 3) (R 4) (R 5) * M.effect t y := by
+  obtain ⟨S,hS,S',hS',_,hm⟩ := hc
+  let Q := isolateSet (isolateSet R 0 S) 1 S'
+  have hq : Binding Q t y := bind_split (bind_split hr 0 hS) 1 hS'
+  change H_1_1 n G (regroup ![[0],[1],[2],[3],[4],[5],[6],[7]] Q) at hm
+  rw [regroup_eight] at hm
+  have h := middle_pruned M dc hG hq hm
+  have ea : Q 2 ∪ Q 6 = R 2 := by
+    change (R 2 \ S) ∪ S = R 2
+    exact sdiff_union_of_subset hS
+  have eb : Q 3 ∪ Q 7 = R 3 := by
+    change (R 3 \ S') ∪ S' = R 3
+    exact sdiff_union_of_subset hS'
+  rw [ea,eb] at h
+  exact h
+
+include dc hG in
+private theorem joint_pruned {R : Fin 6 → Finset (Fin n)} (hr : Binding R t y)
+    (hc : H_1 n G R) :
+    value M ∅ ({t} ∪ {y}) (R 2) (R 3) (R 4) (R 5) =
+      value M ∅ {t} (R 2) (R 3) (R 4) (R 5) * M.effect t y := by
+  induction hc with
+  | base R hc =>
+    rcases hc with hf | hs
+    · exact hf.elim
+    · exact joint_base M dc hG hr hs
+  | step R i v hv hd _ ih =>
+    rw [joint_remove M dc hG hr i v hv hd _ Subset.rfl,
+      joint_remove M dc hG hr i v hv hd _ subset_union_left]
+    exact ih (bind_remove hr i v)
+
+end
 
 theorem sufficient : Formula.SetSufficient F H := by
-  intro dc n G hG R t y hr hc card M x
-  obtain ⟨hty, _, _, hya, hyb, _⟩ := four hr
-  simp only [F, Formula.bindSets, biUnion_insert, singleton_biUnion, biUnion_empty,
-    SetFormula.eval_div, SetFormula.eval_sum, SetFormula.eval_mul, SetFormula.eval_prob,
-    hr.treatment, hr.outcome]
-  exact normalize M hG hty (by simp [hya, hyb]) (scaled_pruned M (dc n card) hG hr hc) x
-
+  apply sufficient_of_interventional_stage
+  intro hdo n G hG Q t y hq hc card M
+  exact joint_pruned M (hdo n card) hG hq hc
 
 end IdTheory.Discovered.Shape26
 

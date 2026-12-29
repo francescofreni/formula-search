@@ -45,7 +45,10 @@ Read these files; do not change them:
 - `code/lean/IdTheory/SetCancel.lean`: `isolateSet`, `GraphCond.or`,
   `GraphCond.Pruned`, and `SetVia.lean`: `regroup`, `GraphCond.via`,
   `GraphCond.viaWhole`, and `SetJoint.lean`: `Emptied`,
-  `GraphCond.viaEmptied`, `isolateTwo`, `GraphCond.PrunedJoint`;
+  `GraphCond.viaEmptied`, `isolateTwo`, `GraphCond.PrunedJoint`, and, when
+  `WJ` is a `GraphCond`, `SetPart.lean`: `GraphCond.somePart` (some part of a
+  role satisfies a criterion), and `SetJointPart.lean`:
+  `GraphCond.PrunedJointBy` (`GraphCond.PrunedJoint` with such a `WJ`);
 - the other files of `code/lean/IdTheory/`: `Basic.lean` (models, `marg`,
   `cond`, `doJoint`), `DoCalculus.lean` (`DSep` by moralization, `bar`,
   `under`, the hypothesis `DoCalculus` with Pearl's three rules, already

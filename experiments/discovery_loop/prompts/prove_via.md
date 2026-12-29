@@ -40,7 +40,13 @@ Read these files; do not change them:
   the statements;
 - `code/lean/IdTheory/SetCancel.lean`: `isolateSet`, `GraphCond.or`,
   `GraphCond.Pruned`, and `SetVia.lean`: `regroup`, `GraphCond.via`,
-  `GraphCond.viaWhole`;
+  `GraphCond.viaWhole`, and, when a removal rule is a `GraphCond`,
+  `SetPart.lean`: `GraphCond.PrunedBy`, `GraphCond.somePart`,
+  `GraphCond.someEmptied` (a rule that holds for some part of a role), and,
+  when a nested condition is a `GraphCond.PrunedMoves`, `SetMove.lean`:
+  `GraphMove.one`, `GraphMove.part` (a variable or a part of a role changes
+  its role), `GraphCond.PrunedMoves` (such moves and removals in any order),
+  with `SetJoint.lean`: `Emptied`, `GraphCond.viaEmptied`;
 - the other files of `code/lean/IdTheory/`: `Basic.lean` (models, `marg`,
   `cond`, `doJoint`), `DoCalculus.lean` (`DSep` by moralization, `bar`,
   `under`, the hypothesis `DoCalculus` with Pearl's three rules, already
