@@ -1,4 +1,4 @@
-"""The discovery loop with Codex as the reasoning model.
+"""The discovery loop with Codex or Claude as the reasoning model.
 
 Subcommands (one per step; each writes JSON under ``--out``):
 
@@ -40,6 +40,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from discovery.agy import AgyClient
+from discovery.claude import ClaudeClient, ClaudeError
 from discovery.codex import CodexClient, CodexError, Reply
 from discovery.loop import criterion_lang, lean
 from experiments.discovery_loop.checks import Table
@@ -51,7 +53,54 @@ MODEL = "gpt-6.2-sol"
 EFFORT = "xhigh"
 # Codex service tier ("priority" is fast mode); set by --service-tier.
 SERVICE_TIER: str | None = None
+# Seconds allowed per call; set by --timeout.
+TIMEOUT = 3600.0
 FORBIDDEN = ("lean/reference", "linear_id_nontrivial/criteria.py", "results/")
+# Shell commands of a Claude or agy call: Lean, and reading files.
+COMMANDS = (
+    "lean",
+    "cat",
+    "head",
+    "tail",
+    "grep",
+    "ls",
+    "wc",
+    "diff",
+    "sed -n",
+)
+# With agy every command is checked, so some may also write in the workdir.
+AGY_COMMANDS = (
+    *("cp", "mv", "mkdir", "tee", "sort", "uniq", "cut", "tr", "echo"),
+    *("date", "sleep", "wait", "true"),
+)
+# What a Claude or agy call is told about its permissions.
+ENVIRONMENT = f"""
+## Your environment
+
+The folder `code/` is `{CODE}`.
+You can read it and your working directory, and write only in your working
+directory. $tools
+The checker command given above runs exactly in that form (without `cd` or
+variables before it). Everything else is refused, Python included.
+For necessity the checker command imports `IdTheory.SetNecessity` for you; if
+you use it, list it in `imports` of your answer all the same.
+
+The call ends after one hour, and only what is in `proof_body.lean` is kept
+then. Copy the starting point there first, and save your progress there.
+"""
+CLAUDE_TOOLS = """Use the Read, Grep, Glob, Edit and Write tools. In the shell
+only these commands run: `lean FILE`, `cat`, `head`, `tail`, `grep`, `ls`,
+`wc`, `diff`, `sed -n`. To copy a file use `cat FILE > proof_body.lean`."""
+AGY_TOOLS = """Use the tools for files and the shell; web access, subagents
+and the discovery tools are not available in this call. In the shell only
+these programs run: `lean`, `cat`, `head`, `tail`, `grep`, `ls`, `wc`, `diff`,
+`sed -n 'ADDRESSp'`, `cp`, `mv`, `mkdir`, `tee`, `sort`, `uniq`, `cut`, `tr`,
+`echo`, with pipes, `;`, `&&` and plain variables, but without loops, command
+substitution and `> FILE`. To write a file use the file tool, `cp`, or
+`COMMAND | tee FILE > /dev/null` (for example `cat A.lean B.lean | tee
+C.lean > /dev/null`). A long compilation may go on in the background: wait for
+its end. Work until the proof is complete or the time is over; do not end the
+call early with a plan."""
 AUDITED = ("command_execution", "file_change", "mcp_tool_call", "file_read")
 
 
@@ -63,23 +112,76 @@ def render_prompt(role: str, **values: object) -> str:
     return Template(text).substitute({k: str(v) for k, v in values.items()})
 
 
-def client(log: Path, context: Path) -> CodexClient:
+def is_claude() -> bool:
+    return MODEL.startswith("claude-")
+
+
+def is_agy() -> bool:
+    """Whether ``MODEL`` is a model of the Antigravity CLI: ``agy-`` before
+    an id that ``agy models`` lists."""
+    return MODEL.startswith("agy-")
+
+
+def environment_note() -> str:
+    """What the prompt adds for a call with permissions of its own."""
+    if not (is_claude() or is_agy()):
+        return ""
+    return ENVIRONMENT.replace(
+        "$tools", CLAUDE_TOOLS if is_claude() else AGY_TOOLS
+    )
+
+
+def client(log: Path, context: Path) -> CodexClient | ClaudeClient:
+    """The client of ``MODEL``: Codex, unless its name starts with
+    ``claude-`` or ``agy-``."""
+    server = [
+        sys.executable,
+        "-m",
+        "experiments.discovery_loop.tools",
+        "--context",
+        str(context.resolve()),
+    ]
+    environment = {"PYTHONPATH": f"{CODE / 'src'}:{CODE}"}
+    checker = f"{sys.executable} -m discovery.loop.lean"
+    limits: dict[str, Any] = {
+        "timeout": TIMEOUT,
+        "schemas": HERE / "schemas",
+        "env": environment,
+        "readable": [CODE, log],
+        "forbidden": [
+            CODE / "lean" / "reference",
+            CODE / "experiments" / "linear_id_nontrivial" / "criteria.py",
+            CODE.parent / "results",
+        ],
+    }
+    if is_claude():
+        return ClaudeClient(
+            log,
+            server,
+            model=MODEL,
+            reasoning_effort=EFFORT,
+            mcp_env=environment,
+            commands=[f"{c} *" for c in (*COMMANDS, checker)],
+            **limits,
+        )
+    if is_agy():
+        return AgyClient(
+            log,
+            [],
+            model=MODEL.removeprefix("agy-"),
+            commands=[*COMMANDS, *AGY_COMMANDS, checker],
+            **limits,
+        )
     return CodexClient(
         log,
-        [
-            sys.executable,
-            "-m",
-            "experiments.discovery_loop.tools",
-            "--context",
-            str(context),
-        ],
+        server,
         model=MODEL,
         reasoning_effort=EFFORT,
         service_tier=SERVICE_TIER,
-        timeout=3600.0,
+        timeout=TIMEOUT,
         retries=1,
         schemas=HERE / "schemas",
-        mcp_env={"PYTHONPATH": f"{CODE / 'src'}:{CODE}"},
+        mcp_env=environment,
     )
 
 
@@ -88,20 +190,27 @@ def _exclusions(command: str) -> str:
     return re.sub(r"""(['"]?!\S+|--exclude(-dir)?=\S+)""", " ", command)
 
 
+def _names(text: str, after: str = "") -> list[str]:
+    """The forbidden paths in ``text``, each a path of its own: the folder
+    ``tool-results/``, where Claude Code keeps long outputs of a call's own
+    commands, is not ``results/``."""
+    return [
+        f
+        for f in FORBIDDEN
+        if re.search(r"(?<![\w.-])" + re.escape(f) + after, text)
+    ]
+
+
 def _touched(item: dict[str, Any]) -> list[str]:
     """Forbidden paths an event item opened. A command touches a path when
     it names it (outside an exclusion glob) or prints a line of one of its
     files (``path:...``, as ``grep`` does); a bare listing of file names
     does not count."""
     if item.get("type") != "command_execution":
-        text = json.dumps(item)
-        return [f for f in FORBIDDEN if f in text]
-    command = _exclusions(str(item.get("command", "")))
-    found = [f for f in FORBIDDEN if f in command]
+        return _names(json.dumps(item))
+    found = _names(_exclusions(str(item.get("command", ""))))
     for line in str(item.get("aggregated_output", "")).splitlines():
-        found += [
-            f for f in FORBIDDEN if re.search(re.escape(f) + r"\S*:", line)
-        ]
+        found += _names(line, r"\S*:")
     return found
 
 
@@ -124,16 +233,16 @@ def audit(log: Path, reply: Reply) -> list[str]:
 def ask(
     log: Path, context: dict[str, Any], role: str, prompt: str
 ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
-    """One Codex call; the answer is ``None`` when the call failed or read
+    """One call of the model; the answer is ``None`` when the call failed or read
     a forbidden file."""
     log.mkdir(parents=True, exist_ok=True)
     path = log / f"context_{time.time_ns()}.pkl"
     with path.open("wb") as stream:
         pickle.dump(context, stream)
-    codex = client(log, path)
+    model = client(log, path)
     try:
-        reply = codex.run(role, prompt)
-    except CodexError as error:
+        reply = model.run(role, prompt)
+    except (CodexError, ClaudeError) as error:
         return None, {"error": str(error)}
     record = reply.record()
     touched = audit(log, reply)
@@ -416,7 +525,19 @@ def _resume(args: argparse.Namespace) -> tuple[list[dict[str, Any]], str]:
         "prove the missing cases. File paths in the earlier notes no "
         "longer exist. If you cannot finish, write the extended partial "
         "body to `proof_body.lean`, so that the next attempt continues "
-        "from it."
+        "from it." + _drafts(args.log)
+    )
+
+
+def _drafts(log: Path) -> str:
+    """What the prompt says about the files of a stopped attempt."""
+    folder = (log / "unfinished").resolve()
+    if not folder.exists():
+        return ""
+    return (
+        f" The folder `{folder}` holds drafts of a later attempt that was "
+        "stopped before it finished. They were not checked and may be "
+        "incomplete; use what helps."
     )
 
 
@@ -491,6 +612,10 @@ def prove(args: argparse.Namespace) -> None:
                 "term": data["term"],
                 "criterion": crit,
                 "direction": args.direction,
+                # The one import besides Mathlib that a proof may use.
+                "imports": ["IdTheory.SetNecessity"]
+                if drops is not None and args.direction == "necessary"
+                else [],
                 **({} if drops is None else {"drops": drops}),
                 **({} if cancel is None else {"cancel": cancel}),
                 **({"via": via} if via else {}),
@@ -498,8 +623,12 @@ def prove(args: argparse.Namespace) -> None:
             }
         )
     )
+    # Calls of Claude and agy have PYTHONPATH set, and may run exactly this command.
+    setup = (
+        "" if is_claude() or is_agy() else f"cd {CODE} && PYTHONPATH=src:. "
+    )
     check_command = (
-        f"cd {CODE} && PYTHONPATH=src:. {sys.executable} -m discovery.loop.lean "
+        f"{setup}{sys.executable} -m discovery.loop.lean "
         f"{spec} <body-file> <scratch-dir-in-your-workdir>"
     )
     statement = lean.statement_of(term, args.direction)
@@ -561,6 +690,7 @@ def prove(args: argparse.Namespace) -> None:
             steps=_steps(via, args.direction),
             joint_argument=joint[0]["argument"] if joint else "",
         )
+        prompt += environment_note()
         answer, call = ask(args.log, {"term": data["term"]}, "prove", prompt)
         attempt: dict[str, Any] = {"call": call}
         attempts.append(attempt)
@@ -718,16 +848,24 @@ def augment_sets(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    global SERVICE_TIER, MODEL, EFFORT
+    global SERVICE_TIER, TIMEOUT, MODEL, EFFORT
     parser = argparse.ArgumentParser(prog="discovery_loop")
     parser.add_argument(
         "--service-tier",
         default=None,
         help='Codex service tier, such as "priority" (fast mode)',
     )
-    parser.add_argument("--model", default=MODEL, help="Codex model")
     parser.add_argument(
-        "--effort", default=EFFORT, help="Codex reasoning effort"
+        "--model",
+        default=MODEL,
+        help="model of Codex, Claude (claude-...) or agy (agy-...)",
+    )
+    parser.add_argument("--effort", default=EFFORT, help="reasoning effort")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=TIMEOUT,
+        help="seconds allowed per call",
     )
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("select")
@@ -766,7 +904,7 @@ def main() -> None:
     p.add_argument("--proofs", type=Path, default=Path("lean/Proofs"))
     p.add_argument("--library", type=Path, required=True)
     args = parser.parse_args()
-    SERVICE_TIER = args.service_tier
+    SERVICE_TIER, TIMEOUT = args.service_tier, args.timeout
     MODEL, EFFORT = args.model, args.effort
     {
         "select": select_shapes,
