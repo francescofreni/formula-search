@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from causalforge import (
+from id_formulas import (
     ADMG,
     DAG,
     EnumerationLimitError,
@@ -19,8 +19,8 @@ from causalforge import (
     normalize,
     render,
 )
-from causalforge.expressions import Prob, Product, Sum
-from causalforge.numeric import CausalBayesNet, evaluate, random_dag
+from id_formulas.expressions import Prob, Product, Sum
+from id_formulas.numeric import CausalBayesNet, evaluate, random_dag
 
 BOW = ADMG(["T", "Y"], [("T", "Y")], [("T", "Y")])
 FRONT_DOOR_ADMG = ADMG(["T", "M", "Y"], [("T", "M"), ("M", "Y")], [("T", "Y")])

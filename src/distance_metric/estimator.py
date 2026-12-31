@@ -13,12 +13,19 @@ from itertools import combinations
 from math import fsum
 from time import perf_counter
 
+import numpy as np
 from hiprof import HPFalsifier
 
 from formula_search.graph import ADMG
 
 from .config import DistanceConfig
 from .edges import EdgeFamily, resolve_edges, sample_topological_order
+
+
+@dataclass(frozen=True)
+class ChainRecord:
+    edges: tuple[str, ...]
+    boundaries: tuple[int, ...]
 
 
 @dataclass(frozen=True)
@@ -39,6 +46,8 @@ class DistanceResult:
     topological_order_counts: dict[tuple[str, ...], int] = field(
         default_factory=dict
     )
+
+    chains: tuple[ChainRecord, ...] = ()
 
 
 def _validate_family(config: DistanceConfig) -> tuple[str, ...]:
@@ -119,8 +128,11 @@ def _chain_distance(
     config: DistanceConfig,
     order: list[str],
     valid: Callable[[str, str], bool],
+    records: list[ChainRecord] | None = None,
 ) -> float:
     boundaries = _boundaries(config, order, valid)
+    if records is not None:
+        records.append(ChainRecord(tuple(order), tuple(boundaries)))
     distance = (
         fsum(
             _prefix_distance(first, second)
@@ -198,24 +210,52 @@ def _verifier(
         random.setstate(state)
 
 
+def estimate_profiles(config: DistanceConfig) -> dict[str, np.ndarray]:
+    """Keep each formula's valid prefix length on each shared chain."""
+    base = ADMG.parse(config.graph)
+    fixed = _fixed_family(config)
+    profiles = np.empty(
+        (len(config.formulas), config.n_chains), dtype=np.int64
+    )
+    with _verifier(config) as check:
+        valid = lru_cache(maxsize=32768)(check)
+        for i, (order, _, _) in enumerate(_chains(config, base, fixed)):
+            profiles[:, i] = _boundaries(config, order, valid)
+    return dict(zip(config.formulas, profiles, strict=True))
+
+
+def profile_distance(a: np.ndarray, b: np.ndarray) -> float:
+    return float(np.mean(np.abs(a - b) / np.maximum(a, b)))
+
+
+def mean_pairwise(profiles: list[np.ndarray]) -> float:
+    """Sum pair distances on each chain without building a pair matrix."""
+    n = len(profiles)
+    if n < 2:
+        return 0.0
+    lengths = np.sort(profiles, axis=0)
+    # For sorted prefixes, the distance to every earlier prefix has the
+    # same denominator. Sum their differences using one running total.
+    gaps = np.arange(1, n + 1)[:, None] * lengths - lengths.cumsum(axis=0)
+    return float(
+        (gaps / lengths).sum() / (lengths.shape[1] * n * (n - 1) // 2)
+    )
+
+
 def estimate_pairwise_distances(
     config: DistanceConfig,
 ) -> dict[tuple[str, str], float]:
     """Score each distinct pair on shared chains, reusing graph verdicts."""
-    base = ADMG.parse(config.graph)
-    fixed = _fixed_family(config)
-    totals = {pair: 0.0 for pair in combinations(config.formulas, 2)}
-    with _verifier(config) as check:
-        valid = lru_cache(maxsize=32768)(check)
-        for order, _, _ in _chains(config, base, fixed):
-            boundaries = _boundaries(config, order, valid)
-            lengths = dict(zip(config.formulas, boundaries, strict=True))
-            for a, b in totals:
-                totals[a, b] += _prefix_distance(lengths[a], lengths[b])
-    return {pair: total / config.n_chains for pair, total in totals.items()}
+    profiles = estimate_profiles(config)
+    return {
+        (a, b): profile_distance(profiles[a], profiles[b])
+        for a, b in combinations(config.formulas, 2)
+    }
 
 
-def estimate_distance(config: DistanceConfig) -> DistanceResult:
+def estimate_distance(
+    config: DistanceConfig, *, record_chains: bool = False
+) -> DistanceResult:
     """Estimate the expected pairwise Jaccard distance between valid prefixes.
 
     All formulas must pass on the base graph. The bounds apply to the mean
@@ -242,6 +282,7 @@ def estimate_distance(config: DistanceConfig) -> DistanceResult:
         calls += 1
         return check(graph, formula)
 
+    records: list[ChainRecord] = []
     total = 0.0
     n_chains = config.n_chains
     with _verifier(config) as check:
@@ -249,7 +290,10 @@ def estimate_distance(config: DistanceConfig) -> DistanceResult:
             if fixed_family is None:
                 attempts += draws
                 order_counts[topo_order] = order_counts.get(topo_order, 0) + 1
-            total += _chain_distance(config, order, valid)
+            if record_chains:
+                total += _chain_distance(config, order, valid, records)
+            else:
+                total += _chain_distance(config, order, valid)
     distance = total / n_chains
     call_budget = len(config.formulas) * (
         1 + n_chains * edge_count.bit_length()
@@ -281,4 +325,5 @@ def estimate_distance(config: DistanceConfig) -> DistanceResult:
         ),
         topological_permutation_attempts=attempts,
         topological_order_counts=order_counts,
+        chains=tuple(records),
     )

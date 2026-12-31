@@ -1,0 +1,12 @@
+{
+  "config": {
+    "problem": {
+      "graph": "A -> Y; Y -> B; B -> T",
+      "query": "p(Y | do(T))"
+    }
+  },
+  "verified_formulas": [
+    "sum_{A,B}{p(A|B,T) p(B) sum_{T'}{p(T'|A,B) p(Y|A,T')}}",
+    "p(Y)"
+  ]
+}

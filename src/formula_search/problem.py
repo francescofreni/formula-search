@@ -16,6 +16,7 @@ from .graph import ADMG
 class SearchMethod(StrEnum):
     """Search methods accepted by the formula pipeline."""
 
+    ENUMERATION = "enumeration"
     COMPLETE = "derivation"
     ASTAR = "astar"
     ONE_STEP = "one_step"
@@ -70,6 +71,9 @@ class PipelineInput:
     _: KW_ONLY
     seed: int | None = 0
     prompt: str = "basic"
+    provider: str | None = None
+    model: str | None = None
     reasoning: str | None = None
     max_steps: int = 20
     bound: int | None = None
+    library: str | None = None

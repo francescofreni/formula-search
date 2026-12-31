@@ -7,17 +7,29 @@ project plan lives in the `formula-search-docs` repository; formulas are
 written in the grammar of, and checked with,
 [`hiprof`](https://github.com/francescofreni/hiprof-eq).
 
+See [Known limitations and TODOs](LIMITATIONS.md) for open work across the pipeline.
+
+To certify the original formulas in a saved run, see
+[offline Lean certification](experiments/discovery_loop/README.md#certify-a-saved-run).
+The [Lean bridge](lean/BRIDGE.md) proves `IdTheory.DoCalculusAll` using
+PearlDoCalculus and lets discovery reuse the archived sufficiency proofs.
+
 ## Experiments
 
-For LLM experiments, run [one-step](src/formula_search/agentic/one_step/README.md)
-to propose formulas in one call or [best-first](src/formula_search/agentic/best_first/README.md)
-to choose legal moves across open branches.
+For the paper's cross-graph comparisons, set-valued criteria, robustness
+checks and figures, see [Reproducing the paper experiments](experiments/linear_id_nontrivial/README.md).
 
-To search a graph from a JSON file, use the [established papers runner](experiments/established_papers/README.md).
+Each [experiment JSON](experiments/established_papers/parameters/) contains
+one graph, one query, and all settings for one search. From the repository
+root, run the Guo 2b enumeration example without a model call.
 
 ```bash
-.venv/bin/python -m experiments.established_papers one_step --json guo_1a.json --prompt basic --reasoning xhigh
+.venv/bin/python -m experiments.established_papers --json guo_2b_enumeration.json
 ```
+
+Use [guo_1a_one_step.json](experiments/established_papers/parameters/guo_1a_one_step.json)
+for Guo 1a with local Codex. See the [experiment guide](experiments/established_papers/README.md)
+for custom graphs and method-specific settings.
 
 Run bounded derivation or A* with the shared
 [experiment runner](experiments/README.md). Each run saves its settings,
@@ -44,6 +56,30 @@ pip install "hiprof @ git+https://github.com/francescofreni/hiprof-eq.git"
 pip install -e ".[dev]"
 ```
 
+## Formula discovery
+
+After the package rename, refresh an existing editable install once with
+`.venv/bin/python -m pip install -e ".[dev]"`.
+
+This checkout includes the Python modules from Yahang Qi's `yahang/set-formulas`
+(`41fdd40`) and the procedures, proofs and experiments from
+`yahang/exact-set-formulas` (`433a1de`).
+You can [extract shapes and bindings from a saved run](experiments/established_papers/README.md#extract-shapes-from-a-saved-run)
+without switching branches.
+
+- [`id_formulas`](library/src/id_formulas/) generates formulas for DAGs and
+  ADMGs with nine built-in procedures. The [66 set-valued
+  procedures](experiments/discovery_loop/README.md#bundled-procedures) are
+  available for expanded distance comparisons.
+- [`linear_id`](src/linear_id/) tests identification and searches bounded
+  families of rational expressions.
+- [`discovery`](src/discovery/) provides shape extraction, graphical criteria
+  and Python helpers for Lean. The extractor from Yahang's
+  `linear_id_nontrivial` experiment lives in [`discovery.terms`](src/discovery/terms.py).
+- [Discovery loop](experiments/discovery_loop/README.md) takes saved search
+  results through criterion discovery, Lean proof checking and library updates.
+  Set `"library": "DIR"` in the input JSON to score against added procedures.
+
 ## Shared search input and output
 
 Parse the problem once, then reuse it across methods.
@@ -52,26 +88,53 @@ Parse the problem once, then reuse it across methods.
 from formula_search.pipeline import PipelineInput, Problem, SearchMethod, run
 
 problem = Problem.parse("Z -> X; X -> M; M -> Y; Z -> Y", "p(Y | do(X))")
-result = run(PipelineInput(problem, SearchMethod.COMPLETE, bound=2))
+result = run(PipelineInput(problem, SearchMethod.ENUMERATION))
 print(result.verified_formulas)
 print(result.distances["mean_pairwise_distance"])
 print(result.to_json(indent=2))
 ```
 
-All four methods return a `PipelineOutput`. Use `result.config` for the input
+All methods return a `PipelineOutput`. Use `result.config` for the input
 and `result.verified_formulas` for the formulas in discovery order, including
 repeats. Each call to `run` scores the verified formulas once. The full report
 is available in `result.distances` and under `distances` in the saved JSON.
 `result.to_dict()` returns a JSON-ready dictionary.
 
+Every search method uses the same [functional filter](src/formula_search/novelty.py).
+It groups formulas that agree on unrestricted binary joint distributions
+using Yahang's simplex identities. A class is novel if no formula returned
+by the original nine procedures for this query belongs to it. Only members
+of novel classes proceed to shape extraction.
+
+`result.novelty` stores one-based positions in `verified_formulas`. The JSON
+lists them under `novel_classes` (grouped), `library_matches` and
+`unchecked_formulas` (with reasons). Distance scores still use all submissions
+that passed verification.
+
+- `SearchMethod.ENUMERATION` runs Yahang's three families on binary DAGs and
+  ADMGs for one treatment and one outcome without conditioning. It enumerates
+  sums of products, treatment copies and normalized ratios with up to two
+  summed covariates and three conditioning variables per factor. The search
+  is exhaustive within these bounds. The validity check uses a randomized
+  polynomial identity test. All passing expressions, including library matches,
+  enter the usual HiProF distance scoring. No model or proof-cost bound is needed.
 - Complete search and A* accept DAGs and ADMGs. Supply a nonnegative proof-cost
   `bound`. Each formula has a replayable proof in `result.derivations`.
 - One-step and best-first require a fully observed DAG. `result.proposals`
   includes every submission and its HiProF verdict, including rejected and
   malformed proposals. Only accepted formulas enter `verified_formulas`.
 
-Existing suite tasks expose `task.problem`. The examples below use the
-configured model API unless you pass `model=` to `run`.
+Existing suite tasks expose `task.problem`. Search, discovery, and the optional
+Lean fallback use [`providers.create_model()`](src/formula_search/agentic/providers.py)
+and call `model.complete()`. Both search agents default to the
+[local Codex CLI](src/formula_search/agentic/codex.py). Sign in with
+`codex login` using ChatGPT. Set `CODEX_MODEL` to choose a model, or
+leave it unset for the CLI default. Each call uses a fresh session.
+
+Use `--provider chatgpt` or `PipelineInput(..., provider="chatgpt")` for the
+paid OpenAI API. The pipeline builds the client once per search. Pass
+`model=` to supply your own client. Both low-level agent functions require
+`model=` and leave scoring to the pipeline.
 
 ```python
 config = PipelineInput(
@@ -91,16 +154,16 @@ The agent CLIs print the same scores as top-level JSON fields.
 
 ### Agent comparisons
 
-All four pipeline methods use [Yahang's causalforge library](library/README.md)
-from `yahang/formula-library` at `c06b270`. The root install includes it.
-For an older editable checkout, rerun `.venv/bin/python -m pip install -e .`.
+All methods compare verified formulas with the [identification library](library/README.md)
+for single-treatment, single-outcome queries such as `p(Y | do(X))`. The
+symbolic searches support DAGs and ADMGs. Agent searches still require a DAG.
 
-For a fully observed DAG and a query such as `p(Y | do(X))`, the pipeline
-compares each verified formula against every distinct formula returned by
-the g-formula, back-door adjustment, complete adjustment, front-door adjustment
-and ID over latent projections. The library uses its default enumeration
-limits, including up to 24 topological orders per projection. Scoring adds
-only directed arrows to the original DAG.
+The pipeline defaults to the original nine procedures. The optional
+`library` field expands distance scoring only.
+A formula returned by several procedures keeps one ID and all its sources.
+If a nested-fixing formula combines several conditional divisions into one
+fraction, the translator can recover them from the recorded fixing steps. Scoring adds only
+directed arrows and keeps any existing bidirected edges.
 
 - `library_formulas` lists each formula in HiProF syntax, its stable ID and
   all procedures that generated it.
@@ -112,13 +175,12 @@ only directed arrows to the original DAG.
   one copy of each library record together, including library-library pairs.
   It is null when there are no accepted submissions or no library comparison.
 
-ADMGs keep their original bidirected edges. They receive pairwise and ID/IDC
-scores with `library_status` set to `"unsupported_graph"`. If ID/IDC cannot
-identify the target, the baseline and the mean including it are `null`.
-Conditional DAG queries and queries with multiple treatments or outcomes return
-`library_status: "unsupported_query"` with empty library lists. If the library
-raises an enumeration limit error, the report keeps the proposals and ID
-scores and sets `library_status` to `"enumeration_limit"`.
+`library_status` is `ok` for a complete comparison. Conditional and joint
+queries return `unsupported_query`. An empty registry returns `no_formulas`.
+If enumeration exceeds its limits (`enumeration_limit`) or HiProF cannot
+represent a returned formula (`unsupported_formula`), the pipeline keeps
+the proposals, pairwise scores and ID/IDC scores. It omits the library
+comparison to avoid scoring against a partial library.
 
 ### ID and templates
 
@@ -343,6 +405,27 @@ follow. Custom priorities refresh before each pop and **do not promise minimum
 proof cost**. Leaving `priority=None` retains ordinary A* behavior. The CPU-only
 fleet in `experiments/tree_search/astar/FLEET.md` compares these alternatives.
 
+## Lean proofs
+
+[`formula_search.lean`](src/formula_search/lean/README.md) turns a formula
+that HiProF accepts into a Lean 4 theorem over
+[PearlDoCalculus](https://github.com/Johaan70/PearlDoCalculus): the formula
+equals the query in every finite causal model on the graph with a positive
+observed law. A deterministic search writes the proof, a language model is
+an optional fallback, and in both cases only Lean decides.
+
+```python
+from formula_search.lean import LeanProject, certify
+
+certify(
+    "Z -> X; Z -> Y; X -> M; M -> Y; X -> Y",
+    "p(Y | do(X))",
+    "sum_{Z,M}{p(Z) p(M|X) p(Y|X,M,Z)}",
+    project=LeanProject.find(),  # a built PearlDoCalculus checkout
+).status
+# 'verified'
+```
+
 ## Post-training
 
 The optional [`post_training` package](src/post_training/README.md) provides
@@ -372,10 +455,20 @@ src/formula_search/
 ├── derivation.py                derivation search
 ├── astar.py                     A* over unfinished derivations
 ├── heuristics.py                cost bounds and expression tie-breakers
-└── baselines/
-    ├── id.py                    the ID and IDC algorithms
-    ├── equivalent_queries.py    ID applied to equivalent queries
-    └── templates.py             formulas from templates
+├── baselines/
+│   ├── id.py                    the ID and IDC algorithms
+│   ├── equivalent_queries.py    ID applied to equivalent queries
+│   └── templates.py             formulas from templates
+└── lean/
+    ├── ir.py                    formulas as terms of PearlDoCalculus
+    ├── search.py                deterministic search for a derivation
+    ├── simplify.py              rewriting a formula into a simpler one
+    ├── emit.py                  derivations as Lean files
+    ├── checker.py               the verdict of Lean on a file
+    ├── llm.py                   proofs by a language model, as a fallback
+    ├── certify.py               the whole pipeline
+    ├── support.lean             lemmas included in every file
+    └── versions.lean            formulas that read copies of a variable
 tests/
 ```
 

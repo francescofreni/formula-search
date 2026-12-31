@@ -3,6 +3,7 @@ import sys
 
 import pytest
 
+from formula_search.agentic import Codex
 from formula_search.agentic.evaluation import RunResult, check_distances
 from formula_search.agentic.one_step import __main__ as one_step
 from formula_search.agentic.one_step import parse_problem
@@ -95,11 +96,8 @@ def test_run_returns_shared_result_with_all_verdicts(monkeypatch):
     graph, query = parse_problem("X -> Y", "p(Y | do(X))")
     valid = {"formula": "p(Y | X)", "derivation": "test"}
     reply = json.dumps([valid, {"formula": 7}, {"formula": "p(Y)"}, valid])
-    monkeypatch.setenv("OPENAI_API_KEY", "offline-test")
-    monkeypatch.setattr(
-        one_step.ChatGPT, "complete", lambda self, prompt: reply
-    )
-    result = one_step.run(graph, query, "basic")
+    monkeypatch.setattr(Codex, "complete", lambda self, prompt: reply)
+    result = one_step.run(graph, query, "basic", model=Codex())
     assert isinstance(result, RunResult)
     assert [p["status"] for p in result.proposals] == [
         "accepted",
@@ -120,31 +118,29 @@ def test_cli_compares_only_accepted_formulas(
     crude = "p(Y | X)"
     adjusted = "sum_{Z} { p(Z) p(Y | X, Z) }"
     reply = json.dumps([{"formula": f} for f in [crude, "p(Y)", adjusted]])
-    monkeypatch.setenv("OPENAI_API_KEY", "offline-test")
-    monkeypatch.setattr(
-        one_step.ChatGPT, "complete", lambda self, prompt: reply
-    )
+    monkeypatch.setattr(Codex, "complete", lambda self, prompt: reply)
     monkeypatch.setattr(
         sys, "argv", ["one_step", "--graph", graph, "--query", target]
     )
     one_step.main()
     report = json.loads(capsys.readouterr().out)
+    assert report["config"]["provider"] == "codex"
 
     assert [p["status"] for p in report["proposals"]] == [
         "accepted",
         "falsified",
         "accepted",
     ]
+    assert report["config"]["problem"]["query"] == "p(Y | do(X))"
+    assert report["config"]["problem"]["graph"]
     assert report["verified_formulas"] == [crude, adjusted]
     assert report["library_status"] == "ok"
-    assert len(report["library_formulas"]) == 2
+    assert len(report["library_formulas"]) == 4
     assert [r["formula"] for r in report["library_distances"]] == [
         crude,
         adjusted,
     ]
-    assert report["mean_pairwise_distance_with_library"] == pytest.approx(
-        1 / 3
-    )
+    assert report["mean_pairwise_distance_with_library"] == pytest.approx(0.3)
     assert report["baseline_formula"] == adjusted
     # Either direction of the missing X-Z arrow invalidates exactly one formula.
     assert report["pairwise_distances"] == [

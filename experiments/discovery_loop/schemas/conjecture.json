@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["criterion", "kind", "derivations", "counterexamples", "rationale"],
+  "properties": {
+    "criterion": {"type": "string"},
+    "kind": {"type": "string", "enum": ["necessary_and_sufficient", "sufficient"]},
+    "derivations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["case", "steps"],
+        "properties": {
+          "case": {"type": "string"},
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["rule", "result", "condition"],
+              "properties": {
+                "rule": {"type": "string"},
+                "result": {"type": "string"},
+                "condition": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "counterexamples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["failure", "construction"],
+        "properties": {
+          "failure": {"type": "string"},
+          "construction": {"type": "string"}
+        }
+      }
+    },
+    "rationale": {"type": "string"}
+  }
+}

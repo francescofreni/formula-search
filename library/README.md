@@ -1,8 +1,9 @@
-# causalforge — DAG identification formula library
+# id_formulas — identification formula library for DAGs and ADMGs
 
-Given a fully observed causal DAG `G`, a treatment `T` and an outcome `Y`, `causalforge`
-returns identification formulas for `P(Y=y | do(T=t))` produced by five established
-procedures, each with its derivation and its original reference(s):
+Given a causal graph `G` over observed variables (a DAG, or an ADMG whose bidirected edges
+stand for hidden common causes), a treatment `T` and an outcome `Y`, `id_formulas` returns
+identification formulas for `P(Y=y | do(T=t))` produced by nine established procedures, each
+with its derivation and its original reference(s):
 
 | Procedure id           | Formula                                                          | Reference |
 |------------------------|------------------------------------------------------------------|-----------|
@@ -11,6 +12,20 @@ procedures, each with its derivation and its original reference(s):
 | `complete_adjustment`  | `Σ_z P(y \| t, z) P(z)` for every `Z` meeting the adjustment criterion | Shpitser, VanderWeele & Robins (2010); Perković et al. (2018) |
 | `frontdoor_adjustment` | `Σ_m P(m \| t) Σ_{t'} P(y \| t', m) P(t')` for every front-door set `M` | Pearl (1995) |
 | `id_projection`        | ID on the latent projection `P(G, O)` for every `O ⊇ {T, Y}` and topological order | Shpitser & Pearl (2006) |
+| `tian_identify`        | `Σ_{D∖Y} Q[D]`, `D = An(Y)` in `G_{V∖T}`, by the Identify algorithm, for every topological order | Tian & Pearl (2003); Huang & Valtorta (2006) |
+| `primal_fixability`    | `Σ Π_{M_i} p(M_i \| mp(M_i))\|_{T=t} Σ_T Π_{L_i} p(L_i \| mp(L_i)) p(C)` when `dis(T) ∩ ch(T) = ∅` in `G_{An(Y)}` | Tian & Pearl (2002); Bhattacharya, Nabi & Shpitser (2022) |
+| `nested_fixing`        | `Σ_{Y*∖Y} Π_D φ_{V∖D}(p; G)` when every district of `G_{Y*}` is intrinsic | Richardson, Evans, Robins & Shpitser (2023) |
+| `conditional_frontdoor`| `Σ_{m,w} P(m \| t,w) P(w) Σ_{t'} P(y \| t',m,w) P(t' \| w)` for every conditional front-door pair `(M, W)` | Xu et al. (2024) |
+
+On an ADMG the first five procedures are lifted as follows. The back-door, adjustment and
+front-door criteria are stated for DAGs with latent variables, so they are applied to the
+*canonical DAG* of the ADMG (one latent parent per bidirected edge; `ADMG.canonical_dag()`),
+with candidate sets drawn from the observed nodes; m-separation in the ADMG is d-separation in
+the canonical DAG. ID runs on the latent projections of the ADMG onto `O ⊇ {T, Y}`. The
+g-formula applies only when the ADMG has no bidirected edges. When the effect is not
+identifiable, the registry is empty. A DAG input gives exactly the formulas it gave before ADMG
+support for the first five procedures (`tests/test_admg_input.py` checks this against a
+snapshot).
 
 The output is
 
@@ -32,26 +47,44 @@ pip install -e '.[test]'
 ## Quick start
 
 ```python
-from causalforge import identify
+from id_formulas import identify
 
 reg = identify([("Z", "T"), ("Z", "Y"), ("T", "Y")], "T", "Y")
 print(reg)
 # Query: P(y | do(t)) in DAG(T->Y, Z->T, Z->Y)
-# 1 distinct formula(s) from 4 derivation(s):
+# 2 distinct formula(s) from 7 derivation(s):
 # [F63514e02ae2ded88] Σ_{z} P(z) P(y | t, z)
-#     via: g_formula; backdoor_adjustment(Z={Z}); complete_adjustment(Z={Z}); id_projection(O={T, Y, Z}, 1 order)
+#     via: g_formula; backdoor_adjustment(Z={Z}); complete_adjustment(Z={Z}); id_projection(O={T, Y, Z}, 1 order); tian_identify; nested_fixing
+# [Fdb9592007d8745ab] Σ_{z} P(z) P(y | t, z) [Σ_{t'} P(t' | z)]
+#     via: primal_fixability
 
 rec = reg[0]
-rec.procedures        # ['g_formula', 'backdoor_adjustment', 'complete_adjustment', 'id_projection']
+rec.procedures        # ['g_formula', 'backdoor_adjustment', 'complete_adjustment', 'id_projection', 'tian_identify', 'nested_fixing']
 rec.formula_latex     # '\\sum_{z} P(z)\\, P(y \\mid t, z)'
 rec.formula_ast       # Sum(over={'Z'}, body=Product(...))
 reg.to_json()         # full machine-readable output
 ```
 
 `identify(..., procedures=[...])` runs a subset of procedures (always in library order), e.g.
-`procedures=("g_formula", "backdoor_adjustment")` reproduces the Phase 1 output.
+`procedures=("g_formula", "backdoor_adjustment")` reproduces the Phase 1 output, and the first
+five procedure ids reproduce the library before ADMG support.
 
-`graph` can be a `causalforge.DAG`, a list of `(parent, child)` edges, or any directed graph
+An ADMG is given as `ADMG(nodes, directed, bidirected)`:
+
+```python
+from id_formulas import ADMG, identify
+
+front_door = ADMG(["T", "M", "Y"], [("T", "M"), ("M", "Y")], [("T", "Y")])
+print(identify(front_door, "T", "Y"))
+# Query: P(y | do(t)) in ADMG(M->Y, T->M, T<->Y; nodes: M, T, Y)
+# 2 distinct formula(s) from 6 derivation(s):
+# [Fc7a368fa8f627cd9] Σ_{m} P(m | t) [Σ_{t'} P(t') P(y | t', m)]
+#     via: frontdoor_adjustment(M={M}); id_projection(O={M, T, Y}, 1 order); tian_identify; primal_fixability; conditional_frontdoor(M={M}, W={})
+# [F7df0eb81b0d466f5] Σ_{m} P(m | t) [Σ_{t'} P(t', m, y) / P(m | t')]
+#     via: nested_fixing
+```
+
+`graph` can also be a `id_formulas.DAG`, a list of `(parent, child)` edges, or any directed graph
 object with `nodes` and `edges` (such as `networkx.DiGraph`). Use `DAG(edges, nodes=[...])` to
 include isolated nodes, or `DAG.from_parents({...})` to build from a parent mapping.
 
@@ -64,12 +97,14 @@ and what happens with invalid input. Open it with any Jupyter front end, e.g.
 
 ### Worked examples
 
-| DAG                         | Output (all procedures) |
+| Graph                       | Output (all procedures) |
 |-----------------------------|--------|
-| `Z→T, Z→Y, T→Y`             | One record `Σ_z P(z) P(y\|t,z)` carrying the g-formula, back-door, complete-adjustment and ID (`O={T,Z,Y}`) derivations |
-| `T→M→Y`                     | `Σ_m P(m\|t) P(y\|m)` (g-formula); `P(y\|t)` (back-door / complete adjustment, `Z=∅`, and ID on `O={T,Y}`); the front-door formula for `M={M}`; `Σ_m P(m\|t) P(y\|t,m)` (ID on `O={T,M,Y}`) |
-| `U→T, U→Y, T→M→Y`           | Back-door formula for `{U}` (also complete adjustment, ID on `O={T,U,Y}`); front-door formula `Σ_m P(m\|t) [Σ_{t'} P(t') P(y\|t',m)]` (also ID on `O={T,M,Y}`); ID on `O={T,Y}` is a hedge |
-| `Y→T`                       | `P(y)` (g-formula and ID); no adjustment or front-door set exists |
+| `Z→T, Z→Y, T→Y`             | `Σ_z P(z) P(y\|t,z)` carrying the g-formula, back-door, complete-adjustment, ID (`O={T,Z,Y}`), Identify and fixing derivations; the primal fixability formula `Σ_z P(z) P(y\|t,z) [Σ_{t'} P(t'\|z)]`, which keeps the factor that sums to one |
+| `T→M→Y`                     | `Σ_m P(m\|t) P(y\|m)` (g-formula); `P(y\|t)` (back-door / complete adjustment, `Z=∅`, and ID on `O={T,Y}`); the front-door formula for `M={M}` (also conditional front-door with `W=∅`); `Σ_m P(m\|t) P(y\|t,m)` (ID on `O={T,M,Y}`, Identify); the primal fixability and fixing formulas |
+| `U→T, U→Y, T→M→Y`           | Back-door formula for `{U}` (also complete adjustment, ID on `O={T,U,Y}`); front-door formula `Σ_m P(m\|t) [Σ_{t'} P(t') P(y\|t',m)]` (also ID on `O={T,M,Y}`); the conditional front-door formula for `M={M}, W={U}`; ID on `O={T,Y}` is a hedge |
+| `Y→T`                       | `P(y)` (g-formula, ID, Identify and fixing); no adjustment or front-door set exists |
+| ADMG `T→M→Y, T↔Y`           | The front-door formula (front-door, ID, Identify, primal fixability, conditional front-door with `W=∅`) and the fixing formula `Σ_m P(m\|t) [Σ_{t'} P(t',m,y) / P(m\|t')]` |
+| ADMG `T→Y, T↔Y` (bow)       | No formula: the effect is not identifiable |
 
 ## Formula records
 
@@ -99,6 +134,18 @@ Derivation details:
 - **id_projection**: the observed set `O`, the latent variables, the projection (directed and
   bidirected edges), every topological order that produced the formula, any variables closed
   by averaging (see below), and the trace of ID lines fired.
+- **tian_identify**: the set `D = An(Y)` in `G_{V∖T}`, the districts of `G`, every
+  topological order that produced the formula, any closed variables, and the trace of the
+  Identify calls (cases i–iii).
+- **primal_fixability**: `An(Y)`, the district of `T`, the orders, the partition `ℂ, 𝕃, 𝕄`,
+  and the Markov pillows.
+- **nested_fixing**: `Y*`, its districts, the fixing sequence of each district with the rule
+  used at each step, and any closed variables.
+- **conditional_frontdoor**: the front-door set `M` and the conditioning set `W`.
+
+On an ADMG, the metadata of each procedure records why it returned no formula when that
+happens: `g_formula` is not applicable, there are hedges or failures, the primal condition
+fails, or there are non-intrinsic districts.
 
 When different procedures produce the same normalized formula, the registry merges them into
 one record and keeps every derivation and reference. Each reference states that it
@@ -134,9 +181,9 @@ The inner sum of the formula re-binds `T`. Summation scope is lexical, and the r
 writes a shadowing variable with a prime (`t'`).
 
 **ID over latent projections.** For every `O = {T,Y} ∪ S` with `S ⊆ An(Y)∖{T,Y}`, the DAG is
-projected onto `O`, giving an ADMG (`causalforge.admg.latent_projection`). The ID algorithm
+projected onto `O`, giving an ADMG (`id_formulas.admg.latent_projection`). The ID algorithm
 (lines 1–7) then runs on that ADMG under each topological order, up to `max_orders`. The
-algorithm is in `causalforge.id_algorithm`, with the current distribution held symbolically.
+algorithm is in `id_formulas.id_algorithm`, with the current distribution held symbolically.
 Lines 6–7 condition on predecessors in the chosen order, so different orders can give different
 (equally valid) formulas. Formulas that coincide are reported once, with every order that
 produced them. Variables not in `An(Y)` are left out of the pool because ID line 2 removes them
@@ -145,6 +192,50 @@ Projections where ID meets a hedge are listed in `metadata["id_projection"]["non
 When ID line 3 enlarges the intervention set, the raw formula keeps the extra fixed variables
 `E` free. It is valid for every value of them, so the library closes it as `Σ_e P(e) · F(e)`
 and records `closed_variables`.
+
+**Identify (Tian–Pearl).** The version stated by Huang & Valtorta (2006). With
+`D = An(Y)` in `G_{V∖T}`, `P(y | do(t)) = Σ_{D∖Y} Q[D]`. The c-factor of each district `S_j` of
+`G` is `Q[S_j] = Π_{V_i ∈ S_j} P(v_i | v^(i-1))` under a topological order. Each district `D_i`
+of `G_D` lies in some `S_j`, and `Q[D_i] = Identify(D_i, S_j, Q[S_j])`, where
+`Identify(C, T, Q)` lets `A = An(C)` in `G_T` and then:
+- returns `Σ_{T∖C} Q` if `A = C`;
+- fails if `A = T`;
+- otherwise computes the c-factor of the district `T'` of `G_A` containing `C` from
+  `Σ_{T∖A} Q` (Lemma 2) and recurses on `(C, T')`.
+
+C-factors are held symbolically and simplified as in ID. The procedure runs every (capped)
+topological order, and free variables other than `T` and `Y` are closed as in ID.
+
+**Primal fixability.** Works on `H = G_{An(Y)}`. If `dis(T) ∩ ch(T) = ∅` in `H` (Tian & Pearl,
+2002, Theorems 3–4), it returns the primal identifying functional of Bhattacharya, Nabi &
+Shpitser (2022, Eq. 14) for every (capped) topological order in which `T` follows all of its
+non-descendants:
+- `ℂ` are the variables before `T`, `𝕃` the variables of `dis(T)` from `T` on, and `𝕄` the rest;
+- `mp(V_i)` is the Markov blanket of `V_i` in the subgraph over `V_i` and its predecessors.
+
+The formula is returned as written, without simplification.
+
+**Identification by fixing.** Follows Theorem 48 of Richardson, Evans, Robins & Shpitser (2023).
+With `Y* = An(Y)` in `G_{V∖T}`, the effect is identified iff every district `D` of `G_{Y*}` is
+intrinsic, and then `P(y | do(t)) = Σ_{Y*∖Y} Π_D φ_{V∖D}(p; G)`.
+- Fixing (Definitions 17 and 19) acts on a CADMG and a symbolic kernel. A vertex without
+  children is marginalized (Proposition 20). Otherwise the kernel is divided by
+  `q(r | mb(r))` (Eq. 20).
+- The kernel does not depend on the valid fixing sequence (Theorem 31), so one formula is
+  returned, built along one canonical sequence per district. At each step the procedure fixes a
+  fixable vertex without children if there is one, else the fixable vertex latest in the
+  topological order.
+- Kernels are simplified with `simplify_fractions` (see below).
+
+**Conditional front-door.** Implements Definition 4 and Theorem 3 of Xu et al. (2024). Every
+pair `(M, W)` of disjoint subsets of `V∖{T,Y}` with `M ≠ ∅` is tested against the conditions:
+1. `M` intercepts every directed path from `T` to `Y`;
+2. `T ⊥ M | W` in `G` without the edges out of `T`;
+3. `M ⊥ Y | {T} ∪ W` in `G` without the edges out of `M`.
+
+Definition 4 itself does not restrict `W`. The paper's setting takes `W` to be pre-treatment,
+and its proof uses `P(w | do(t)) = P(w)`, so `W` must also contain no descendant of `T`. With
+`W = ∅` the formula is the front-door formula, and the registry merges the two.
 
 **Expressions.** `Prob`, `Product`, `Sum`, and `Ratio` (for ID outputs such as the napkin
 graph).
@@ -166,6 +257,14 @@ applies these identities:
 - ratio cancellation and conditioning: `P(A,B|C)/P(B|C) → P(A|B,C)`.
 
 The ratio rules assume positivity. The g-formula is never simplified, so its ids are unchanged.
+The Identify procedure uses `simplify` too.
+
+**Fraction algebra** (`simplify_fractions`) is used only by identification by fixing. Its
+kernels are nested ratios. On top of `simplify`, it:
+- writes nested products and ratios as one numerator over one denominator;
+- moves a denominator that does not depend on the summed variables out of a sum;
+- cancels equal factors;
+- applies `P(A,B|C)/P(B|C) → P(A|B,C)` and `P(A,B|C)/P(A|B,C) → P(B|C)`.
 
 ### Termination and cost
 
@@ -174,8 +273,9 @@ Everything runs on finite graphs, so it terminates.
 | Enumeration | Cost | Guard |
 |---|---|---|
 | Back-door, complete-adjustment and front-door sets | `2^|E|` d-separation tests each | `max_eligible=20`; raises `EnumerationLimitError` |
+| Conditional front-door pairs `(M, W)` | at most `3^|E|` pairs, `E = V∖{T,Y}` | `max_eligible=20` |
 | ID projections | `2^|An(Y)∖{T,Y}|` projections | `max_projection_vars=12` |
-| ID runs per projection | at most `max_orders` topological orders | `max_orders=24` |
+| ID runs per projection; Identify and primal fixability runs | at most `max_orders` topological orders | `max_orders=24` |
 
 `None` disables any of these guards.
 
@@ -219,6 +319,24 @@ With `validate=True` (the default), every derivation is checked and `identify` r
   - the formula only uses variables in `O`;
   - the formula is well scoped, with free variables exactly `{T, Y}` (`T` may be absent);
   - no hedge appears in the trace.
+- *tian_identify*:
+  - ID agrees that the effect is identifiable (and, on failure, the metadata records whether ID
+    agrees that it is not);
+  - the formula uses only nodes of `G` and is well scoped, with free variables within `{T, Y}`;
+  - no failure appears in the trace.
+- *primal_fixability*:
+  - no bidirected path connects `T` to a child of `T`, checked from the edge list independently
+    of the district computation;
+  - every order is topological, with `T` after its non-descendants and `Y` last;
+  - the formula uses only `An(Y)` and is well scoped, with free variables `{T, Y}`.
+- *nested_fixing*:
+  - ID agrees that the effect is identifiable;
+  - every fixing sequence is valid and fixes exactly `V∖D`, leaving `D` as a single district;
+  - the formula uses only nodes of `G` and is well scoped, with free variables within `{T, Y}`.
+- *conditional_frontdoor*:
+  - each condition holds under both the d-separation test and an explicit path-enumeration test;
+  - `W` contains no descendant of `T`;
+  - the formula has the conditional front-door shape.
 
 The test suite (`pytest`) covers:
 
@@ -232,11 +350,23 @@ The test suite (`pytest`) covers:
   topological-order enumeration;
 - ID on classic ADMGs: the bow graph (hedge), the front-door graph, and the napkin graph (ratio);
 - order-dependent ID formulas;
+- ADMG input:
+  - the canonical DAG, m-separation and ADMG projections;
+  - the lifted procedures on the bow, front-door, napkin and Verma graphs;
+  - an ADMG without bidirected edges giving the same output as the DAG;
+- **DAG regression**: the first five procedures reproduce their output before ADMG support
+  (registry JSON without references) on 180 random queries (`tests/data/dag_regression.json`);
+- **completeness**: on 60 random ADMGs, `identify`, Identify and fixing each return a formula
+  exactly when ID does;
+- the Identify, primal fixability, fixing and conditional front-door procedures on worked
+  examples. Greedy reachability is compared with exhaustive search over fixing sequences;
+- `simplify_fractions` rewrites;
 - `simplify` preserving the value of 60 random expressions;
 - formula structure, provenance integrity and deterministic ids;
 - **numerical regression**: every formula of every procedure is evaluated on the joint
-  distribution of a strictly positive random causal Bayesian network. Each one is compared with
-  `P(y | do(t))` computed from the mutilated model (`causalforge.numeric`). Control tests confirm
+  distribution of a strictly positive random causal Bayesian network. For an ADMG, the network
+  is on the canonical DAG and the latents are marginalized out. Each one is compared with
+  `P(y | do(t))` computed from the mutilated model (`id_formulas.numeric`). Control tests confirm
   that invalid candidates do not match: the M-bias collider, a forbidden mediator, the front-door
   formula with a direct edge, and the naive formula in the bow graph.
 
@@ -246,16 +376,23 @@ proof.
 ## Layout
 
 ```
-src/causalforge/
+src/id_formulas/
   graph.py         DAG validation and manipulation, d-separation, path blocking
-  admg.py          ADMGs, districts, topological orders, latent projection (+ path-based check)
-  expressions.py   Prob / Product / Sum / Ratio AST, normalization, simplify, ids, rendering
+  admg.py          ADMGs, canonical DAG, m-separation, districts, topological orders,
+                   latent projection (+ path-based check), as_graph
+  expressions.py   Prob / Product / Sum / Ratio AST, normalization, simplify, simplify_fractions,
+                   ids, rendering
   g_formula.py     Procedure A (g_formula)
   backdoor.py      Procedure B (backdoor_adjustment): eligible set, enumeration, checks
   adjustment.py    Procedure C (complete_adjustment): Forb, proper back-door graph, checks
   frontdoor.py     Procedure D (frontdoor_adjustment): conditions, enumeration, checks
   id_algorithm.py  Shpitser–Pearl ID on an ADMG with symbolic distributions
   id_projection.py Procedure E (id_projection): ID over every projection and order
+  tian_identify.py Procedure F (tian_identify): the Identify algorithm
+  primal_fixability.py  Procedure G (primal_fixability): Markov pillows, primal functional
+  nested_fixing.py Procedure H (nested_fixing): CADMGs, fixing, reachability
+  conditional_frontdoor.py  Procedure I (conditional_frontdoor): conditions, enumeration, checks
+  discovered.py    Procedures added by the discovery loop, with single variables or sets as roles
   registry.py      Query, Derivation, FormulaRecord, FormulaRegistry (dedup + provenance)
   references.py    Reference / Procedure catalog
   api.py           identify(G, T, Y, procedures=...) and the procedure dispatch table
@@ -266,11 +403,10 @@ notebooks/         identification_demo.ipynb (usage walkthrough)
 
 ## Out of scope
 
-- Fixing-based identification in nested Markov models (Richardson et al.) and its fixing-order
-  variants.
-- Generalized / conditional front-door criteria.
-- Latent confounding in the input graph: the input is fully observed, and latent structure
-  arises only through projections.
+- Formula variants from different fixing sequences: identification by fixing returns one
+  formula per query.
+- The generalized front-door criterion of Fulcher et al. (2020). It identifies the population
+  intervention indirect effect, not `P(y | do(t))`.
 - Algebraic equivalence beyond the `normalize` / `simplify` rewrites. Formulas that are equal
   only up to other identities stay separate records.
 - Exhaustive enumeration of all identifying formulas.
@@ -290,3 +426,22 @@ notebooks/         identification_demo.ipynb (usage walkthrough)
 5. Shpitser, I., & Pearl, J. (2006). Identification of joint interventional distributions in
    recursive semi-Markovian causal models. *Proceedings of AAAI 2006*, 1219–1226.
    https://cdn.aaai.org/AAAI/2006/AAAI06-191.pdf
+6. van der Zander, B., Liśkiewicz, M., & Textor, J. (2019). Separators and adjustment sets in
+   causal graphs: complete criteria and an algorithmic framework. *Artificial Intelligence*,
+   270, 1–40. https://doi.org/10.1016/j.artint.2018.12.006
+7. Tian, J., & Pearl, J. (2002). A general identification condition for causal effects.
+   *Proceedings of AAAI 2002*, 567–573. https://cdn.aaai.org/AAAI/2002/AAAI02-085.pdf
+8. Tian, J., & Pearl, J. (2003). On the identification of causal effects. Technical report
+   R-290-L, Cognitive Systems Laboratory, UCLA.
+9. Huang, Y., & Valtorta, M. (2006). Identifiability in causal Bayesian networks: a sound and
+   complete algorithm. *Proceedings of AAAI 2006*, 1149–1154.
+   https://cdn.aaai.org/AAAI/2006/AAAI06-180.pdf
+10. Bhattacharya, R., Nabi, R., & Shpitser, I. (2022). Semiparametric inference for causal
+    effects in graphical models with hidden variables. *JMLR*, 23(295), 1–76.
+    https://jmlr.org/papers/v23/20-296.html
+11. Richardson, T. S., Evans, R. J., Robins, J. M., & Shpitser, I. (2023). Nested Markov
+    properties for acyclic directed mixed graphs. *The Annals of Statistics*, 51(1), 334–361.
+    https://doi.org/10.1214/22-AOS2253
+12. Xu, Z., Cheng, D., Li, J., Liu, J., Liu, L., & Yu, K. (2024). Causal inference with
+    conditional front-door adjustment and identifiable variational autoencoder. *ICLR 2024*.
+    https://openreview.net/pdf/61971822380ee8ab8823422eec90ea99e5dcecce.pdf

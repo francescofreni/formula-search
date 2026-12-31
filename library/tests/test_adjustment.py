@@ -4,7 +4,7 @@ from itertools import combinations
 
 import pytest
 
-from causalforge import (
+from id_formulas import (
     DAG,
     EnumerationLimitError,
     InvalidQueryError,
@@ -19,7 +19,7 @@ from causalforge import (
     satisfies_adjustment,
     satisfies_adjustment_by_paths,
 )
-from causalforge.numeric import CausalBayesNet, evaluate, random_dag
+from id_formulas.numeric import CausalBayesNet, evaluate, random_dag
 
 
 def sets(*zs):

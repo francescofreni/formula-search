@@ -30,9 +30,13 @@ keywords = ["causal graphical models", "identification", "verification"]
 # README.md for how to install it.
 dependencies = [
     "hiprof",
+    "jsonschema",
+    "numpy",
+    "python-flint",
 ]
 
 [project.optional-dependencies]
+discovery = ["mcp>=2.3,<3"]
 dev = [
     "black",
     "mypy",
@@ -63,8 +67,9 @@ no_implicit_optional = true
 disallow_untyped_defs = true
 
 [tool.pytest.ini_options]
+addopts = "--import-mode=importlib"
 pythonpath = ["."]
-testpaths = ["tests", "experiments/tests"]
+testpaths = ["tests", "experiments/tests", "library/tests"]
 
 [tool.ruff]
 line-length = 79
@@ -85,3 +90,7 @@ preview = true
 
 [tool.setuptools.packages.find]
 where = ["src", "library/src"]
+
+[tool.setuptools.package-data]
+"discovery.loop" = ["exact_sets.jsonl"]
+"formula_search.lean" = ["*.lean"]

@@ -9,9 +9,7 @@ from urllib.error import HTTPError
 import pytest
 
 from formula_search.agentic import ChatGPT, Fireworks
-from formula_search.agentic.best_first import run as best_first
-from formula_search.agentic.one_step.__main__ import run as one_step
-from formula_search.agentic.problem import parse_problem
+from formula_search.pipeline import PipelineInput, Problem, SearchMethod, run
 
 MODULE = "formula_search.agentic.chat_completions."
 
@@ -190,7 +188,7 @@ def test_only_best_first_uses_rate_limit(tmp_path, monkeypatch, rpm, interval):
         monkeypatch.delenv("FORMULA_SEARCH_OPENAI_RPM", raising=False)
     else:
         monkeypatch.setenv("FORMULA_SEARCH_OPENAI_RPM", rpm)
-    graph, query = parse_problem("X -> Y", "p(Y | do(X))")
+    problem = Problem.parse("X -> Y", "p(Y | do(X))")
     with (
         patch(MODULE + "RequestPacer.wait", autospec=True) as wait,
         patch(MODULE + "time.sleep") as sleep,
@@ -204,13 +202,24 @@ def test_only_best_first_uses_rate_limit(tmp_path, monkeypatch, rpm, interval):
         ) as send,
     ):
         with pytest.raises(HTTPError):
-            one_step(graph, query, "basic")
+            run(
+                PipelineInput(
+                    problem, SearchMethod.ONE_STEP, provider="chatgpt"
+                )
+            )
         assert send.call_count == 1
         assert not list(tmp_path.iterdir())
         wait.assert_not_called()
         sleep.assert_not_called()
 
-        best_first(graph, query, max_steps=1)
+        run(
+            PipelineInput(
+                problem,
+                SearchMethod.BEST_FIRST,
+                max_steps=1,
+                provider="chatgpt",
+            )
+        )
         assert send.call_count == 3
         assert wait.call_count == 2
         assert wait.call_args.args[0].interval == interval

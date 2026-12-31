@@ -122,3 +122,12 @@ def test_rendered_expressions_are_admissible_with_the_same_type() -> None:
 
     assert {str(v) for v in signature.outputs} == expression.outputs
     assert {str(v) for v in signature.inputs} == expression.inputs
+
+
+def test_extra_conditioning_variable_stays_an_output():
+    fixed = ICD(frozenset({"M"}), p("X M Y", "Z"), frozenset({"X"}))
+    assert render(fixed) == "icd_{M | X, Z} { p(M, X, Y | Z) }"
+    assert fixed.inputs == {"M", "Z"}
+    assert fixed.outputs == {"X", "Y"}
+    assert marginal(fixed, {"X"}) == Sum(frozenset({"X"}), fixed)
+    assert condition(fixed, {"Y"}) == ICD(frozenset({"Y"}), fixed)

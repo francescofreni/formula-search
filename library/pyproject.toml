@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "causalforge"
+name = "id_formulas"
 version = "0.2.0"
-description = "Identification formulas (g-formula, back-door, complete adjustment, front-door, ID over latent projections) for causal effects in fully observed DAGs, with provenance."
+description = "Identification formulas (g-formula, back-door, complete adjustment, front-door, ID over latent projections, Identify, primal fixability, fixing, conditional front-door) for causal effects in DAGs and ADMGs, with provenance."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
@@ -17,5 +17,5 @@ test = ["pytest>=7"]
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "src/causalforge"]
+testpaths = ["tests", "src/id_formulas"]
 addopts = "--doctest-modules --import-mode=importlib"

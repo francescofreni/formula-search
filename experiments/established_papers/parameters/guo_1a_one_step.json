@@ -1,0 +1,13 @@
+{
+  "graph": "W1 -> W2; W2 -> W4; W3 -> W4; W4 -> I1; W4 -> O1; I1 -> A; A -> Y; O1 -> Y",
+  "query": "p(Y | do(A))",
+  "method": "one_step",
+  "provider": "codex",
+  "model": "gpt-6.3-astra",
+  "reasoning": "medium",
+  "prompt": "validity-domain-library",
+  "graph_type": "DAG",
+  "paper": "Guo et al. (2023), Fig. 1(a), Eq. (3)",
+  "url": "https://arxiv.org/pdf/2202.11994#page=3",
+  "paper_formula": "sum_{W2, W3, O1} { p(W2) p(W3) p(O1 | W2, W3) p(Y | A, O1) }"
+}

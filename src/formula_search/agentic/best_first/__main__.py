@@ -1,8 +1,5 @@
 """Discover identifying formulas with agent-guided best-first search."""
 
-import argparse
-import json
-import os
 from collections.abc import Iterator
 from itertools import count
 from random import Random
@@ -11,13 +8,11 @@ from typing import Any
 from hiprof import HPFalsifier
 
 from ...astar import _Plan, _Search
-from ...cli import agent_args
+from ...cli import run_agent_cli
 from ...derivation import Derivation
 from ...docalculus import Query
 from ...graph import ADMG
-from ...pipeline import run as run_pipeline
-from ...problem import PipelineInput, SearchMethod
-from ..chatgpt import ChatGPT
+from ...problem import SearchMethod
 from ..evaluation import RunResult, verify_proposal
 from ..model import Model
 from .moves import legal_moves, partial_formula
@@ -26,34 +21,7 @@ from .selection import choose_move
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--max-steps", type=int, default=20, help="Move budget (default: 20)"
-    )
-    parser.add_argument(
-        "--option-seed", type=int, help="Seed for option order"
-    )
-    problem, args = agent_args(parser, SearchMethod.BEST_FIRST)
-    if args.max_steps < 1:
-        parser.error("--max-steps must be positive")
-
-    config = PipelineInput(
-        problem,
-        SearchMethod.BEST_FIRST,
-        seed=args.option_seed,
-        reasoning=args.reasoning,
-        max_steps=args.max_steps,
-    )
-    result = run_pipeline(config)
-    report = {
-        "graph": str(problem.graph),
-        "query": str(problem.query),
-        "max_steps": args.max_steps,
-        "proposals": result.proposals,
-        "verified_formulas": result.verified_formulas,
-        **result.distances,
-    }
-    print(json.dumps(report, indent=2))
+    run_agent_cli(SearchMethod.BEST_FIRST, __doc__)
 
 
 def run(
@@ -61,21 +29,13 @@ def run(
     query: Query,
     max_steps: int = 20,
     *,
-    model: Model | None = None,
-    reasoning: str | None = None,
+    model: Model,
     option_seed: int | None = None,
 ) -> RunResult:
     """Apply up to max_steps legal moves and return verified submission results."""
     if type(max_steps) is not int or max_steps < 1:
         raise ValueError("max_steps must be an integer >= 1")
     graph.require_dag()
-    if model is None:
-        rpm = os.getenv("FORMULA_SEARCH_OPENAI_RPM") or "2"
-        model = ChatGPT(
-            reasoning_effort=reasoning,
-            retry_rate_limits_only=True,
-            requests_per_minute=float(rpm),
-        )
     verifier = HPFalsifier(str(graph))  # Check proposed formulas on this DAG.
     result = RunResult()  # Collect all verdicts and the accepted formulas.
 

@@ -12,8 +12,9 @@ lower the mean pairwise distance if they tend to fail together.
 
 When available, the separate library novelty score is the smallest
 validity-domain distance from a proposal to any formula the library returns
-for this graph and query. The library uses the g-formula, back-door and
-complete adjustment, front-door adjustment, and ID over latent projections.
+for this graph and query. The library includes the g-formula, back-door and
+front-door adjustment, ID over latent projections, nested fixing, and
+conditional front-door adjustment.
 
 A proposal far from the ID baseline can still score zero if another library
 formula works on the same sampled graphs. A zero score does not prove the

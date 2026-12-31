@@ -42,6 +42,14 @@ AGENTS.md
 !/experiments/configs/
 !/experiments/tests/
 !/experiments/established_papers/
+!/experiments/discovery_loop/
+!/experiments/lean/
+!/experiments/linear_id_*/
+!/experiments/distance_metric_library/
+/experiments/*/results/
+/figures/*.pdf
+/experiments/discovery_loop/results/
+/experiments/discovery_loop/logs/
 /experiments/established_papers/results/
 
 # Track the paper section while keeping model replies and run logs local.
@@ -66,6 +74,13 @@ AGENTS.md
 !/experiments/hiprof_profiling/*.py
 !/experiments/hiprof_profiling/*.slurm
 !/experiments/hiprof_profiling/*.md
+
+# Coverage of the Lean proof search; generated proofs remain local.
+!/experiments/lean_proofs/
+/experiments/lean_proofs/*
+!/experiments/lean_proofs/*.py
+!/experiments/lean_proofs/example.json
+!/experiments/lean_proofs/seed42.json
 
 # Post-training examples are tracked; checkpoints and generated data are not.
 !/experiments/post_training/

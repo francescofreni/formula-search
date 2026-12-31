@@ -3,8 +3,8 @@ import random
 
 import pytest
 
-from causalforge import DAG, CycleError, GraphError, as_dag
-from causalforge.numeric import random_dag
+from id_formulas import DAG, CycleError, GraphError, as_dag
+from id_formulas.numeric import random_dag
 
 
 def test_basic_structure():

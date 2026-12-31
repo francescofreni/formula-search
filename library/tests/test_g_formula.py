@@ -1,6 +1,6 @@
-from causalforge import DAG, Prob, Product, Sum, derive_g_formula, g_formula_expression, normalize
-from causalforge.expressions import sum_product_form
-from causalforge.numeric import random_dag
+from id_formulas import DAG, Prob, Product, Sum, derive_g_formula, g_formula_expression, normalize
+from id_formulas.expressions import sum_product_form
+from id_formulas.numeric import random_dag
 
 
 def test_confounder_example():

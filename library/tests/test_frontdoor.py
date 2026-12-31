@@ -4,7 +4,7 @@ from itertools import combinations
 
 import pytest
 
-from causalforge import (
+from id_formulas import (
     DAG,
     InvalidQueryError,
     analyze_frontdoor,
@@ -17,7 +17,7 @@ from causalforge import (
     render,
     satisfies_frontdoor,
 )
-from causalforge.numeric import CausalBayesNet, evaluate, random_dag
+from id_formulas.numeric import CausalBayesNet, evaluate, random_dag
 
 FRONT_DOOR = DAG([("U", "T"), ("U", "Y"), ("T", "M"), ("M", "Y")])
 

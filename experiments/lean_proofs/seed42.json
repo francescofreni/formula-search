@@ -1,0 +1,2589 @@
+{
+  "seed": 42,
+  "cases": [
+    {
+      "shape": "Shape00",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape00",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape02",
+      "mixed": false,
+      "edges": [
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape02",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape03",
+      "mixed": false,
+      "edges": [
+        [
+          "Y",
+          "A"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape03",
+      "mixed": true,
+      "edges": [
+        [
+          "Y",
+          "A"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape05",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape05",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "T",
+          "A"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape06",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "T"
+        ],
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape06",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "A"
+        ],
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape07",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ],
+        [
+          "T",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape07",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "T",
+          "A"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape08",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape08",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape09",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ],
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape09",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape10",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape10",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "A"
+        ],
+        [
+          "B",
+          "Y"
+        ],
+        [
+          "T",
+          "B"
+        ],
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape11",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "T"
+        ],
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape11",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ],
+        [
+          "T",
+          "A"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape12",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape12",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape13",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape13",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape14",
+      "mixed": false,
+      "edges": [
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape14",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape15",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "B"
+        ],
+        [
+          "Y",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape15",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape17",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape17",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape18",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "A"
+        ],
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape18",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "B"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape19",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape19",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape20",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "T",
+          "A"
+        ],
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape20",
+      "mixed": true,
+      "edges": [
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape21",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape21",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape22",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "T"
+        ],
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape22",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "T"
+        ],
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape23",
+      "mixed": false,
+      "edges": [
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape23",
+      "mixed": true,
+      "edges": [
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape24",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape24",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape25",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape25",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ],
+        [
+          "T",
+          "A"
+        ],
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape26",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape26",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape27",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape27",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape28",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape28",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "T",
+          "B"
+        ],
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "joined": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape29",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ],
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape29",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape30",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape30",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape31",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape31",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "A"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape32",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape32",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape33",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape33",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape34",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "Y",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape34",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "A"
+        ],
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape35",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape35",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "A"
+        ],
+        [
+          "T",
+          "B"
+        ],
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape36",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape36",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "T"
+        ],
+        [
+          "B",
+          "T"
+        ],
+        [
+          "Y",
+          "A"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape37",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "B"
+        ],
+        [
+          "T",
+          "Y"
+        ],
+        [
+          "Y",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape37",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape38",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape38",
+      "mixed": true,
+      "edges": [
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape39",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape39",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape40",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape40",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "B",
+          "T"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape41",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape41",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape42",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape42",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape43",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "A"
+        ],
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape43",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape44",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape44",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape45",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape45",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape46",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape46",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape47",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ],
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape47",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape48",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape48",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ],
+        [
+          "B",
+          "Y"
+        ],
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape49",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "T"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "miss",
+      "reversed": "miss",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape49",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape50",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape50",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape51",
+      "mixed": false,
+      "edges": [
+        [
+          "Y",
+          "A"
+        ],
+        [
+          "Y",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape51",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "B"
+        ],
+        [
+          "Y",
+          "A"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape52",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape52",
+      "mixed": true,
+      "edges": [
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape53",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ],
+        [
+          "B",
+          "T"
+        ],
+        [
+          "Y",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape53",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "T"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape54",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape54",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape55",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "B",
+          "A"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape55",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape56",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "T"
+        ],
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape56",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape57",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape57",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape58",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape58",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ],
+        [
+          "B",
+          "Y"
+        ],
+        [
+          "T",
+          "A"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape59",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "A"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape59",
+      "mixed": true,
+      "edges": [
+        [
+          "T",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape60",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape60",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "B",
+          "T"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape61",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape61",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape62",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "A"
+        ],
+        [
+          "Y",
+          "A"
+        ],
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape62",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "T"
+        ],
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "joined": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape63",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "T"
+        ],
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape63",
+      "mixed": true,
+      "edges": [
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape64",
+      "mixed": false,
+      "edges": [
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape64",
+      "mixed": true,
+      "edges": [
+        [
+          "Y",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "Y"
+        ]
+      ],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape65",
+      "mixed": false,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape65",
+      "mixed": true,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "T"
+        ],
+        [
+          "T",
+          "B"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape66",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "T"
+        ],
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "rewrite",
+      "reversed": "rewrite",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape66",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "T"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape67",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "Y"
+        ],
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape67",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "A"
+        ],
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape68",
+      "mixed": false,
+      "edges": [
+        [
+          "A",
+          "B"
+        ],
+        [
+          "A",
+          "T"
+        ]
+      ],
+      "latent": [],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    },
+    {
+      "shape": "Shape68",
+      "mixed": true,
+      "edges": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "latent": [
+        [
+          "B",
+          "Y"
+        ]
+      ],
+      "original": "direct",
+      "reversed": "direct",
+      "archive": "verified"
+    }
+  ]
+}

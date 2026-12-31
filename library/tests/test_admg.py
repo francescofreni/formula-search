@@ -5,9 +5,9 @@ from itertools import permutations
 
 import pytest
 
-from causalforge import ADMG, DAG, latent_projection, projection_by_paths
-from causalforge.exceptions import CycleError, GraphError
-from causalforge.numeric import random_dag
+from id_formulas import ADMG, DAG, latent_projection, projection_by_paths
+from id_formulas.exceptions import CycleError, GraphError
+from id_formulas.numeric import random_dag
 
 
 def test_confounder_projects_to_bidirected_edge():
