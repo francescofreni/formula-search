@@ -1,6 +1,7 @@
 # Best-first formula discovery
 
-With `OPENAI_API_KEY` configured, run this example from the repository root.
+Sign in to the local Codex CLI with ChatGPT using `codex login`. To use
+the OpenAI API instead, pass `--provider chatgpt` and set `OPENAI_API_KEY`.
 
 ```bash
 .venv/bin/python -m formula_search.agentic.best_first \
@@ -10,18 +11,18 @@ With `OPENAI_API_KEY` configured, run this example from the repository root.
   --option-seed 42
 ```
 
-You can replace `--graph` and `--query` with a path such as
-`--json experiments/established_papers/cases/guo_2b.json`. Use `--reasoning`
-to set `low`, `medium`, `high` or `xhigh` for every move. Omitting it keeps
-the model's default effort.
+For a self-contained experiment, use
+`--json experiments/established_papers/parameters/guo_2b_best_first.json` on its
+own. Set `graph`, `query`, `method`, `provider`, `model`, `reasoning`,
+`max_steps` and optionally `seed` in the file. Best-first uses a fixed prompt.
 
-The agent has 12 moves across all open branches. Each move expands a partial
+The command above with `--graph` gives the agent 12 moves across all open branches. Each move expands a partial
 formula or submits a completed formula to HiProF. The agent sees the remaining
 budget and the formulas already accepted. The optional `--option-seed`
 reproduces the order of the shuffled choices along the same search path.
 
-Best-first makes one model decision per move. Its OpenAI client defaults to
-2 requests per minute, spacing request starts at least 30 seconds apart
+Best-first makes one model decision per move. With `--provider chatgpt`,
+the API client defaults to 2 requests per minute. Requests start at least 30 seconds apart
 across local best-first workers sharing the same user and cache directory.
 Override the rate with `FORMULA_SEARCH_OPENAI_RPM` (for example,
 `export FORMULA_SEARCH_OPENAI_RPM=4` for a 15-second interval). Choose

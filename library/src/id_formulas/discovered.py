@@ -26,7 +26,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Optional
 
 from .admg import ADMG
-from .api import PROCEDURE_RUNNERS, RunnerResult
+from .api import PROCEDURE_RUNNERS, REGISTRY_LOCK, RunnerResult
 from .backdoor import DEFAULT_MAX_ELIGIBLE
 from .exceptions import EnumerationLimitError
 from .expressions import Expr, Prob, bind_sets, marginalize, product, rename
@@ -164,8 +164,7 @@ def runner(procedure: DiscoveredProcedure) -> Any:
 
 def register(procedure: DiscoveredProcedure) -> None:
     """Add a discovered procedure to the library."""
-    PROCEDURE_RUNNERS[procedure.id] = runner(procedure)
-    PROCEDURES[procedure.id] = Procedure(
+    metadata = Procedure(
         id=procedure.id,
         name=procedure.name,
         description=f"For roles with {procedure.criterion}: the shape {procedure.name}.",
@@ -180,9 +179,13 @@ def register(procedure: DiscoveredProcedure) -> None:
             ),
         ),
     )
+    with REGISTRY_LOCK:
+        PROCEDURE_RUNNERS[procedure.id] = runner(procedure)
+        PROCEDURES[procedure.id] = metadata
 
 
 def registered(ids: Optional[Sequence[str]] = None) -> list[str]:
     """The ids of the registered discovered procedures."""
-    found = [p for p in PROCEDURE_RUNNERS if p.startswith("discovered_")]
+    with REGISTRY_LOCK:
+        found = [p for p in PROCEDURE_RUNNERS if p.startswith("discovered_")]
     return found if ids is None else [p for p in found if p in ids]

@@ -1,34 +1,78 @@
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from itertools import combinations
 from random import getstate
+from statistics import fmean
 from unittest.mock import patch
 
 import pytest
 from hiprof import HPFalsifier
-from id_formulas import EnumerationLimitError
+from hiprof.formula import parse_and_validate
+from id_formulas import EnumerationLimitError, identify
+from id_formulas.discovered import registered
+from id_formulas.expressions import normalize
 
+from discovery.loop.library import _records, procedure, using_library
 from distance_metric import (
     DistanceConfig,
     estimate_distance,
     estimate_pairwise_distances,
 )
-from formula_search.agentic.evaluation import check_distances
+from distance_metric.estimator import estimate_profiles, mean_pairwise
 from formula_search.agentic.problem import parse_problem
-from formula_search.baselines.library import library_formulas
+from formula_search.baselines.library import (
+    _kernel,
+    library_formulas,
+    load_library,
+)
+from formula_search.expression import render
+from formula_search.pipeline import check_distances
 from formula_search.problem import Problem
 
 GRAPH = "Z -> X; X -> M; M -> Y; Z -> Y"
 TARGET = "p(Y | do(X))"
 
 
+def test_all_set_procedures_register_and_translate():
+    before = registered()
+    with using_library(None):
+        records = list(_records(None))
+        assert len(records) == len(set(registered()) - set(before)) == 66
+        for record in records:
+            proc = procedure(record)
+            assert proc.sets and proc.id in registered()
+            assert proc.expression is not None
+            kernel = _kernel(normalize(proc.expression))
+            parse_and_validate(render(kernel, reserved=frozenset({"T"})))
+    assert registered() == before
+
+
+def test_other_threads_only_see_permanent_procedures():
+    graph = [("X", "Y")]
+    expected = identify(graph, "X", "Y").metadata["procedures"]
+    before = registered()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        with using_library(None):
+            ids = pool.submit(registered)
+            result = pool.submit(identify, graph, "X", "Y")
+        assert ids.result() == before
+        assert result.result().metadata["procedures"] == expected
+
+
 def test_full_library_on_paper_dag():
     graph, query = parse_problem(GRAPH, TARGET)
     frontdoor = "sum_{M} { p(M | X) sum_{X'} { p(X') p(Y | M, X') } }"
     other = "sum_{M, Z} { p(Z) p(M | X) p(Y | M, X, Z) }"
-    report = check_distances(graph, query, [frontdoor, other, frontdoor])
+    report = check_distances(
+        graph,
+        query,
+        [frontdoor, other, frontdoor],
+        library=load_library(graph, query, expanded=True),
+    )
     library = report["library_formulas"]
-    assert len(library) == 7
-    assert {p for r in library for p in r["procedures"]} == {
+    assert len(library) == 20
+    procedures = {p for r in library for p in r["procedures"]}
+    assert {p for p in procedures if not p.startswith("discovered_")} == {
         "g_formula",
         "backdoor_adjustment",
         "complete_adjustment",
@@ -44,7 +88,7 @@ def test_full_library_on_paper_dag():
     assert first == repeated
     assert first["distances"].keys() == second["distances"].keys() == ids
     assert first["nearest_distance"] == 0
-    assert set(first["nearest_formula_ids"]) == {
+    assert set(first["nearest_formula_ids"]) >= {
         r["formula_id"]
         for r in library
         if {"g_formula", "primal_fixability", "nested_fixing"}
@@ -52,7 +96,15 @@ def test_full_library_on_paper_dag():
         or r["formula"] == frontdoor
     }
     assert report["baseline_distances"][0]["distance"] == pytest.approx(2 / 3)
-    assert second["nearest_distance"] == pytest.approx(0.25, abs=0.01)
+    assert second["nearest_distance"] == 0
+    assert report["mean_pairwise_distance"] == pytest.approx(
+        fmean(pair["distance"] for pair in report["pairwise_distances"])
+    )
+    assert any(
+        "discovered_set_shape12" in r["procedures"]
+        and r["formula_id"] in second["nearest_formula_ids"]
+        for r in library
+    )
 
 
 def test_empty_run_preserves_library_without_scoring():
@@ -108,7 +160,11 @@ def test_shared_chains_match_individual_scores_and_preserve_rng():
     state = getstate()
     scores = estimate_pairwise_distances(config)
     assert state == getstate()
-    assert len(scores) == 21
+    assert len(scores) == config.n_pairs
+    profiles = estimate_profiles(config)
+    assert mean_pairwise(list(profiles.values())) == pytest.approx(
+        fmean(scores.values())
+    )
     for pair in combinations(formulas, 2):
         assert scores[pair] == pytest.approx(
             estimate_distance(replace(config, formulas=pair)).distance
@@ -120,8 +176,8 @@ def test_guo_nested_fixing_keeps_its_conditional_inputs():
         "A -> Y; I1 -> A; O1 -> Y; W1 -> W2; W2 -> W4; W3 -> W4; W4 -> I1; W4 -> O1",
         "p(Y | do(A))",
     )
-    library = library_formulas(graph, query)
-    assert len(library) == 121
+    library = library_formulas(graph, query, expanded=True)
+    assert len(library) == 5162
     (nested,) = [r for r in library if "nested_fixing" in r.procedures]
     assert "icd_{A | I1, O1}" in nested.formula
     assert "icd_{O1 | W4'}" in nested.formula
@@ -130,7 +186,7 @@ def test_guo_nested_fixing_keeps_its_conditional_inputs():
 
 
 def test_fixing_matches_the_original_formula_off_graph():
-    from id_formulas import DAG, identify
+    from id_formulas import DAG
     from id_formulas.numeric import CausalBayesNet, evaluate
 
     from formula_search.hiprof_to_expr import to_expr

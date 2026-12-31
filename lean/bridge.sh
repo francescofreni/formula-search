@@ -11,7 +11,8 @@ if (($# == 0)); then
     bash "$root/bridge.sh" IdTheory/Basic IdTheory/DoCalculus IdTheory/Models \
         IdTheory/Criterion IdTheory/Mixed IdTheory/Route IdTheory IdTheory/Formula \
         IdTheory/SetFormula IdTheory/SetCancel IdTheory/SetCancelTwo \
-        IdTheory/SetVia IdTheory/SetJoint BridgeGraph BridgeModel Bridge
+        IdTheory/SetVia IdTheory/SetJoint IdTheory/SetPart IdTheory/SetJointPart \
+        IdTheory/SetMove BridgeGraph BridgeModel Bridge
     printf '%s\n' Proofs/*Shape*/Sufficient.lean | sed 's/\.lean$//' |
         xargs -P "${JOBS:-2}" -n1 bash "$root/bridge.sh"
     exit

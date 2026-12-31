@@ -11,7 +11,7 @@ from experiments.discovery_loop.tables import main
 from experiments.established_papers.extract_shapes import extract_run
 
 
-@pytest.mark.parametrize("source_type", ["raw", "extracted", "legacy"])
+@pytest.mark.parametrize("source_type", ["raw", "extracted"])
 def test_saved_run_to_discovery_table(tmp_path, source_type):
     run = {
         "config": {
@@ -20,6 +20,7 @@ def test_saved_run_to_discovery_table(tmp_path, source_type):
                 "query": "p(Y | do(X))",
             }
         },
+        "novel_classes": [[1], [2], [3], [4], [5]],
         "verified_formulas": [
             "sum_{Z} { p(Z) p(Y | X, Z) }",
             "sum_{W} { p(W) p(Y | X, W) }",
@@ -30,9 +31,6 @@ def test_saved_run_to_discovery_table(tmp_path, source_type):
     }
     source = tmp_path / "run.json"
     data = run if source_type == "raw" else extract_run(run)
-    if source_type == "legacy":
-        data["formulas"][2]["binding"] = {"A": ["B"], "B": ["W"], "C": ["Z"]}
-        data["formulas"][2]["template"] = data["formulas"][2]["expr"]
     write_json(source, data)
     out = tmp_path / "tables"
     main(["--json", str(source), "--out", str(out)])
@@ -53,6 +51,26 @@ def test_saved_run_to_discovery_table(tmp_path, source_type):
     assert not table.valid["A>Y,T>A|"]
     result = table.falsify({"op": "true"}, stretched=0)
     assert len(result.false_positive) == 200 - sum(table.valid.values())
+
+
+def test_legacy_shapes_are_filtered_before_building_tables(tmp_path):
+    source = tmp_path / "legacy.json"
+    write_json(
+        source,
+        {
+            "problem": {"graph": "X -> Y", "query": "p(Y | do(X))"},
+            "formulas": [
+                {"index": 3, "formula": "p(Y | X)"},
+                {"index": 7, "formula": "p(Y | X')"},
+            ],
+        },
+    )
+    out = tmp_path / "tables"
+    main(["--json", str(source), "--out", str(out)])
+    assert read_json(out / "shapes.json") == []
+    [skipped] = read_json(out / "skipped.json")
+    assert skipped["index"] == 7
+    assert "primed" in skipped["error"]
 
 
 def test_discovery_tool_checks_a_nested_shape():

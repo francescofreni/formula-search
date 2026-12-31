@@ -40,7 +40,9 @@ Read these files; do not change them:
   the statements;
 - `$lean_dir/IdTheory/SetCancel.lean`: `isolateSet`, `GraphCond.or`,
   `GraphCond.Pruned`, and `SetVia.lean`: `regroup`, `GraphCond.via`,
-  `GraphCond.viaWhole`;
+  `GraphCond.viaWhole`. For rules about part of a role, see `SetPart.lean`.
+  For moving variables between roles, see `SetMove.lean`
+  (`GraphCond.PrunedMoves`). `SetJoint.lean` defines `GraphCond.viaEmptied`;
 - the other files of `$lean_dir/IdTheory/`: `Basic.lean` (models, `marg`,
   `cond`, `doJoint`), `DoCalculus.lean` (`DSep` by moralization, `bar`,
   `under`, the hypothesis `DoCalculus` with Pearl's three rules, already

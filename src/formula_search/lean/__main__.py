@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from ..agentic.providers import PROVIDERS, create_model
+from ..agentic import providers
 from .certify import certify
 from .checker import ENVIRONMENT_VARIABLE, LeanProject
 
@@ -25,7 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--provider",
-        choices=sorted(PROVIDERS),
+        choices=sorted(providers.PROVIDERS),
         help="model provider for the fallback; without it there is none",
     )
     parser.add_argument("--model", help="model for the fallback")
@@ -40,7 +40,11 @@ def main(argv: list[str] | None = None) -> int:
             f"{ENVIRONMENT_VARIABLE} or pass --lean-project.",
             file=sys.stderr,
         )
-    model = create_model(args.provider, args.model) if args.provider else None
+    model = (
+        providers.create_model(args.provider, args.model)
+        if args.provider
+        else None
+    )
     result = certify(
         args.graph,
         args.query,

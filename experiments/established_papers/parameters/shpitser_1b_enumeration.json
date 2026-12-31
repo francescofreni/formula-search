@@ -1,4 +1,5 @@
 {
+  "method": "enumeration",
   "graph_type": "DAG",
   "paper": "Shpitser et al. (2010), Fig. 1(b)",
   "url": "https://arxiv.org/pdf/1203.3515#page=3",

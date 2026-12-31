@@ -1,9 +1,10 @@
 import json
-from unittest.mock import Mock, patch
+from unittest.mock import ANY, Mock, patch
 
 import pytest
 
 from formula_search import pipeline
+from formula_search.agentic import ChatGPT
 from formula_search.docalculus import Query
 from formula_search.evaluator import Task
 from formula_search.graph import ADMG
@@ -78,6 +79,43 @@ def test_admg_scores_formulas_against_id_and_the_library(method):
     assert scores["mean_pairwise_distance_with_library"] == pytest.approx(0.3)
 
 
+def test_enumeration_on_four_node_dag():
+    problem = Problem.parse("Z -> X; X -> M; M -> Y; Z -> Y", "p(Y | do(X))")
+    with patch.object(pipeline, "create_search_model") as create:
+        result = run(PipelineInput(problem, SearchMethod.ENUMERATION))
+    create.assert_not_called()
+    formulas = result.verified_formulas
+    assert len(formulas) == 55
+    assert len(result.distances["library_formulas"]) == 7
+    assert len(result.novelty.novel_classes) == 13
+    assert len(result.novelty.library_matches) == 32
+    assert not result.novelty.unchecked_formulas
+    assert sum("X'" in f for f in formulas) == 30
+    assert sum("icd_" in f for f in formulas) == 19
+    assert "sum_{Z} { p(Y | X, Z) p(Z) }" in formulas
+    # The copied treatment must remain distinct from the fixed X.
+    assert (
+        "sum_{M, X', Z} { p(M | X, Z) p(X') p(Y | M, X') p(Z | X') }"
+        in formulas
+    )
+    assert len(result.distances["library_distances"]) == len(formulas)
+    assert not result.derivations and not result.proposals
+
+
+def test_enumeration_preserves_hidden_confounding():
+    problem = Problem.parse("X -> Y; X <-> Y", "p(Y | do(X))")
+    result = run(PipelineInput(problem, SearchMethod.ENUMERATION))
+    assert result.verified_formulas == []
+
+
+def test_enumeration_rejects_conditional_queries_and_proof_bounds():
+    problem = Problem.parse("X -> Y; Z -> Y", "p(Y | do(X), Z)")
+    with pytest.raises(ValueError, match="no conditions"):
+        run(PipelineInput(problem, SearchMethod.ENUMERATION))
+    with pytest.raises(ValueError, match="proof-cost"):
+        run(PipelineInput(problem, SearchMethod.ENUMERATION, bound=2))
+
+
 def test_unique_order_still_scores_missing_edges():
     problem = Problem.parse("X -> Z; Z -> Y", "p(Y | do(X))")
     formulas = ["p(Y | X)", "sum_{Z} { p(Z | X) p(Y | Z) }"]
@@ -104,6 +142,11 @@ def test_unidentifiable_admg_returns_empty_search_without_id_baseline():
 )
 def test_agents_reject_hidden_confounding_before_calling_model(method):
     problem = Problem.parse("X -> M; M -> Y; X <-> Y", "p(Y | do(X))")
+    with patch.object(pipeline, "create_search_model") as create:
+        with pytest.raises(ValueError, match="fully observed DAG"):
+            run(PipelineInput(problem, method, provider="chatgpt"))
+        create.assert_not_called()
+
     model = Mock()
     with pytest.raises(ValueError, match="fully observed DAG"):
         run(PipelineInput(problem, method), model=model)
@@ -140,6 +183,7 @@ def test_reuse_problem_across_agents():
         problem.graph,
         problem.query,
         ["p(Y | X)", "p(Y | X)"],
+        library=ANY,
         library_dir=None,
     )
     assert data["distances"] == result.distances
@@ -197,11 +241,20 @@ def test_agent_cli_json_and_reasoning(method, tmp_path, monkeypatch, capsys):
     from importlib import import_module
 
     file = tmp_path / "toy.json"
-    file.write_text(json.dumps({"graph": "X -> Y", "query": "p(Y | do(X))"}))
-    args = [method, "--json", str(file), "--reasoning", "high"]
-    if method == "best_first":
-        args += ["--max-steps", "1"]
-    monkeypatch.setattr(sys, "argv", args)
+    settings = (
+        {"prompt": "basic"} if method == "one_step" else {"max_steps": 1}
+    )
+    experiment = {
+        "graph": "X -> Y",
+        "query": "p(Y | do(X))",
+        "method": method,
+        "provider": "chatgpt",
+        "model": "test-model",
+        "reasoning": "high",
+        **settings,
+    }
+    file.write_text(json.dumps(experiment))
+    monkeypatch.setattr(sys, "argv", [method, "--json", str(file)])
     monkeypatch.setenv("OPENAI_API_KEY", "offline-test")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
 
@@ -214,7 +267,7 @@ def test_agent_cli_json_and_reasoning(method, tmp_path, monkeypatch, capsys):
         return '{"move": 1}'
 
     cli = import_module(f"formula_search.agentic.{method}.__main__")
-    monkeypatch.setattr(cli.ChatGPT, "_request", request)
+    monkeypatch.setattr(ChatGPT, "_request", request)
     cli.main()
     assert json.loads(capsys.readouterr().out)["verified_formulas"] == []
 

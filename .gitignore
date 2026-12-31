@@ -43,6 +43,11 @@ AGENTS.md
 !/experiments/tests/
 !/experiments/established_papers/
 !/experiments/discovery_loop/
+!/experiments/lean/
+!/experiments/linear_id_*/
+!/experiments/distance_metric_library/
+/experiments/*/results/
+/figures/*.pdf
 /experiments/discovery_loop/results/
 /experiments/discovery_loop/logs/
 /experiments/established_papers/results/

@@ -175,11 +175,11 @@ class Ratio(Expr):
 # ---------------------------------------------------------------------- reading and renaming
 
 
-def from_dict(data: dict[str, Any]) -> Expr:
-    """The expression written by :meth:`Expr.to_dict`."""
-    kind = data["type"]
+def from_dict(data: Mapping[str, Any]) -> Expr:
+    """Inverse of :meth:`Expr.to_dict`."""
+    kind = data.get("type")
     if kind == "prob":
-        return Prob(frozenset(data["target"]), frozenset(data["given"]))
+        return Prob(frozenset(data["target"]), frozenset(data.get("given", ())))
     if kind == "product":
         return Product(tuple(from_dict(f) for f in data["factors"]))
     if kind == "sum":
@@ -486,20 +486,6 @@ def formula_id(expr: Expr) -> str:
     """
     payload = json.dumps(normalize(expr).to_dict(), sort_keys=True, separators=(",", ":"))
     return "F" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
-
-
-def from_dict(data: Mapping[str, Any]) -> Expr:
-    """Inverse of :meth:`Expr.to_dict`."""
-    kind = data.get("type")
-    if kind == "prob":
-        return Prob(frozenset(data["target"]), frozenset(data.get("given", ())))
-    if kind == "product":
-        return Product(tuple(from_dict(f) for f in data["factors"]))
-    if kind == "sum":
-        return Sum(frozenset(data["over"]), from_dict(data["body"]))
-    if kind == "ratio":
-        return Ratio(from_dict(data["numerator"]), from_dict(data["denominator"]))
-    raise ValueError(f"unknown expression type {kind!r}")
 
 
 def sum_product_form(expr: Expr) -> tuple[frozenset[str], tuple[Prob, ...]]:

@@ -33,7 +33,7 @@ from typing import Any, Optional
 from .backdoor import DEFAULT_MAX_ELIGIBLE, _check_candidate
 from .exceptions import EnumerationLimitError, InvalidQueryError
 from .expressions import Expr, Prob, Product, Sum, normalize
-from .graph import DAG, Path, validate_query
+from .graph import DAG, validate_query
 from .references import FRONTDOOR_ADJUSTMENT
 from .registry import Derivation
 

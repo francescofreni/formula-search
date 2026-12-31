@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from threading import RLock
 from typing import Any, Optional, Union
 
 from .adjustment import analyze_adjustment
@@ -14,7 +15,11 @@ from .expressions import Expr
 from .frontdoor import analyze_frontdoor
 from .g_formula import derive_g_formula
 from .graph import DAG, validate_query
-from .id_projection import DEFAULT_MAX_ORDERS, DEFAULT_MAX_PROJECTION_VARS, analyze_id_projections
+from .id_projection import (
+    DEFAULT_MAX_ORDERS,
+    DEFAULT_MAX_PROJECTION_VARS,
+    analyze_id_projections,
+)
 from .nested_fixing import analyze_fixing
 from .primal_fixability import analyze_primal
 from .references import (
@@ -109,6 +114,8 @@ def _run_conditional_frontdoor(graph: Graph, t: str, y: str, validate: bool, lim
     )
     return a.formulas, ("conditional_frontdoor", a.metadata())
 
+
+REGISTRY_LOCK = RLock()
 
 #: Every implemented procedure, in the order :func:`identify` runs them.
 PROCEDURE_RUNNERS: dict[str, Runner] = {
@@ -207,19 +214,22 @@ def identify(
     """
     dag = as_graph(graph)
     validate_query(dag, treatment, outcome)
+    # Take the snapshot outside any other thread's temporary registrations.
+    with REGISTRY_LOCK:
+        runners = PROCEDURE_RUNNERS.copy()
     if procedures is None:
-        selected = list(PROCEDURE_RUNNERS)
+        selected = list(runners)
     else:
         requested = [procedures] if isinstance(procedures, str) else list(procedures)
-        unknown = [p for p in requested if p not in PROCEDURE_RUNNERS]
+        unknown = [p for p in requested if p not in runners]
         if unknown:
-            raise ValueError(f"unknown procedures {unknown}; choose from {list(PROCEDURE_RUNNERS)}")
-        selected = [p for p in PROCEDURE_RUNNERS if p in requested]
+            raise ValueError(f"unknown procedures {unknown}; choose from {list(runners)}")
+        selected = [p for p in runners if p in requested]
 
     registry = FormulaRegistry(Query(dag, treatment, outcome), {"scope": library_scope(selected)})
     limits = {"max_eligible": max_eligible, "max_projection_vars": max_projection_vars, "max_orders": max_orders}
     for name in selected:
-        formulas, meta = PROCEDURE_RUNNERS[name](dag, treatment, outcome, validate, limits)
+        formulas, meta = runners[name](dag, treatment, outcome, validate, limits)
         for expr, derivation in formulas:
             registry.add(expr, derivation)
         if meta is not None:

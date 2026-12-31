@@ -11,7 +11,9 @@ from id_formulas.discovered import ROLE_NAMES
 
 from discovery.terms import ROLES, as_term, shape_of, term_json
 from experiments._runner.storage import read_json
+from formula_search.baselines.library import load_library, supports_query
 from formula_search.hiprof_to_expr import to_expr
+from formula_search.novelty import filter_novel
 from formula_search.problem import Problem
 
 
@@ -97,24 +99,37 @@ def extract(formula: str, treatment: str, outcome: str) -> dict[str, Any]:
 
 
 def extract_run(data: dict[str, Any]) -> dict[str, Any]:
-    problem = data["config"]["problem"]
-    query = Problem.parse(**problem).query
-    if (
-        query.conditions
-        or len(query.treatments) != 1
-        or len(query.outcomes) != 1
-    ):
+    if "verified_formulas" in data:
+        problem = data["config"]["problem"]
+        formulas = list(enumerate(data["verified_formulas"], 1))
+    else:
+        # Legacy shape files contain the original formulas and their indices.
+        problem = data["problem"]
+        formulas = [(r["index"], r["formula"]) for r in data["formulas"]]
+    task = Problem.parse(**problem)
+    query = task.query
+    if not supports_query(query):
         raise ValueError("Expected a target of the form p(Y | do(T)).")
     (treatment,) = query.treatments
     (outcome,) = query.outcomes
+    if "novel_classes" in data:
+        classes = data["novel_classes"]
+        unchecked = data.get("unchecked_formulas", [])
+    else:
+        result = filter_novel(task, formulas, load_library(task.graph, query))
+        classes, unchecked = result.novel_classes, result.unchecked_formulas
+    novel = {i for members in classes for i in members}
     records = [
         {"index": i, "formula": f, **extract(f, treatment, outcome)}
-        for i, f in enumerate(data["verified_formulas"], 1)
+        for i, f in formulas
+        if i in novel
     ]
     return {
         "problem": problem,
         "T": treatment,
         "Y": outcome,
+        "novel_classes": classes,
+        "unchecked_formulas": unchecked,
         "formulas": records,
     }
 

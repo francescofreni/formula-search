@@ -20,7 +20,11 @@ def test_saved_shapes(tmp_path, capsys):
     ]
     saved.write_text(
         json.dumps(
-            {"config": {"problem": problem}, "verified_formulas": formulas}
+            {
+                "config": {"problem": problem},
+                "verified_formulas": formulas,
+                "novel_classes": [[1], [2], [3]],
+            }
         )
     )
     main(["--json", str(saved)])

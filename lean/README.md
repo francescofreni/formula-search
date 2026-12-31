@@ -42,7 +42,12 @@ variable, sufficiency, as a `Term` and as a `Formula`) checked by the same
 pipeline as the model's proofs, and two tampered versions that the checker
 must reject.
 
-`Proofs/` holds the proofs found by the discovery loop (see below).
+The archive covers 66 formulas, each with a sufficiency and a necessity
+proof for individual variables (`Proofs/ShapeNN/`) and for sets of
+variables (`Proofs/SetShapeNN/`). The table below links the scalar proofs.
+For the corresponding set proofs, use the same number, for example
+[SetShape19](Proofs/SetShape19/). The `IdTheory/Set*.lean` modules
+define how to bind, remove and move variables between roles.
 
 ## Proved shapes (`Proofs/`)
 

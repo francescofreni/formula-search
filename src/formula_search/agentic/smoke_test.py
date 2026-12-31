@@ -1,10 +1,8 @@
-"""Send one plain prompt to a model and print its response.
-Example usage: .venv/bin/python -m formula_search.agentic.smoke_test --model accounts/fireworks/models/gpt-oss-120b  "Tell me a joke"
-"""
+"""Send one plain prompt through the selected provider."""
 
 import argparse
 
-from .providers import PROVIDERS, create_model
+from . import providers
 
 
 def main() -> None:
@@ -12,14 +10,18 @@ def main() -> None:
     parser.add_argument(
         "prompt", nargs="?", default="Say hello in one short sentence."
     )
-    parser.add_argument("--provider", choices=PROVIDERS, default="fireworks")
+    parser.add_argument(
+        "--provider",
+        choices=providers.PROVIDERS,
+        default=providers.DEFAULT_PROVIDER,
+    )
     parser.add_argument(
         "--model", help="Model ID or provider model environment variable"
     )
     parser.add_argument("--max-tokens", type=int, default=None)
     args = parser.parse_args()
     print(
-        create_model(
+        providers.create_model(
             args.provider, args.model, max_tokens=args.max_tokens
         ).complete(args.prompt)
     )

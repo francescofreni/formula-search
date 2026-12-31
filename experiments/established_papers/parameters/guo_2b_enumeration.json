@@ -1,4 +1,5 @@
 {
+  "method": "enumeration",
   "graph_type": "DAG",
   "paper": "Guo et al. (2023), Fig. 2(b), Eq. (11)",
   "url": "https://arxiv.org/pdf/2202.11994#page=8",

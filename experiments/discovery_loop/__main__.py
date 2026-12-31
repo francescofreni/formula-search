@@ -13,7 +13,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from discovery.codex import CodexClient, CodexError, Reply
+from discovery.codex import DiscoveryCodex, Reply, read_events
 from discovery.loop import criterion_lang, lean
 from discovery.loop.library import CONDITION, rendered
 from experiments._runner.storage import read_json, write_json
@@ -34,7 +34,11 @@ MODEL = "gpt-6.2-sol"
 EFFORT = "xhigh"
 # Codex service tier ("priority" is fast mode); set by --service-tier.
 SERVICE_TIER: str | None = None
-FORBIDDEN = ("lean/reference", "linear_id_nontrivial/criteria.py", "results/")
+FORBIDDEN = (
+    "lean/reference",
+    "linear_id_nontrivial/criteria.py",
+    "results/",
+)
 AUDITED = ("command_execution", "file_change", "mcp_tool_call", "file_read")
 
 
@@ -46,7 +50,7 @@ def render_prompt(role: str, **values: object) -> str:
     return Template(text).substitute({k: str(v) for k, v in values.items()})
 
 
-def client(log: Path, context: Path) -> CodexClient:
+def client(log: Path, context: Path) -> DiscoveryCodex:
     try:
         from experiments.discovery_loop import tools
     except ImportError as error:
@@ -55,7 +59,7 @@ def client(log: Path, context: Path) -> CodexClient:
             ".venv/bin/python -m pip install -e '.[discovery]'"
         ) from error
 
-    return CodexClient(
+    return DiscoveryCodex(
         log,
         [
             sys.executable,
@@ -100,12 +104,8 @@ def audit(log: Path, reply: Reply) -> list[str]:
     """Forbidden paths opened by the call's commands and tool calls."""
     found: list[str] = []
     for events in sorted((log / reply.call_id).glob("events_*.jsonl")):
-        for line in events.read_text().splitlines():
-            try:
-                event = json.loads(line)
-            except ValueError:
-                continue
-            item = event.get("item") if isinstance(event, dict) else None
+        for event in read_events(events):
+            item = event.get("item")
             if not isinstance(item, dict) or item.get("type") not in AUDITED:
                 continue
             found += _touched(item)
@@ -120,11 +120,7 @@ def ask(
     log.mkdir(parents=True, exist_ok=True)
     path = log / f"context_{time.time_ns()}.json"
     write_json(path, context)
-    codex = client(log, path)
-    try:
-        reply = codex.run(role, prompt)
-    except CodexError as error:
-        return None, {"error": str(error)}
+    reply = client(log, path).run(role, prompt)
     record = reply.record()
     touched = audit(log, reply)
     if touched:

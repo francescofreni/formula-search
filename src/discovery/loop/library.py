@@ -7,10 +7,9 @@ import json
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
-from threading import RLock
 from typing import Any
 
-from id_formulas.api import PROCEDURE_RUNNERS
+from id_formulas.api import PROCEDURE_RUNNERS, REGISTRY_LOCK
 from id_formulas.discovered import DiscoveredProcedure, Predicate, register
 from id_formulas.references import PROCEDURES
 
@@ -18,6 +17,7 @@ from discovery.loop import criterion_lang, lean
 from discovery.terms import formula, summed_roles
 
 CONDITION = ("criterion", "drops", "cancel", "via", "joint")
+_BUNDLED = Path(__file__).with_name("exact_sets.jsonl")
 
 
 def _single(crit: dict[str, Any]) -> Predicate:
@@ -68,7 +68,7 @@ def procedure(record: dict[str, Any]) -> DiscoveredProcedure:
     condition for :func:`criterion_lang.holds_condition`."""
     sets = record.get("sets", False)
     if sets:
-        holds = _sets({k: record[k] for k in CONDITION if k in record})
+        holds = _sets(record)
     else:
         holds = _single(record["criterion"])
     term = record["term"]
@@ -88,37 +88,42 @@ def procedure(record: dict[str, Any]) -> DiscoveredProcedure:
     )
 
 
-_registry_lock = RLock()
+def _records(
+    directory: str | Path | None, *, bundled: bool = True
+) -> Iterator[dict[str, Any]]:
+    if bundled:
+        with _BUNDLED.open(encoding="utf-8") as source:
+            for line in source:
+                yield json.loads(line)
+    if directory is not None:
+        yield from library_records(directory)
+
+
+def library_records(directory: str | Path) -> Iterator[dict[str, Any]]:
+    files = sorted(Path(directory).glob("discovered_*.json"))
+    if not files:
+        raise ValueError(f"No discovered procedures in {directory}")
+    for path in files:
+        record = json.loads(path.read_text())
+        if record["id"] != path.stem:
+            raise ValueError(f"Invalid procedure ID in {path}")
+        if any(record["theorems"].get(d) != "proved" for d in lean.DIRECTIONS):
+            raise ValueError(f"Missing proof in {path}")
+        yield record
 
 
 @contextmanager
-def using_library(directory: str | None) -> Iterator[None]:
+def using_library(
+    directory: str | Path | None, *, bundled: bool = True
+) -> Iterator[None]:
     """Scope Yahang's process-wide registration to one identification call."""
-    with _registry_lock:
-        if directory is None:
-            yield
-            return
-        files = sorted(Path(directory).glob("discovered_*.json"))
-        if not files:
-            raise ValueError(f"No discovered procedures in {directory}")
+    with REGISTRY_LOCK:
         added = []
         try:
-            for path in files:
-                record = json.loads(path.read_text())
+            for record in _records(directory, bundled=bundled):
                 name = record["id"]
-                if (
-                    name != path.stem
-                    or name in PROCEDURE_RUNNERS
-                    or name in PROCEDURES
-                ):
-                    raise ValueError(
-                        f"Invalid or duplicate procedure ID in {path}"
-                    )
-                if any(
-                    record["theorems"].get(d) != "proved"
-                    for d in lean.DIRECTIONS
-                ):
-                    raise ValueError(f"Missing proof in {path}")
+                if name in PROCEDURE_RUNNERS or name in PROCEDURES:
+                    raise ValueError(f"Duplicate procedure ID: {name}")
                 added.append(name)
                 register(procedure(record))
             yield

@@ -92,4 +92,5 @@ preview = true
 where = ["src", "library/src"]
 
 [tool.setuptools.package-data]
+"discovery.loop" = ["exact_sets.jsonl"]
 "formula_search.lean" = ["*.lean"]

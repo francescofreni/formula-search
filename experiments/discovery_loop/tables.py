@@ -7,13 +7,15 @@ from typing import Any
 
 from discovery.terms import ROLES, formula, summed_roles
 from experiments._runner.storage import read_json, write_json
-from experiments.established_papers.extract_shapes import extract, extract_run
+from experiments.established_papers.extract_shapes import extract_run
 from linear_id.admg import admgs, minimal_invalid, oracle_for, validity_table
 
 
-def collect_shapes(records: list[dict[str, Any]]):
+def collect_shapes(
+    records: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Keep the source positions for every distinct, supported shape."""
-    shapes = {}
+    shapes: dict[str, dict[str, Any]] = {}
     skipped = []
     for record in records:
         index = record["index"]
@@ -54,20 +56,34 @@ def table(entry: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def maximal_graphs(table: dict[str, Any]) -> list[str]:
+    """The valid graphs of a table that are not contained in another."""
+    edges = {
+        key: frozenset(e for part in key.split("|") for e in part.split(","))
+        - {""}
+        for key, entry in table.items()
+        if entry["valid"]
+    }
+    kept: list[tuple[str, frozenset[str]]] = []
+    for key, es in sorted(edges.items(), key=lambda x: -len(x[1])):
+        if not any(es < other for _, other in kept):
+            kept.append((key, es))
+    return [key for key, _ in kept]
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     data = read_json(args.json)
-    if "verified_formulas" in data:
+    if "verified_formulas" in data or "novel_classes" not in data:
         data = extract_run(data)
-    else:
-        # Older extracts kept three or four roles even when they could fit.
-        for record in data["formulas"]:
-            if len(record.get("binding", {})) > len(ROLES):
-                record.update(extract(record["formula"], data["T"], data["Y"]))
     shapes, skipped = collect_shapes(data["formulas"])
+    skipped.extend(
+        {"index": row["index"], "error": row["reason"]}
+        for row in data["unchecked_formulas"]
+    )
     args.out.mkdir(parents=True)
     write_json(args.out / "shapes.json", shapes)
     write_json(args.out / "skipped.json", skipped)

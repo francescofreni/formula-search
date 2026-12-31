@@ -7,6 +7,8 @@ from hiprof.formula import parse_and_validate
 from hiprof.formula.validation import ValidationError
 
 from discovery.loop.library import using_library
+from linear_id.admg import ADMG as LinearGraph
+from linear_id.dictionary import PROCEDURES
 
 from ..docalculus import Query
 from ..expression import (
@@ -50,7 +52,8 @@ def _kernel(expr: lib.Expr) -> Expression:
             ):
                 return ICD(den.target, body, den.given - body.inputs)
         given = body.outputs & den.free_variables()
-        if lib.simplify(lib.Sum(body.outputs - given, expr.numerator)) != den:
+        expected = lib.Sum(body.outputs - given, expr.numerator)
+        if lib.simplify(expected) != lib.simplify(den):
             raise UnsupportedFormula(
                 f"Not a conditional division: {lib.render(expr)}"
             )
@@ -88,9 +91,13 @@ def _nested_fixing(
     return result
 
 
+def to_hiprof(expr: lib.Expr, query: Query) -> str:
+    """Render a library or enumeration expression with scoped variable copies."""
+    return render(_kernel(expr), reserved=query.inputs)
+
+
 def _translate(record: lib.FormulaRecord, query: Query) -> str:
-    def checked(kernel: Expression) -> str:
-        formula = render(kernel, reserved=query.inputs)
+    def checked(formula: str) -> str:
         try:
             parse_and_validate(formula)
         except ValidationError as error:
@@ -100,37 +107,79 @@ def _translate(record: lib.FormulaRecord, query: Query) -> str:
         return formula
 
     try:
-        return checked(_kernel(record.formula_ast))
+        return checked(to_hiprof(record.formula_ast, query))
     except UnsupportedFormula:
         # Fixing can combine several conditional divisions into one fraction.
         for proof in record.derivations:
             if proof.procedure == "nested_fixing":
-                return checked(_nested_fixing(record, proof))
+                kernel = _nested_fixing(record, proof)
+                return checked(render(kernel, reserved=query.inputs))
         raise
 
 
-def library_formulas(
-    graph: ADMG, query: Query, library_dir: str | None = None
-) -> list[LibraryFormula]:
-    """Run the identification library for a single treatment and outcome."""
-    if (
-        query.conditions
-        or len(query.treatments) != 1
-        or len(query.outcomes) != 1
-    ):
-        return []
+def supports_query(query: Query) -> bool:
+    return (
+        not query.conditions
+        and len(query.treatments) == len(query.outcomes) == 1
+    )
+
+
+def linear_graph(graph: ADMG) -> LinearGraph:
+    """Use a stable variable order and canonical bidirected edge pairs."""
+    return LinearGraph(
+        tuple(sorted(graph.nodes)),
+        graph.directed,
+        frozenset((a, b) for a, b in map(sorted, graph.bidirected)),
+    )
+
+
+@dataclass(frozen=True)
+class Library:
+    """Native expressions shared by functional and distance comparisons."""
+
+    records: list[lib.FormulaRecord]
+    status: str
+
+    def translated(self, query: Query) -> list[LibraryFormula]:
+        return [
+            LibraryFormula(r.formula_id, _translate(r, query), r.procedures)
+            for r in self.records
+        ]
+
+
+def load_library(
+    graph: ADMG,
+    query: Query,
+    library_dir: str | None = None,
+    *,
+    expanded: bool = False,
+) -> Library:
+    """Use only the original nine procedures unless explicitly expanded."""
+    if not supports_query(query):
+        return Library([], "unsupported_query")
     (treatment,) = query.treatments
     (outcome,) = query.outcomes
-    model = lib.ADMG(
-        graph.nodes,
-        graph.directed,
-        [tuple(sorted(edge)) for edge in graph.bidirected],
-    )
-    with using_library(library_dir):
-        registry = lib.identify(model, treatment, outcome)
-    return [
-        LibraryFormula(
-            record.formula_id, _translate(record, query), record.procedures
-        )
-        for record in registry
-    ]
+    model = linear_graph(graph).mixed()
+    try:
+        if expanded or library_dir is not None:
+            with using_library(library_dir):
+                registry = lib.identify(model, treatment, outcome)
+        else:
+            registry = lib.identify(
+                model, treatment, outcome, procedures=PROCEDURES
+            )
+    except lib.EnumerationLimitError:
+        return Library([], "enumeration_limit")
+    return Library(list(registry), "ok" if registry else "no_formulas")
+
+
+def library_formulas(
+    graph: ADMG,
+    query: Query,
+    library_dir: str | None = None,
+    *,
+    expanded: bool = False,
+) -> list[LibraryFormula]:
+    """Return library formulas in HiProF syntax."""
+    library = load_library(graph, query, library_dir, expanded=expanded)
+    return library.translated(query)

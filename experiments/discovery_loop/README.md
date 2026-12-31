@@ -1,8 +1,25 @@
 # From a saved search to a proved identification procedure
 
-This uses Yahang Qi's `yahang/set-formulas` (`41fdd40`) with our saved search
-results as input. Each stage writes files. Only `conjecture` and `prove`
+The discovery loop reads saved search results. Only `conjecture` and `prove`
 call a model. They use the Codex CLI and the optional `.[discovery]` dependencies.
+Sign in with ChatGPT using `codex login`. [DiscoveryCodex](../../src/discovery/codex.py)
+uses the [shared model connector](../../src/formula_search/agentic/providers.py)
+with role-specific schemas, tools and audit logs. The discovery loop keeps
+its own `--model` and `--effort` options. Each call records usage across
+all attempts, including failed retries when Codex reports token counts.
+
+## Bundled procedures
+
+The default baseline for both distance and functional novelty is the original
+nine procedures. Expanded distance scoring adds [66 set procedures](../../src/discovery/loop/exact_sets.jsonl).
+Each summed role can hold a nonempty set of observed variables.
+
+Run `.venv/bin/python -m experiments.discovery_loop.import_sets` to rebuild
+the bundled records from [the local proofs](../../lean/Proofs/). The importer
+checks that the declarations and theorem statements match in both directions.
+Run `lake build Proofs` inside `lean/` to check the proofs themselves.
+The [paper experiments](../linear_id_nontrivial/README.md) also export the
+earlier scalar libraries and the individual set conditions.
 
 ## Certify a saved run
 
@@ -45,6 +62,10 @@ Continue to use the two-direction procedure below for new library entries.
 
 ## Prepare the cases offline
 
+Tables are built only for shapes in functionally novel classes. For older
+runs or shape files, the same filter runs on read. Unchecked submissions
+keep their original index and reason in `skipped.json`.
+
 From the repository root, set `SEARCH` to one saved pipeline result. Use a
 fresh directory for each run. If you already have tables, point `TABLES` to
 that directory and skip the first Python command. Saved JSON from either
@@ -73,7 +94,7 @@ From the repository root, run the following once.
 (
   cd lean
   lake exe cache get $(awk '/^import Mathlib\./ {print $2}' IdTheory/*.lean | sort -u)
-  lake build IdTheory IdTheory.Formula IdTheory.SetNecessity IdTheory.SetJoint IdTheory.SetCancelTwo
+  lake build IdTheory IdTheory.Formula IdTheory.SetNecessity IdTheory.SetJointPart IdTheory.SetMove IdTheory.SetPart IdTheory.SetCancelTwo
 )
 .venv/bin/python -m discovery.loop.lean lean/calibration/backdoor.json \
   lean/calibration/backdoor_sufficient.lean lean/.lake/calibration
@@ -123,10 +144,10 @@ done
 Use a fresh library directory when the set of proofs changes.
 The library requires an exact criterion, both `proved` records and the two
 unchanged Lean files. The report is in `report.md` and `loop.json`. To include the new
-procedures in later baseline comparisons, pass `--library "$R/library"` to
-the established-papers runner or either agent CLI, or set `PipelineInput.library`
-to that directory. Use trusted output files. Loading them does not recompile
-the proofs. The nine built-in procedures stay enabled.
+procedures in distance comparisons, set `"library": "DIR"` in the experiment
+JSON or set `PipelineInput.library`. This adds the procedures in `DIR` and
+the bundled set procedures. Only load trusted files. Loading the records
+does not recompile the proofs.
 
 For sets of variables, supply a separate `exact_NN.json` with the set criterion,
 including `drops` and its rendered conditions. Run `prove` for both directions in

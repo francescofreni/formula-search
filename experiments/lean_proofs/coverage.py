@@ -90,14 +90,14 @@ def _alarm(*_: object) -> None:
     raise _Timeout
 
 
-def limited(seconds: int, function: Callable[[], T], default: T) -> T:
-    """Return ``function()``, or ``default`` if it takes too long."""
+def limited(seconds: int, function: Callable[[], T]) -> T | None:
+    """Return None if the function times out."""
     signal.signal(signal.SIGALRM, _alarm)
     signal.alarm(seconds)
     try:
         return function()
     except _Timeout:
-        return default
+        return None
     finally:
         signal.alarm(0)
 
@@ -110,16 +110,20 @@ def generated(task: Task) -> list[str]:
     formulas = [identified] if identified else []
     if len(admg.nodes) > 9:  # the other generators do not finish
         return formulas
-    formulas += limited(
-        60, lambda: identify_equivalent(graph, t, y), {}
-    ).values()
+    equivalents = limited(60, lambda: identify_equivalent(graph, t, y))
+    formulas += (equivalents or {}).values()
     if len(admg.nodes) <= 6:
-        formulas += limited(60, lambda: template_formulas(graph, t, y), {})
+        formulas += limited(60, lambda: template_formulas(graph, t, y)) or {}
     bound = 2 if len(admg.nodes) <= 5 else 1
-    found = limited(120, lambda: list(derive(graph, t, y, bound)), [])
+    found = limited(120, lambda: list(derive(graph, t, y, bound))) or []
     formulas += [derivation.formula for derivation in found]
     if not admg.bidirected:
-        records = limited(90, lambda: library_formulas(admg, task.query), [])
+        records = (
+            limited(
+                90, lambda: library_formulas(admg, task.query, expanded=True)
+            )
+            or []
+        )
         formulas += [record.formula for record in records]
     return formulas
 
@@ -167,7 +171,7 @@ def judge(case: Case, route: str = "search") -> dict[str, Any] | None:
     target = f"p({outcome} | do({treatment}))"
     try:
         valid = limited(
-            60, lambda: bool(HPFalsifier(graph).check(target, formula)), None
+            60, lambda: bool(HPFalsifier(graph).check(target, formula))
         )
     except ValueError:
         return None

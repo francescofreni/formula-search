@@ -1,4 +1,5 @@
 {
+  "method": "enumeration",
   "graph_type": "DAG",
   "paper": "Tikka et al. (2021), Fig. 1, Section 6.1",
   "url": "https://arxiv.org/pdf/1902.01073#page=3",

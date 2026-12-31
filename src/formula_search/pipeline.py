@@ -1,29 +1,38 @@
 """Search for identifying formulas and score their validity domains."""
 
 import json
+from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, field
 from itertools import combinations, pairwise
 from operator import itemgetter
-from statistics import fmean
 from typing import Any
 
-from id_formulas import EnumerationLimitError
+import numpy as np
 
-from distance_metric import DistanceConfig, estimate_pairwise_distances
+from distance_metric import DistanceConfig
+from distance_metric.estimator import (
+    estimate_profiles,
+    mean_pairwise,
+    profile_distance,
+)
+from linear_id.dictionary import PROCEDURES
 
-from . import astar, derivation
+from . import astar, derivation, enumeration
 from .agentic.evaluation import ProposalVerdict, RunResult
 from .agentic.model import Model
+from .agentic.providers import create_search_model
 from .baselines import identify
 from .baselines.library import (
+    Library,
     LibraryFormula,
     UnsupportedFormula,
-    library_formulas,
+    load_library,
 )
 from .derivation import Derivation
 from .docalculus import Query
 from .evaluator import json_value
 from .graph import ADMG
+from .novelty import FunctionalNovelty, filter_novel
 from .problem import PipelineInput, Problem, SearchMethod
 
 __all__ = [
@@ -32,6 +41,7 @@ __all__ = [
     "Problem",
     "SearchMethod",
     "check_distances",
+    "score_runs",
     "run",
 ]
 
@@ -42,6 +52,7 @@ class PipelineOutput:
 
     config: PipelineInput
     verified_formulas: list[str]
+    novelty: FunctionalNovelty = field(kw_only=True)
     distances: dict[str, Any] = field(kw_only=True)
     derivations: list[Derivation] = field(default_factory=list)
     proposals: list[ProposalVerdict] = field(default_factory=list)
@@ -51,6 +62,8 @@ class PipelineOutput:
         return {
             "config": json_value(vars(self.config)),
             "verified_formulas": self.verified_formulas.copy(),
+            "functional_baseline": list(PROCEDURES),
+            **asdict(self.novelty),
             "derivations": json_value(self.derivations),
             "proposals": json_value(self.proposals),
             "distances": json_value(self.distances),
@@ -63,11 +76,15 @@ class PipelineOutput:
 def run(
     config: PipelineInput, *, model: Model | None = None
 ) -> PipelineOutput:
-    """Score the verified formulas once, regardless of the search method."""
+    """Search once, filter functional classes, and score all verified formulas."""
     graph, query = config.problem.graph, config.problem.query
     proofs: list[Derivation] = []
     proposals: list[ProposalVerdict] = []
-    if config.method in (SearchMethod.ONE_STEP, SearchMethod.BEST_FIRST):
+    if config.method == SearchMethod.ENUMERATION:
+        if config.bound is not None:
+            raise ValueError("Enumeration does not use a proof-cost bound.")
+        formulas = enumeration.enumerate_formulas(graph, query)
+    elif config.method in (SearchMethod.ONE_STEP, SearchMethod.BEST_FIRST):
         result = _run_agent(config, model=model)
         formulas = result.verified_formulas
         proposals = result.proposals
@@ -75,11 +92,14 @@ def run(
         proofs = _run_symbolic(config)
         formulas = [proof.formula for proof in proofs]
 
+    library = load_library(graph, query)
+    novelty = filter_novel(config.problem, enumerate(formulas, 1), library)
     return PipelineOutput(
         config,
         formulas,
+        novelty=novelty,
         distances=check_distances(
-            graph, query, formulas, library_dir=config.library
+            graph, query, formulas, library=library, library_dir=config.library
         ),
         derivations=proofs,
         proposals=proposals,
@@ -117,44 +137,14 @@ def _run_agent(
         raise ValueError(
             "Agents do not use bound. Use max_steps for best-first search."
         )
+    graph.require_dag()
+    if model is None:
+        model = create_search_model(config)
     if config.method == SearchMethod.ONE_STEP:
-        return one_step.run(
-            graph,
-            query,
-            config.prompt,
-            model=model,
-            reasoning=config.reasoning,
-        )
-    if config.method == SearchMethod.BEST_FIRST:
-        return best_first.run(
-            graph,
-            query,
-            config.max_steps,
-            model=model,
-            option_seed=config.seed,
-            reasoning=config.reasoning,
-        )
-    raise ValueError(f"Expected an agentic method, got {config.method}")
-
-
-def _library_references(
-    graph: ADMG, query: Query, library_dir: str | None
-) -> tuple[list[LibraryFormula], str]:
-    try:
-        library = library_formulas(graph, query, library_dir)
-    except EnumerationLimitError:
-        return [], "enumeration_limit"
-    except UnsupportedFormula:
-        return [], "unsupported_formula"
-    if library:
-        return library, "ok"
-    if (
-        query.conditions
-        or len(query.treatments) != 1
-        or len(query.outcomes) != 1
-    ):
-        return [], "unsupported_query"
-    return [], "no_formulas"
+        return one_step.run(graph, query, config.prompt, model=model)
+    return best_first.run(
+        graph, query, config.max_steps, model=model, option_seed=config.seed
+    )
 
 
 def check_distances(
@@ -162,20 +152,46 @@ def check_distances(
     query: Query,
     formulas: list[str],
     *,
+    library: Library | None = None,
     library_dir: str | None = None,
 ) -> dict[str, Any]:
     """Compare verified formulas to each other and to available baselines."""
+    return next(
+        score_runs(
+            graph, query, [formulas], library=library, library_dir=library_dir
+        )
+    )
+
+
+def score_runs(
+    graph: ADMG,
+    query: Query,
+    runs: list[list[str]],
+    *,
+    library: Library | None = None,
+    library_dir: str | None = None,
+    estimate: Callable[
+        [DistanceConfig], dict[str, np.ndarray]
+    ] = estimate_profiles,
+) -> Iterator[dict[str, Any]]:
+    """Share one library and the same sampled chains across runs of a query."""
     baseline = identify(
         str(graph), query.treatments, query.outcomes, query.conditions
     )
-    library, library_status = _library_references(graph, query, library_dir)
-    references = [record.formula for record in library]
-    # Share verification work, but count repeated submissions in every mean.
-    unique = set(formulas + references)
+    if library is None or library_dir is not None:
+        library = load_library(graph, query, library_dir)
+    library_status = library.status
+    try:
+        references = library.translated(query)
+    except UnsupportedFormula:
+        references, library_status = [], "unsupported_formula"
+    unique = {record.formula for record in references}
+    for formulas in runs:
+        unique.update(formulas)
     if baseline is not None:
         unique.add(baseline)
-    distances = {(f, f): 0.0 for f in unique}
-    if formulas and len(unique) > 1:
+    profiles = {}
+    if any(runs) and len(unique) > 1:
         # Consecutive arrows force a unique order. Only edge order varies.
         order = graph.topological_order()
         forced = all(edge in graph.directed for edge in pairwise(order))
@@ -186,23 +202,37 @@ def check_distances(
             topological_order=order if forced else None,
             include_bidirected=False,
         )
-        for (a, b), value in estimate_pairwise_distances(config).items():
-            distances[a, b] = distances[b, a] = value
+        profiles = estimate(config)
 
-    def mean_pairwise(group: list[str]) -> float:
-        if len(group) < 2:
-            return 0.0
-        return fmean(distances[pair] for pair in combinations(group, 2))
+    for formulas in runs:
+        yield _scores(formulas, baseline, references, library_status, profiles)
+
+
+def _scores(
+    formulas: list[str],
+    baseline: str | None,
+    library: list[LibraryFormula],
+    library_status: str,
+    profiles: dict[str, np.ndarray],
+) -> dict[str, Any]:
+    references = [record.formula for record in library]
+
+    def distance(a: str, b: str) -> float:
+        return 0.0 if a == b else profile_distance(profiles[a], profiles[b])
+
+    def mean(group: list[str]) -> float:
+        # Repeat submissions retain their weight even when profiles are shared.
+        return mean_pairwise([profiles[f] for f in group]) if profiles else 0.0
 
     baseline_distances = [
-        {"formula": f, "distance": distances[f, baseline]}
+        {"formula": f, "distance": distance(f, baseline)}
         for f in formulas
         if baseline is not None
     ]
 
     def compare_to_library(formula: str) -> dict[str, Any]:
         scores = {
-            record.formula_id: distances[formula, record.formula]
+            record.formula_id: distance(formula, record.formula)
             for record in library
         }
         nearest = min(scores.values())
@@ -223,18 +253,14 @@ def check_distances(
             [compare_to_library(f) for f in formulas] if library else []
         ),
         "mean_pairwise_distance_with_library": (
-            mean_pairwise([*formulas, *references])
-            if formulas and library
-            else None
+            mean([*formulas, *references]) if formulas and library else None
         ),
-        "mean_pairwise_distance": mean_pairwise(formulas),
+        "mean_pairwise_distance": mean(formulas),
         "mean_pairwise_distance_with_baseline": (
-            mean_pairwise([*formulas, baseline])
-            if baseline is not None
-            else None
+            mean([*formulas, baseline]) if baseline is not None else None
         ),
         "pairwise_distances": [
-            {"formula_a": a, "formula_b": b, "distance": distances[a, b]}
+            {"formula_a": a, "formula_b": b, "distance": distance(a, b)}
             for a, b in combinations(formulas, 2)
         ],
         "baseline_distances": baseline_distances,

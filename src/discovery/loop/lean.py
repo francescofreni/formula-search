@@ -23,7 +23,8 @@ A ``cancel`` adds a second case to such a condition
 condition of a simpler formula holds. The steps of ``via``
 (``IdTheory.SetVia``) add cases in which the whole formula takes the value
 of a simpler one. ``joint`` (``IdTheory.SetJoint``), at most one step, lets
-parts of two summed roles leave together.
+parts of two summed roles leave together. A rule by which variables leave
+may also be about some part of a role (``IdTheory.SetPart``).
 """
 
 from __future__ import annotations
@@ -145,6 +146,12 @@ CANCEL_TWO_MODULE = "IdTheory.SetCancelTwo"
 VIA_MODULE = "IdTheory.SetVia"
 # The Lean module with the roles that are emptied one variable at a time.
 JOINT_MODULE = "IdTheory.SetJoint"
+# The Lean module with the removal rules about parts of roles.
+PART_MODULE = "IdTheory.SetPart"
+#: The same for the condition of parts that leave together.
+JOINT_PART_MODULE = "IdTheory.SetJointPart"
+# The Lean module with the variables that change their role.
+MOVE_MODULE = "IdTheory.SetMove"
 # The steps that split no role, one role and two roles.
 VIA_STEPS = ("viaWhole", "via", "viaTwo")
 Via = Sequence[dict[str, Any]]
@@ -243,6 +250,55 @@ def namespace(name: str) -> str:
     return f"IdTheory.Discovered.{name}"
 
 
+def _empties_roles(via: Via) -> bool:
+    """Whether a step, or a condition nested in one, empties a role."""
+    return any(
+        "rule" in step
+        or bool(step["then"].get("joint"))
+        or _empties_roles(step["then"].get("via", ()))
+        for step in via
+    )
+
+
+def _has_moves(via: Via) -> bool:
+    """Whether a condition nested in a step lets variables change roles."""
+    return any(
+        bool(step["then"].get("moves"))
+        or _has_moves(step["then"].get("via", ()))
+        for step in via
+    )
+
+
+def _trusted(
+    nested: bool,
+    drops: Drops | None,
+    cancel: dict[str, Any] | None,
+    via: Via,
+    joint: Via,
+) -> list[str]:
+    """The Lean modules that a statement needs."""
+    trusted = ["IdTheory", NESTED_MODULE] if nested else ["IdTheory"]
+    if drops is not None:
+        trusted.append(SET_MODULE)
+    if cancel is not None:
+        trusted.append(CANCEL_MODULE)
+        if len(cancel["parts"]) == 2:
+            trusted.append(CANCEL_TWO_MODULE)
+    if via or any("via" in t for t in (cancel or {}).get("then", ())):
+        trusted.append(VIA_MODULE)
+    if joint or _empties_roles(via):
+        trusted.append(JOINT_MODULE)
+    if any(criterion_lang.has_parts(step["when"]) for step in joint):
+        trusted.append(JOINT_PART_MODULE)
+    if _has_moves(via):
+        trusted.append(MOVE_MODULE)
+    if drops is not None and _uses_parts(drops, via):
+        if joint or cancel is not None or not via:
+            raise ValueError("rules about parts need steps, and no other case")
+        trusted.append(PART_MODULE)
+    return trusted
+
+
 def header(
     name: str,
     term: Term | Nested,
@@ -262,21 +318,11 @@ def header(
         if len(drops) != k:
             raise ValueError("one removal criterion per summed role")
         for drop in drops:
-            criterion_lang.check(drop, k + 3)
+            criterion_lang.check_rule(drop, k + 3)
         term = as_nested(term)
     nested = isinstance(term, Nested)
     kind = "Formula" if nested else "Term"
-    trusted = ["IdTheory", NESTED_MODULE] if nested else ["IdTheory"]
-    if drops is not None:
-        trusted.append(SET_MODULE)
-    if cancel is not None:
-        trusted.append(CANCEL_MODULE)
-        if len(cancel["parts"]) == 2:
-            trusted.append(CANCEL_TWO_MODULE)
-    if via or any("via" in t for t in (cancel or {}).get("then", ())):
-        trusted.append(VIA_MODULE)
-    if joint or any("rule" in step for step in via):
-        trusted.append(JOINT_MODULE)
+    trusted = _trusted(nested, drops, cancel, via, joint)
     lines = [*(f"import {m}" for m in [*trusted, *imports]), ""]
     lines += [
         f"namespace {namespace(name)}",
@@ -295,6 +341,49 @@ def header(
     return "\n".join(lines)
 
 
+def _uses_parts(drops: Drops, via: Via) -> bool:
+    """Whether a rule of a condition or of its steps is about parts."""
+    return any(map(criterion_lang.has_parts, drops)) or any(
+        _uses_parts(step["then"]["drops"], step["then"].get("via", ()))
+        for step in via
+    )
+
+
+def _rules_lean(drops: Drops, arity: int) -> tuple[str, str]:
+    """The Lean type and value of the removal rules, for ``arity`` roles
+    with the leaving variable."""
+    if not any(map(criterion_lang.has_parts, drops)):
+        values = ", ".join(criterion_lang.to_lean(d) for d in drops)
+        return f"Fin {len(drops)} → Crit {arity}", f"![{values}]"
+    rules = [_rule_lean(drop, arity) for drop in drops]
+    values = ",\n  ".join(rules)
+    return f"Fin {len(drops)} → GraphCond {arity}", f"![{values}]"
+
+
+def _rule_lean(rule: dict[str, Any], arity: int) -> str:
+    """A rule about parts of roles as a Lean ``GraphCond``."""
+    cases = []
+    for case in criterion_lang.alternatives(rule):
+        if case["op"] != "some":
+            value = criterion_lang.to_lean(case)
+            cases.append(f"(Crit.sets ({value} : Crit {arity}))")
+            continue
+        part, value = case["part"], criterion_lang.to_lean(case["arg"])
+        if "empties" in case:
+            ends = case["empties"]
+            role = criterion_lang.ROLES.index(ends["role"]) - 2
+            ends_rule = criterion_lang.to_lean(ends["rule"])
+            cases.append(
+                f"(GraphCond.someEmptied {part} {value} {role} {ends_rule})"
+            )
+        else:
+            cases.append(f"(GraphCond.somePart {part} {value})")
+    text = cases[-1]
+    for case_ in reversed(cases[:-1]):
+        text = f"(GraphCond.or {case_}\n    {text})"
+    return text
+
+
 def _set_lines(
     term: Term | Nested,
     drops: Drops,
@@ -309,10 +398,10 @@ def _set_lines(
         f"from {role}: {criterion_lang.render(drop)}"
         for role, drop in zip(sorted(term.summed), drops, strict=True)
     )
-    values = ", ".join(criterion_lang.to_lean(d) for d in drops)
+    kind, values = _rules_lean(drops, k + 3)
     lines = [
         f"/-- When a variable `{last}` may be removed, {rules}. -/",
-        f"def D : Fin {k} → Crit {k + 3} := ![{values}]",
+        f"def D : {kind} := {values}",
         "",
     ]
     case = None
@@ -328,7 +417,7 @@ def _set_lines(
                 "",
             ]
     if via or joint:
-        lines += _via_lines(k, via, "", joint, case)
+        lines += _via_lines(k, via, "", joint, case, drops)
     return lines
 
 
@@ -431,19 +520,87 @@ def _joint_lines(k: int, step: dict[str, Any], path: str) -> list[str]:
     """The definitions of the criteria of a joint removal."""
     if len(step["parts"]) != 2:
         raise ValueError("a joint removal has a part of two roles")
-    criterion_lang.check(step["when"], k + 4)
+    criterion_lang.check_rule(step["when"], k + 4)
+    kind, value = f"Crit {k + 4}", ""
+    if criterion_lang.has_parts(step["when"]):
+        kind, value = f"GraphCond {k + 4}", _rule_lean(step["when"], k + 4)
     return [
         "/-- When parts of two roles may leave together: "
         f"{criterion_lang.render(step['when'])}. -/",
-        f"def WJ{path} : Crit {k + 4} := "
-        f"{criterion_lang.to_lean(step['when'])}",
+        f"def WJ{path} : {kind} := "
+        f"{value or criterion_lang.to_lean(step['when'])}",
         "",
         *_emptied_lines(f"J{path}", step, k + 4),
     ]
 
 
+def _joint_rule(step: dict[str, Any], path: str) -> tuple[str, str]:
+    """The kind of removals with a joint removal, and its last arguments."""
+    role = criterion_lang.ROLES.index(step["role"]) - 2
+    parts = " ".join(map(str, step["parts"]))
+    by = "By" if criterion_lang.has_parts(step["when"]) else ""
+    return f"PrunedJoint{by}", f" {parts} WJ{path} {role} OJ{path}"
+
+
+def _move_lines(k: int, moves: Via, path: str) -> tuple[list[str], list[str]]:
+    """The definitions of the criteria of moves, and the moves."""
+    lines, terms = [], []
+    for i, step in enumerate(moves, 1):
+        criterion_lang.check_move(step, k + 2)
+        name, one = f"M{path}_{i}", step["take"] == "one"
+        role = criterion_lang.ROLES[2 + step["part"]].upper()
+        lines += [
+            f"/-- When {'a variable' if one else 'a part'} of {role} may "
+            f"change its role: {criterion_lang.render(step['when'])}. -/",
+            f"def W{name} : Crit {k + 3} := "
+            f"{criterion_lang.to_lean(step['when'])}",
+            "",
+        ]
+        ends = []
+        for j, end in enumerate(step.get("empties", ()), 1):
+            lines += _emptied_lines(f"{name}_{j}", end, k + 3)
+            index = criterion_lang.ROLES.index(end["role"]) - 2
+            ends.append(f"({index}, O{name}_{j})")
+        unions = [[0], [1]] + [
+            [criterion_lang.ROLES.index(r) for r in union]
+            for union in step["roles"]
+        ]
+        emptied = "" if one else f"[{', '.join(ends)}] "
+        terms.append(
+            f"GraphMove.{step['take']} {step['part']} W{name} "
+            f"{emptied}!{unions}"
+        )
+    return lines, terms
+
+
+def _changes(
+    k: int, joint: Via, moves: Via, drops: Drops, path: str
+) -> tuple[list[str], str, str]:
+    """How the summed roles can change: the definitions, the kind of the
+    condition ``H`` and its last arguments."""
+    parted = any(map(criterion_lang.has_parts, drops))
+    if parted and (joint or moves):
+        raise ValueError("a joint removal has rules about whole roles")
+    if joint and moves:
+        raise ValueError("a condition has a joint removal or moves")
+    if joint:
+        (step,) = joint
+        pruned, end = _joint_rule(step, path)
+        return _joint_lines(k, step, path), pruned, end
+    if moves:
+        lines, terms = _move_lines(k, moves, path)
+        return lines, "PrunedMoves", "\n  [" + ",\n   ".join(terms) + "]"
+    return [], "PrunedBy" if parted else "Pruned", ""
+
+
 def _via_lines(
-    k: int, via: Via, path: str, joint: Via = (), case: str | None = None
+    k: int,
+    via: Via,
+    path: str,
+    joint: Via = (),
+    case: str | None = None,
+    drops: Drops = (),
+    moves: Via = (),
 ) -> list[str]:
     """The definitions of the steps of a condition and of the condition
     ``H`` with them; ``path`` tells nested conditions apart, and ``case``
@@ -457,12 +614,12 @@ def _via_lines(
         criterion_lang.check(step["when"], arity)
         criterion_lang.check(then["criterion"], count + 2)
         for drop in then["drops"]:
-            criterion_lang.check(drop, count + 3)
+            criterion_lang.check_rule(drop, count + 3)
         unions = [[0], [1]] + [
             [criterion_lang.ROLES.index(r) for r in union]
             for union in step["roles"][:count]
         ]
-        drops = ", ".join(criterion_lang.to_lean(d) for d in then["drops"])
+        rule_type, rules = _rules_lean(then["drops"], count + 3)
         lines += [
             f"/-- A step to {then['shape']}: "
             f"{criterion_lang.render(step['when'])}. -/",
@@ -476,14 +633,21 @@ def _via_lines(
             "/-- Its removals: "
             + "; ".join(criterion_lang.render(d) for d in then["drops"])
             + ". -/",
-            f"def D{name} : Fin {count} → Crit {count + 3} := ![{drops}]",
+            f"def D{name} : {rule_type} := {rules}",
             "",
         ]
-        if then.get("via") or then.get("joint"):
+        if then.get("via") or then.get("joint") or then.get("moves"):
             lines += _via_lines(
-                count, then.get("via", ()), name, then.get("joint", ())
+                count,
+                then.get("via", ()),
+                name,
+                then.get("joint", ()),
+                drops=then["drops"],
+                moves=then.get("moves", ()),
             )
             target = f"H{name}"
+        elif any(map(criterion_lang.has_parts, then["drops"])):
+            target = f"(GraphCond.PrunedBy C{name}.sets D{name})"
         else:
             target = f"(C{name}.pruned D{name})"
         kind = " ".join([VIA_STEPS[len(parts)], *map(str, parts)])
@@ -497,13 +661,8 @@ def _via_lines(
     condition = cases[-1]
     for case in reversed(cases[:-1]):
         condition = f"(GraphCond.or {case}\n    {condition})"
-    pruned, end = "Pruned", ""
-    if joint:
-        (step,) = joint
-        lines += _joint_lines(k, step, path)
-        role = criterion_lang.ROLES.index(step["role"]) - 2
-        parts = " ".join(map(str, step["parts"]))
-        pruned, end = "PrunedJoint", f" {parts} WJ{path} {role} OJ{path}"
+    more, pruned, end = _changes(k, joint, moves, drops, path)
+    lines += more
     return [
         *lines,
         "/-- After removals, the criterion or one of the steps holds. -/",

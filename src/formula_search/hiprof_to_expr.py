@@ -33,19 +33,24 @@ def _scope(
     over: frozenset[hp.Variable],
     factors: list[tuple[frozenset[hp.Variable], ex.Expr]],
 ) -> ex.Expr | None:
-    """Expr uses nested sums wherever HiProF refers to X and X' together."""
+    """Restore nested sums for overlapping copies and treatment copies."""
     free = frozenset().union(*(vs for vs, _ in factors))
-    conflicts = [
+    copies = [
         v for v in over if any(u != v and u.name == v.name for u in free)
     ]
-    if not conflicts:
+    if not copies and len(over) > 1:
+        # A treatment copy may appear without the fixed treatment.
+        primed = [v for v in over if v.copy_index is not None]
+        if len(primed) == 1:
+            copies = primed
+    if not copies:
         return ex.marginalize(
             (v.name for v in over), ex.product([f for _, f in factors])
         )
 
     # Sum out one copy inside only the factors that use it. Try a different
     # order if this would capture another copy later.
-    for v in sorted(conflicts, key=lambda v: (v.copy_index is None, str(v))):
+    for v in sorted(copies, key=lambda v: (v.copy_index is None, str(v))):
         used = [(vs, f) for vs, f in factors if v in vs]
         scope = frozenset().union(*(vs for vs, _ in used)) - {v}
         if any(u.name == v.name for u in scope):

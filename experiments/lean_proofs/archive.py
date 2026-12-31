@@ -92,7 +92,11 @@ class Declaration:
         return [crit.ROLES[i] for i in self.indices()]
 
     def criterion(self) -> dict[str, Any]:
-        self.expect("(")
+        token = next(self.tokens)
+        if token in (".tt", ".ff"):
+            return {"op": "true" if token == ".tt" else "false"}
+        if token != "(":
+            raise ValueError(f"Expected a criterion, got {token}")
         op = next(self.tokens)[1:]
         result: dict[str, Any] = {"op": op}
         if op in ("and", "or"):

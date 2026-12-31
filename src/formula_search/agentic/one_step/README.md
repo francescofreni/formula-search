@@ -1,6 +1,9 @@
 # One-step formula discovery
 
-With your OpenAI API key configured, run this example from the repository root.
+Sign in to the local Codex CLI with ChatGPT using `codex login`. To use
+the OpenAI API instead, pass `--provider chatgpt` and set `OPENAI_API_KEY`.
+To keep Codex logs and replies for debugging, set `FORMULA_SEARCH_CODEX_LOG_DIR`
+to an existing private directory. By default, each call's files are temporary.
 
 ```bash
 .venv/bin/python -m formula_search.agentic.one_step \
@@ -9,17 +12,16 @@ With your OpenAI API key configured, run this example from the repository root.
   --prompt validity-domain
 ```
 
-You can replace `--graph` and `--query` with a path to a JSON file containing
-both fields. Set `--reasoning` to `low`, `medium` (default), `high` or `xhigh`.
-The API timeout is 10 minutes at `xhigh` and 5 minutes otherwise.
+To run one self-contained experiment, set `graph`, `query`, `method`,
+`provider`, `model`, `reasoning` and `prompt` in the same JSON file.
 
 ```bash
 .venv/bin/python -m formula_search.agentic.one_step \
-  --json experiments/established_papers/cases/guo_1a.json \
-  --prompt count-only --reasoning xhigh
+  --json experiments/established_papers/parameters/guo_1a_one_step.json
 ```
 
-Choose a prompt with `--prompt`. All variants share the `basic` instructions.
+Use `"method": "one_step"`. The timeout is 10 minutes at `xhigh` and
+5 minutes at `low`, `medium` or `high`. Choose a prompt in the file.
 
 | Prompt | What it adds |
 | --- | --- |

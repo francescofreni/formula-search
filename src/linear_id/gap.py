@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from flint import fmpq, fmpz_mat, nmod_mat
 
 from linear_id.factored import small_primes
-from linear_id.span import Exact, SpanSolution
+from linear_id.span import Exact, SpanSolution, _echelon, _reduce
 
 
 @dataclass(frozen=True)
@@ -157,3 +157,31 @@ def library_gap(
         len(relations) - reached,
         tuple(solution.relations[i] for i in picks),
     )
+
+
+def functional_classes(solution: SpanSolution) -> list[int]:
+    """First equivalent term for each column, as in Yahang's gap_record."""
+    width = len(solution.terms)
+    identities = [_integer_row(row) for row in solution.identities]
+    if not identities:
+        return list(range(width))
+
+    # Screen by residues, then confirm each match by exact integer rank.
+    prime = small_primes(1)[0]
+    rows = _echelon(identities, width, prime)
+    rank = _rank(identities, width)
+    groups: dict[tuple[int, ...], list[int]] = {}
+    representatives = []
+    for j in range(width):
+        key = tuple(_reduce(_unit(width, j), rows, prime))
+        group = groups.setdefault(key, [])
+        for i in group:
+            difference = _unit(width, j)
+            difference[i] = -1
+            if _rank([*identities, difference], width) == rank:
+                representatives.append(i)
+                break
+        else:
+            group.append(j)
+            representatives.append(j)
+    return representatives
